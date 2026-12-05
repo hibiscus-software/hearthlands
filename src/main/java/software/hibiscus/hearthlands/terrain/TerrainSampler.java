@@ -64,6 +64,15 @@ public final class TerrainSampler {
     /** Reach of the resolve pass's slope limiter, in blocks (Manhattan distance). */
     private static final int SLOPE_REACH = 4;
     /**
+     * Where a channel steps down a level, the upper reach pours over the
+     * lower one as flowing water one block above its surface, and that
+     * layer spreads up to seven blocks. Banks flush with the lower reach
+     * this close to higher water get a one block lip so it cannot spill.
+     */
+    private static final int STEP_REACH = 8;
+    /** Border of raw columns kept around an area for the resolve pass. */
+    private static final int BORDER = SLOPE_REACH + STEP_REACH;
+    /**
      * Ramp length of the valley floor around the channel itself, for the
      * places where a meander strays past the floor of its belt.
      */
@@ -122,11 +131,11 @@ public final class TerrainSampler {
      * columns one at a time or as part of any other area.
      */
     public ColumnSample[] sampleArea(int x0, int z0, int width, int depth) {
-        Grid grid = new Grid(x0 - SLOPE_REACH - 1, z0 - SLOPE_REACH - 1, width + 2 * SLOPE_REACH + 2, depth + 2 * SLOPE_REACH + 2);
+        Grid grid = new Grid(x0 - BORDER, z0 - BORDER, width + 2 * BORDER, depth + 2 * BORDER);
         ColumnSample[] out = new ColumnSample[width * depth];
         for (int dz = 0; dz < depth; dz++) {
             for (int dx = 0; dx < width; dx++) {
-                out[dz * width + dx] = this.resolve(grid, dx + SLOPE_REACH + 1, dz + SLOPE_REACH + 1);
+                out[dz * width + dx] = this.resolve(grid, dx + BORDER, dz + BORDER);
             }
         }
         return out;
@@ -139,6 +148,7 @@ public final class TerrainSampler {
         private final int width;
         private final Raw[] raws;
         private final int[] heights;
+        private final int[] lips;
 
         Grid(int x0, int z0, int width, int depth) {
             this.x0 = x0;
@@ -147,6 +157,19 @@ public final class TerrainSampler {
             this.raws = new Raw[width * depth];
             this.heights = new int[width * depth];
             Arrays.fill(this.heights, Integer.MIN_VALUE);
+            this.lips = new int[width * depth];
+            Arrays.fill(this.lips, Integer.MAX_VALUE);
+        }
+
+        /** Cached {@link TerrainSampler#stepLip}. */
+        int lip(int gx, int gz) {
+            int i = gz * this.width + gx;
+            int lip = this.lips[i];
+            if (lip == Integer.MAX_VALUE) {
+                lip = TerrainSampler.this.stepLip(this, gx, gz);
+                this.lips[i] = lip;
+            }
+            return lip;
         }
 
         Raw raw(int gx, int gz) {
@@ -221,6 +244,10 @@ public final class TerrainSampler {
             int reach = SLOPE_REACH - Math.abs(dz);
             for (int dx = -reach; dx <= reach; dx++) {
                 int d = Math.abs(dx) + Math.abs(dz);
+                int lip = grid.lip(gx + dx, gz + dz);
+                if (lip != Integer.MIN_VALUE) {
+                    contain = Math.max(contain, lip - d);
+                }
                 if (d == 0) {
                     continue;
                 }
@@ -236,6 +263,39 @@ public final class TerrainSampler {
         }
         int height = Math.max(contain, Math.floorDiv(upper + lower + 1, 2));
         return new ColumnSample(height, ColumnSample.NO_WATER, WaterType.NONE, center.surface());
+    }
+
+    /**
+     * Lowest height a land column needs so the overflow below a level step
+     * cannot spill onto it: one above the level of the water beside it, if
+     * higher water lies within {@link #STEP_REACH} blocks. Integer.MIN_VALUE
+     * if there is no such need. The resolve pass slopes away from it like
+     * from water.
+     */
+    private int stepLip(Grid grid, int gx, int gz) {
+        if (grid.raw(gx, gz).isWater()) {
+            return Integer.MIN_VALUE;
+        }
+        int level = Integer.MIN_VALUE;
+        for (int[] o : SIDES) {
+            Raw n = grid.raw(gx + o[0], gz + o[1]);
+            if (n.isWater()) {
+                level = Math.max(level, n.waterLevel());
+            }
+        }
+        if (level == Integer.MIN_VALUE) {
+            return Integer.MIN_VALUE;
+        }
+        for (int dz = -STEP_REACH; dz <= STEP_REACH; dz++) {
+            int reach = STEP_REACH - Math.abs(dz);
+            for (int dx = -reach; dx <= reach; dx++) {
+                Raw n = grid.raw(gx + dx, gz + dz);
+                if (n.isWater() && n.waterLevel() > level) {
+                    return level + 1;
+                }
+            }
+        }
+        return Integer.MIN_VALUE;
     }
 
     /** River field at a column, for debugging meanders. */
