@@ -55,6 +55,31 @@ configurations {
 
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    maxHeapSize = '2g'
+}
+
+// Headless terrain preview: ./gradlew renderTerrain -Pseed=12345 -Px=0 -Pz=0 -Psize=4096 [-Pscale=1]
+tasks.register('renderTerrain', JavaExec) {
+    group = 'hearthlands'
+    description = 'Renders the Hearthlands terrain sampler to PNGs in build/terrain-preview.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'software.hibiscus.hearthlands.terrain.debug.TerrainPreview'
+    maxHeapSize = '3g'
+    args(
+        providers.gradleProperty('seed').orElse('12345').get(),
+        providers.gradleProperty('x').orElse('0').get(),
+        providers.gradleProperty('z').orElse('0').get(),
+        providers.gradleProperty('size').orElse('4096').get(),
+        providers.gradleProperty('scale').orElse('1').get(),
+        layout.buildDirectory.dir('terrain-preview').get().asFile.absolutePath
+    )
 }
 
 tasks.withType(ProcessResources).configureEach {
