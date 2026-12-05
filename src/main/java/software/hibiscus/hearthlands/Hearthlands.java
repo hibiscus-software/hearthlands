@@ -14,11 +14,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 
+import software.hibiscus.hearthlands.world.ModChunkGenerators;
+
 @Mod(Hearthlands.MODID)
 public class Hearthlands {
     public static final String MODID = "hearthlands";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Hearthlands(IEventBus modEventBus, ModContainer modContainer) {
+        ModChunkGenerators.register(modEventBus);
     }
 }

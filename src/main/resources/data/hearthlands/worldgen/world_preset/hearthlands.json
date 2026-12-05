@@ -1,0 +1,115 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "hearthlands:hearthlands",
+        "biome_source": {
+          "type": "minecraft:fixed",
+          "biome": "hearthlands:plains"
+        },
+        "settings": {
+          "sea_level": 63,
+          "min_y": -64,
+          "height": 384,
+          "deepslate_level": 0,
+          "base": {
+            "min_height": 66.0,
+            "max_height": 82.0,
+            "wavelength": 2200.0
+          },
+          "swells": {
+            "min_amplitude": 3.0,
+            "max_amplitude": 7.0,
+            "wavelength": 260.0,
+            "warp": 45.0,
+            "amplitude_wavelength": 1400.0
+          },
+          "detail": {
+            "amplitude": 1.0,
+            "wavelength": 36.0
+          },
+          "hollows": {
+            "depth": 2.5,
+            "wavelength": 360.0,
+            "threshold": 0.2
+          },
+          "rivers": {
+            "spacing": 1800.0,
+            "wander_wavelength": 640.0,
+            "wander_amplitude": 120.0,
+            "meander_wavelength": 96.0,
+            "meander_amplitude": 21.0,
+            "min_width": 6.0,
+            "max_width": 14.0,
+            "min_depth": 2.0,
+            "max_depth": 4.0,
+            "width_wavelength": 900.0,
+            "valley_factor": 3.0,
+            "min_valley_half_width": 32.0,
+            "fade_wavelength": 0.0,
+            "fade_threshold": 0.0
+          },
+          "creeks": {
+            "spacing": 600.0,
+            "wander_wavelength": 300.0,
+            "wander_amplitude": 60.0,
+            "meander_wavelength": 46.0,
+            "meander_amplitude": 9.0,
+            "min_width": 1.0,
+            "max_width": 3.0,
+            "min_depth": 1.0,
+            "max_depth": 2.0,
+            "width_wavelength": 320.0,
+            "valley_factor": 3.0,
+            "min_valley_half_width": 28.0,
+            "fade_wavelength": 900.0,
+            "fade_threshold": -0.1
+          },
+          "oxbows": {
+            "cell_size": 256.0,
+            "chance": 0.75,
+            "max_bend_radius": 3.0,
+            "min_width": 4.0,
+            "max_width": 8.0,
+            "min_depth": 1,
+            "max_depth": 3,
+            "arc_degrees": 110.0
+          },
+          "ponds": {
+            "cell_size": 128.0,
+            "occupancy": 0.35,
+            "min_radius": 4.0,
+            "max_radius": 12.0,
+            "min_depth": 2,
+            "max_depth": 4,
+            "rim_width": 4.0,
+            "river_clearance": 24.0,
+            "wobble": 0.25
+          }
+        }
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    }
+  }
+}
