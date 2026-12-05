@@ -14,6 +14,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 
+import software.hibiscus.hearthlands.world.ModBiomeSources;
 import software.hibiscus.hearthlands.world.ModChunkGenerators;
 
 @Mod(Hearthlands.MODID)
@@ -22,6 +23,7 @@ public class Hearthlands {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Hearthlands(IEventBus modEventBus, ModContainer modContainer) {
+        ModBiomeSources.register(modEventBus);
         ModChunkGenerators.register(modEventBus);
     }
 }

@@ -17,27 +17,30 @@ final class HeightLayers {
     private final TerrainSettings settings;
     private final SimplexNoise base1;
     private final SimplexNoise base2;
-    private final SimplexNoise swell1;
-    private final SimplexNoise swell2;
+    private final SimplexNoise[] swellOctaves;
     private final SimplexNoise swellWarpX;
     private final SimplexNoise swellWarpZ;
     private final SimplexNoise swellAmplitude;
     private final SimplexNoise detail1;
     private final SimplexNoise detail2;
     private final SimplexNoise hollow;
+    private final SimplexNoise dither1;
 
     HeightLayers(long seed, TerrainSettings settings) {
         this.settings = settings;
         this.base1 = new SimplexNoise(Hashing.derive(seed, "base/1"));
         this.base2 = new SimplexNoise(Hashing.derive(seed, "base/2"));
-        this.swell1 = new SimplexNoise(Hashing.derive(seed, "swells/1"));
-        this.swell2 = new SimplexNoise(Hashing.derive(seed, "swells/2"));
+        this.swellOctaves = new SimplexNoise[Math.max(1, settings.swells().octaves())];
+        for (int i = 0; i < this.swellOctaves.length; i++) {
+            this.swellOctaves[i] = new SimplexNoise(Hashing.derive(seed, "swells/" + (i + 1)));
+        }
         this.swellWarpX = new SimplexNoise(Hashing.derive(seed, "swells/warp_x"));
         this.swellWarpZ = new SimplexNoise(Hashing.derive(seed, "swells/warp_z"));
         this.swellAmplitude = new SimplexNoise(Hashing.derive(seed, "swells/amplitude"));
         this.detail1 = new SimplexNoise(Hashing.derive(seed, "detail/1"));
         this.detail2 = new SimplexNoise(Hashing.derive(seed, "detail/2"));
         this.hollow = new SimplexNoise(Hashing.derive(seed, "hollows"));
+        this.dither1 = new SimplexNoise(Hashing.derive(seed, "dither/1"));
     }
 
     /** Layer 1: very smooth base elevation. River water levels come from here. */
@@ -56,8 +59,16 @@ final class HeightLayers {
         double wx = x + s.warp() * this.swellWarpX.sample(x / ww, z / ww);
         double wz = z + s.warp() * this.swellWarpZ.sample(x / ww, z / ww);
         double w = s.wavelength();
-        double n = 0.72 * this.swell1.sample(wx / w, wz / w) + 0.28 * this.swell2.sample(wx / (w * 0.45), wz / (w * 0.45));
-        return TerrainMath.clamp(n * 1.25, -1.0, 1.0);
+        double amplitude = 1.0;
+        double sum = 0.0;
+        double total = 0.0;
+        for (SimplexNoise octave : this.swellOctaves) {
+            sum += amplitude * octave.sample(wx / w, wz / w);
+            total += amplitude;
+            amplitude *= s.gain();
+            w /= s.lacunarity();
+        }
+        return TerrainMath.clamp(sum / total * 1.35, -1.0, 1.0);
     }
 
     /**
@@ -71,12 +82,25 @@ final class HeightLayers {
         return amplitude * (shape * 0.5 + 0.5);
     }
 
-    /** Layer 3: small undulation. */
+    /** Layer 3: small undulation, two octaves. */
     double detail(double x, double z) {
         TerrainSettings.Detail d = this.settings.detail();
         double w = d.wavelength();
-        double n = 0.62 * this.detail1.sample(x / w, z / w) + 0.38 * this.detail2.sample(x / (w * 0.43), z / (w * 0.43));
+        double n = 0.75 * this.detail1.sample(x / w, z / w) + 0.25 * this.detail2.sample(x / (w * 0.45), z / (w * 0.45));
         return d.amplitude() * TerrainMath.clamp(n, -1.0, 1.0);
+    }
+
+    /**
+     * Jitter added to land height right before it is rounded down, so the
+     * 1-block ledges come out ragged. Bounded by the configured amplitude.
+     */
+    double dither(double x, double z) {
+        TerrainSettings.Dither d = this.settings.dither();
+        if (d.amplitude() <= 0.0) {
+            return 0.0;
+        }
+        double w = d.wavelength();
+        return d.amplitude() * TerrainMath.clamp(this.dither1.sample(x / w, z / w) * 1.25, -1.0, 1.0);
     }
 
     /** 0..1 wetness: how much of a hollow this column is in. */

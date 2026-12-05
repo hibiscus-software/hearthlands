@@ -16,6 +16,7 @@ import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 
 import software.hibiscus.hearthlands.terrain.ColumnSample;
+import software.hibiscus.hearthlands.terrain.ContourMetrics;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
@@ -25,14 +26,19 @@ import software.hibiscus.hearthlands.terrain.WaterType;
  * Headless terrain preview. Writes two PNGs:
  * <ul>
  *   <li>{@code terrain_*.png}: hillshaded heightmap, water colored by type,
- *       point bars and cut banks tinted</li>
+ *       surface materials tinted, and the riparian biome (judged per 4x4
+ *       column, as in game) drawn in a deeper green</li>
  *   <li>{@code rivers_*.png}: the river field, its zero contour and the sign of
  *       its curvature</li>
+ *   <li>{@code contours_*.png}: a line on every boundary between land columns
+ *       of different height, to judge how natural the 1-block ledges look</li>
  * </ul>
  * Arguments: seed, centerX, centerZ, size (pixels), scale (blocks per pixel), output directory.
  */
 public final class TerrainPreview {
     private static final int TILE = 128;
+    /** Matches the default riparian_distance of the Hearthlands biome source. */
+    private static final double RIPARIAN_DISTANCE = 8.0;
 
     private TerrainPreview() {
     }
@@ -52,6 +58,7 @@ public final class TerrainPreview {
         long start = System.nanoTime();
 
         int[] surfaceY = new int[size * size];
+        int[] landY = new int[size * size];
         byte[] water = new byte[size * size];
         byte[] surface = new byte[size * size];
         byte[] depth = new byte[size * size];
@@ -71,6 +78,7 @@ public final class TerrainPreview {
                     ColumnSample s = area[dz * scale * bw + dx * scale];
                     int i = (tz + dz) * size + tx + dx;
                     surfaceY[i] = s.surfaceY();
+                    landY[i] = s.hasWater() ? ContourMetrics.WATER : s.height();
                     water[i] = (byte) s.waterType().ordinal();
                     surface[i] = (byte) s.surface().ordinal();
                     depth[i] = (byte) (s.hasWater() ? Math.min(127, s.waterLevel() - s.height()) : 0);
@@ -79,11 +87,21 @@ public final class TerrainPreview {
             }
         });
 
+        // Riparian biome, one lookup per 4x4 block column like the chunk generator.
+        boolean[] riparian = new boolean[size * size];
+        IntStream.range(0, size).parallel().forEach(z -> {
+            int wz = z0 + z * scale;
+            for (int x = 0; x < size; x++) {
+                int wx = x0 + x * scale;
+                riparian[z * size + x] = sampler.nearWater(Math.floorDiv(wx, 4) * 4 + 2, Math.floorDiv(wz, 4) * 4 + 2, RIPARIAN_DISTANCE);
+            }
+        });
+
         BufferedImage terrain = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
         IntStream.range(0, size).parallel().forEach(z -> {
             for (int x = 0; x < size; x++) {
                 int i = z * size + x;
-                terrain.setRGB(x, z, terrainColor(surfaceY, water, surface, depth, size, x, z, scale, i));
+                terrain.setRGB(x, z, terrainColor(surfaceY, water, surface, depth, riparian, size, x, z, scale, i));
             }
         });
         String name = seed + "_" + centerX + "_" + centerZ;
@@ -99,6 +117,15 @@ public final class TerrainPreview {
         File riversFile = new File(outDir, "rivers_" + name + ".png");
         ImageIO.write(rivers, "png", riversFile);
 
+        BufferedImage contours = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        IntStream.range(0, size).parallel().forEach(z -> {
+            for (int x = 0; x < size; x++) {
+                contours.setRGB(x, z, contourColor(landY, size, x, z));
+            }
+        });
+        File contoursFile = new File(outDir, "contours_" + name + ".png");
+        ImageIO.write(contours, "png", contoursFile);
+
         int x1 = x0 + size * scale;
         int z1 = z0 + size * scale;
         List<double[]> oxbows = sampler.oxbowsIn(x0, z0, x1, z1);
@@ -110,11 +137,23 @@ public final class TerrainPreview {
         }
         System.out.println("  oxbows: " + oxbows.size() + ", kettle ponds: " + ponds.size());
         oxbows.stream().limit(8).forEach(o -> System.out.printf("    oxbow at %d %d%n", Math.round(o[0]), Math.round(o[1])));
+        if (scale == 1) {
+            System.out.println("  ledges, whole area: " + ContourMetrics.measure(landY, size, size));
+            int m = Math.min(1024, size);
+            int[] middle = new int[m * m];
+            int off = (size - m) / 2;
+            for (int z = 0; z < m; z++) {
+                System.arraycopy(landY, (z + off) * size + off, middle, z * m, m);
+            }
+            System.out.println("  ledges, middle " + m + ": " + ContourMetrics.measure(middle, m, m));
+            System.out.printf("  single-block bumps and pits: %.3f%% of land%n", ContourMetrics.specklePercent(landY, size, size));
+        }
         System.out.println("Wrote " + terrainFile.getAbsolutePath());
+        System.out.println("Wrote " + contoursFile.getAbsolutePath());
         System.out.println("Wrote " + riversFile.getAbsolutePath());
     }
 
-    private static int terrainColor(int[] surfaceY, byte[] water, byte[] surface, byte[] depth, int size, int x, int z, int scale, int i) {
+    private static int terrainColor(int[] surfaceY, byte[] water, byte[] surface, byte[] depth, boolean[] riparian, int size, int x, int z, int scale, int i) {
         int xl = surfaceY[z * size + Math.max(0, x - 1)];
         int xr = surfaceY[z * size + Math.min(size - 1, x + 1)];
         int zu = surfaceY[Math.max(0, z - 1) * size + x];
@@ -143,15 +182,32 @@ public final class TerrainPreview {
         }
         SurfaceKind kind = SurfaceKind.values()[surface[i]];
         int base = switch (kind) {
-            case SAND_BAR -> 0xF0D878;
-            case GRAVEL_BAR -> 0xB8B8B8;
+            case SAND_BAR, SAND -> 0xE0CC78;
+            case GRAVEL_BAR, GRAVEL -> 0xA8A8A8;
             case CUT_BANK -> 0xC0502A;
-            case MUD -> 0x6B5238;
+            case MUD -> 0x5E4A36;
+            case DIRT -> 0x8A6A48;
+            case COARSE_DIRT -> blend(heightColor(surfaceY[i]), 0x7A6046, 0.6);
             case CLAY -> 0x9FA6C2;
-            case SAND -> 0xE8DCA0;
-            default -> heightColor(surfaceY[i]);
+            default -> riparian[i] ? blend(heightColor(surfaceY[i]), 0x3F8A2A, 0.35) : heightColor(surfaceY[i]);
         };
         return scaleColor(base, shade);
+    }
+
+    private static int contourColor(int[] landY, int size, int x, int z) {
+        int h = landY[z * size + x];
+        if (h == ContourMetrics.WATER) {
+            return 0x5C8FD6;
+        }
+        int r = x + 1 < size ? landY[z * size + x + 1] : h;
+        int d = z + 1 < size ? landY[(z + 1) * size + x] : h;
+        boolean edge = (r != ContourMetrics.WATER && r != h) || (d != ContourMetrics.WATER && d != h);
+        if (edge) {
+            return 0x202020;
+        }
+        // Pale height tint so the line pattern stays readable.
+        double t = Math.max(0.0, Math.min(1.0, (h - 60) / 36.0));
+        return scaleColor(0xF4F0E6, 1.0 - 0.25 * t);
     }
 
     private static int heightColor(int y) {
@@ -183,6 +239,13 @@ public final class TerrainPreview {
             f *= 0.55;
         }
         return scaleColor(base, f);
+    }
+
+    private static int blend(int a, int b, double t) {
+        int r = (int) (((a >> 16) & 0xFF) * (1 - t) + ((b >> 16) & 0xFF) * t);
+        int g = (int) (((a >> 8) & 0xFF) * (1 - t) + ((b >> 8) & 0xFF) * t);
+        int bl = (int) ((a & 0xFF) * (1 - t) + (b & 0xFF) * t);
+        return (r << 16) | (g << 8) | bl;
     }
 
     private static int scaleColor(int rgb, double f) {

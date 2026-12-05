@@ -30,6 +30,7 @@ final class ColumnPalette {
     private static final BlockState SAND = Blocks.SAND.defaultBlockState();
     private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
     private static final BlockState MUD = Blocks.MUD.defaultBlockState();
+    private static final BlockState COARSE_DIRT = Blocks.COARSE_DIRT.defaultBlockState();
     static final BlockState WATER = Blocks.WATER.defaultBlockState();
 
     /** Bedrock rises at most this far above the floor, thinning out like vanilla's. */
@@ -84,13 +85,20 @@ final class ColumnPalette {
     /** Surface material at a depth below the top solid block, or null for rock. */
     private BlockState surfaceAt(ColumnSample column, int x, int z, int depth) {
         int soil = 3 + (int) (Hashing.hash(this.seed, x, z) & 1L);
-        boolean underwater = column.hasWater();
         SurfaceKind kind = column.surface();
-        if (underwater && (kind == SurfaceKind.GRASS || kind == SurfaceKind.CUT_BANK)) {
-            kind = SurfaceKind.RIVERBED_GRAVEL;
+        if (column.hasWater()) {
+            // Grass cannot grow under water; anything land-only becomes a bed.
+            kind = switch (kind) {
+                case GRASS, COARSE_DIRT, DIRT, CUT_BANK -> SurfaceKind.GRAVEL;
+                case SAND_BAR -> SurfaceKind.SAND;
+                case GRAVEL_BAR -> SurfaceKind.GRAVEL;
+                default -> kind;
+            };
         }
         return switch (kind) {
             case GRASS -> depth == 0 ? GRASS : depth <= soil ? DIRT : null;
+            case COARSE_DIRT -> depth == 0 ? COARSE_DIRT : depth <= soil ? DIRT : null;
+            case DIRT -> depth <= soil ? DIRT : null;
             case CUT_BANK -> switch (depth) {
                 // Exposed face of the bank: bands of dirt and clay under the turf.
                 case 0 -> GRASS;
@@ -98,11 +106,10 @@ final class ColumnPalette {
                 case 2, 4 -> CLAY;
                 default -> depth <= soil + 1 ? DIRT : null;
             };
-            case RIVERBED_GRAVEL -> depth < 2 ? GRAVEL : depth <= soil ? DIRT : null;
-            case RIVERBED_SAND -> depth < 2 ? SAND : depth <= soil ? DIRT : null;
-            case SAND_BAR, SAND -> depth < 3 ? SAND : depth <= soil + 1 ? DIRT : null;
-            case GRAVEL_BAR -> depth < 2 ? GRAVEL : depth <= soil ? DIRT : null;
-            case MUD -> depth < 2 ? MUD : depth == 2 ? CLAY : depth <= soil ? DIRT : null;
+            case GRAVEL, GRAVEL_BAR -> depth < 2 ? GRAVEL : depth <= soil ? DIRT : null;
+            case SAND -> depth < 2 ? SAND : depth <= soil ? DIRT : null;
+            case SAND_BAR -> depth < 3 ? SAND : depth <= soil + 1 ? DIRT : null;
+            case MUD -> depth < 2 ? MUD : depth <= soil ? DIRT : null;
             case CLAY -> depth < 2 ? CLAY : depth <= soil ? DIRT : null;
         };
     }

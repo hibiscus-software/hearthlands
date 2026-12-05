@@ -6,24 +6,31 @@
 
 package software.hibiscus.hearthlands.terrain;
 
-/** Which surface material a column gets. Bed kinds are used under water. */
+/**
+ * Which surface material a column gets. Going from open land to the middle
+ * of a river the usual order is grass, grass with coarse dirt and mud
+ * patches, mud or dirt at the waterline, then sand, gravel and clay under
+ * water. Boundaries between them are dithered, never fixed rings.
+ */
 public enum SurfaceKind {
     /** Grass over dirt. */
     GRASS,
-    /** Gravel river or creek bed. */
-    RIVERBED_GRAVEL,
-    /** Sand river bed in slow, wide stretches. */
-    RIVERBED_SAND,
-    /** Sand point bar on the inside of a bend. */
-    SAND_BAR,
-    /** Gravel point bar on the inside of a bend. */
-    GRAVEL_BAR,
-    /** Steep outer bank of a bend, exposing dirt and clay. */
-    CUT_BANK,
-    /** Marshy mud, on pond and oxbow edges and beds. */
+    /** Coarse dirt patches in the grass near water. */
+    COARSE_DIRT,
+    /** Bare dirt at the waterline. */
+    DIRT,
+    /** Mud at the waterline and on pond beds. */
     MUD,
-    /** Clay patches. */
+    /** Gravel bed: narrow, fast water. */
+    GRAVEL,
+    /** Sand bed: wide, slow water. */
+    SAND,
+    /** Clay bed: the slowest water and ponds. */
     CLAY,
-    /** Sand patches on pond shores. */
-    SAND
+    /** Sand point bar on the inside of a bend, flush with the water. */
+    SAND_BAR,
+    /** Gravel point bar on the inside of a bend, flush with the water. */
+    GRAVEL_BAR,
+    /** Steep outer bank of one of the tightest bends, exposing dirt and clay. */
+    CUT_BANK
 }

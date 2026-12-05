@@ -6,6 +6,7 @@
 
 package software.hibiscus.hearthlands.world;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +20,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Util;
@@ -71,6 +73,12 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
     public HearthlandsChunkGenerator(BiomeSource biomeSource, TerrainSettings settings) {
         super(biomeSource);
         this.settings = settings;
+        if (biomeSource instanceof HearthlandsBiomeSource hearthlands) {
+            hearthlands.bind(() -> {
+                Seeded current = this.seeded.get();
+                return current == null ? null : current.sampler();
+            });
+        }
     }
 
     public TerrainSettings settings() {
@@ -91,6 +99,35 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
             this.seeded.set(current);
         }
         return current;
+    }
+
+    /**
+     * Fills a chunk's biomes from the terrain sampler, one lookup per 4x4
+     * column (biomes do not change with height here).
+     */
+    @Override
+    public CompletableFuture<ChunkAccess> createBiomes(RandomState randomState, Blender blender, StructureManager structureManager, ChunkAccess chunk) {
+        if (!(this.biomeSource instanceof HearthlandsBiomeSource source)) {
+            return super.createBiomes(randomState, blender, structureManager, chunk);
+        }
+        Seeded s = this.seeded(randomState);
+        return CompletableFuture.supplyAsync(() -> {
+            ChunkPos pos = chunk.getPos();
+            int quartX0 = QuartPos.fromBlock(pos.getMinBlockX());
+            int quartZ0 = QuartPos.fromBlock(pos.getMinBlockZ());
+            List<Holder<Biome>> columns = new ArrayList<>(16);
+            for (int dz = 0; dz < 4; dz++) {
+                for (int dx = 0; dx < 4; dx++) {
+                    columns.add(source.biomeAt(s.sampler(), quartX0 + dx, quartZ0 + dz));
+                }
+            }
+            chunk.fillBiomesFromNoise((quartX, quartY, quartZ) -> {
+                int dx = quartX - quartX0;
+                int dz = quartZ - quartZ0;
+                return dx >= 0 && dx < 4 && dz >= 0 && dz < 4 ? columns.get(dz * 4 + dx) : source.biomeAt(s.sampler(), quartX, quartZ);
+            });
+            return chunk;
+        }, Util.backgroundExecutor().forName("createBiomes"));
     }
 
     @Override

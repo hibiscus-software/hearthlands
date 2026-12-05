@@ -18,8 +18,8 @@ import software.hibiscus.hearthlands.terrain.noise.Hashing;
 final class OxbowField {
     /** Land between the river edge and the crescent, plus one. */
     static final double RIVER_GAP = 3.0;
-    static final double RIM = 3.0;
-    static final double TRANSITION = 8.0;
+    /** How far past the crescent's edge its shore ramp reaches. */
+    static final double REACH = 24.0;
 
     record Oxbow(
         double centerX,
@@ -125,7 +125,7 @@ final class OxbowField {
         int cx = TerrainMath.floor(x / cell);
         int cz = TerrainMath.floor(z / cell);
         Oxbow best = null;
-        double bestDistance = RIM + TRANSITION;
+        double bestDistance = REACH;
         double[] fraction = new double[1];
         for (int dz = -1; dz <= 1; dz++) {
             for (int dx = -1; dx <= 1; dx++) {

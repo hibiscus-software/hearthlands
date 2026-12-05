@@ -110,7 +110,8 @@ class TerrainSamplerTest {
                     assertTrue(c.height() < c.waterLevel(), "water column without depth");
                     for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                         ColumnSample n = area[(z + d[1]) * AREA + x + d[0]];
-                        if (!n.hasWater() && n.height() < c.waterLevel() + 1) {
+                        // Flush is enough: water only spreads sideways into air at its own level.
+                        if (!n.hasWater() && n.height() < c.waterLevel()) {
                             failures.add((o[0] + x) + "," + (o[1] + z) + " " + c + " next to " + n);
                         } else if (n.hasWater() && Math.abs(n.waterLevel() - c.waterLevel()) > 2) {
                             failures.add("step > 2 at " + (o[0] + x) + "," + (o[1] + z));
@@ -124,7 +125,7 @@ class TerrainSamplerTest {
     }
 
     @Test
-    void noCliffsOutsideCutBanks() {
+    void noCliffsOnLand() {
         for (long seed : SEEDS) {
             TerrainSampler sampler = sampler(seed);
             int[] o = riverArea(sampler);
@@ -139,9 +140,7 @@ class TerrainSamplerTest {
                         }
                         ColumnSample n = area[(z + d[1]) * AREA + x + d[0]];
                         int diff = Math.abs(c.height() - n.height());
-                        boolean bothLand = !c.hasWater() && !n.hasWater();
-                        boolean cutBank = c.surface() == SurfaceKind.CUT_BANK || n.surface() == SurfaceKind.CUT_BANK;
-                        if (bothLand && diff > (cutBank ? 3 : 1)) {
+                        if (!c.hasWater() && !n.hasWater() && diff > 1) {
                             failures.add((o[0] + x) + "," + (o[1] + z) + " " + c + " vs " + n);
                         }
                     }
@@ -160,9 +159,141 @@ class TerrainSamplerTest {
             int z = (i * 104729) % 40000 - 20000;
             double h = sampler.baseHeight(x, z);
             assertTrue(h >= base.minHeight() && h <= base.maxHeight());
-            assertTrue(Math.abs(sampler.baseHeight(x + 24, z) - h) <= 1.0);
-            assertTrue(Math.abs(sampler.baseHeight(x, z + 24) - h) <= 1.0);
+            assertTrue(Math.abs(sampler.baseHeight(x + 12, z) - h) <= 1.0);
+            assertTrue(Math.abs(sampler.baseHeight(x, z + 12) - h) <= 1.0);
         }
+    }
+
+    /**
+     * Land meets water gently: a column next to water is flush with it or one
+     * block above, except at tagged cut banks (at most two). One block
+     * further out it is at most two above. The first water column is one
+     * block deep.
+     */
+    @Test
+    void shorelinesSlopeIntoTheWater() {
+        for (long seed : SEEDS) {
+            TerrainSampler sampler = sampler(seed);
+            int[] o = riverArea(sampler);
+            ColumnSample[] area = sampler.sampleArea(o[0], o[1], AREA, AREA);
+            List<String> failures = new ArrayList<>();
+            int shore = 0;
+            int flush = 0;
+            int edges = 0;
+            int shallowEdges = 0;
+            for (int z = 2; z < AREA - 2; z++) {
+                for (int x = 2; x < AREA - 2; x++) {
+                    ColumnSample c = area[z * AREA + x];
+                    if (c.hasWater()) {
+                        if (touches(area, x, z, false)) {
+                            edges++;
+                            shallowEdges += c.waterLevel() - c.height() == 1 ? 1 : 0;
+                        }
+                        continue;
+                    }
+                    int level = waterLevelNear(area, x, z, 1);
+                    if (level != ColumnSample.NO_WATER) {
+                        shore++;
+                        int drop = c.height() - level;
+                        flush += drop == 0 ? 1 : 0;
+                        if (drop > (c.surface() == SurfaceKind.CUT_BANK ? 2 : 1)) {
+                            failures.add((o[0] + x) + "," + (o[1] + z) + " drops " + drop + " into water: " + c);
+                        }
+                    } else {
+                        level = waterLevelNear(area, x, z, 2);
+                        if (level != ColumnSample.NO_WATER && c.height() - level > 3) {
+                            failures.add((o[0] + x) + "," + (o[1] + z) + " rises " + (c.height() - level) + " two blocks from water");
+                        }
+                    }
+                }
+            }
+            assertTrue(shore > 0, "no shoreline in the test area for seed " + seed);
+            assertTrue(flush > shore * 0.8, "only " + flush + " of " + shore + " shore columns are flush with the water");
+            assertTrue(shallowEdges > edges * 0.9, "only " + shallowEdges + " of " + edges + " edge water columns are 1 deep");
+            // A meander neck or a creek joining a river can leave a rare extra block between two levels.
+            assertTrue(failures.size() <= shore / 2000, failures.size() + " steep shore columns, e.g. " + failures.subList(0, Math.min(5, failures.size())));
+        }
+    }
+
+    /** Whether a column has a 4-neighbor that is water ({@code water}) or land. */
+    private static boolean touches(ColumnSample[] area, int x, int z, boolean water) {
+        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            if (area[(z + d[1]) * AREA + x + d[0]].hasWater() == water) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Highest water level among columns exactly {@code reach} blocks away (Manhattan), or NO_WATER. */
+    private static int waterLevelNear(ColumnSample[] area, int x, int z, int reach) {
+        int level = ColumnSample.NO_WATER;
+        for (int dz = -reach; dz <= reach; dz++) {
+            int dx = reach - Math.abs(dz);
+            for (int sx : dx == 0 ? new int[] {0} : new int[] {-dx, dx}) {
+                ColumnSample n = area[(z + dz) * AREA + x + sx];
+                if (n.hasWater()) {
+                    level = Math.max(level, n.waterLevel());
+                }
+            }
+        }
+        return level;
+    }
+
+    /**
+     * 1-block ledges must not run in long straight lines. Before contour
+     * dithering the longest straight run in 1024x1024 blocks was 35 to 42
+     * blocks, with about 0.35% of all runs longer than 12.
+     */
+    @Test
+    void ledgesAreNotLongStraightLines() {
+        for (long seed : SEEDS) {
+            TerrainSampler sampler = sampler(seed);
+            int[] o = riverArea(sampler);
+            ColumnSample[] area = sampler.sampleArea(o[0] - 128, o[1] - 128, 1024, 1024);
+            ContourMetrics.Result result = ContourMetrics.measure(area, 1024, 1024);
+            assertTrue(result.longest() <= 28, "seed " + seed + ": " + result);
+            assertTrue(result.over12() <= result.runs() * 0.0005, "seed " + seed + ": " + result);
+            assertTrue(ContourMetrics.specklePercent(heights(area), 1024, 1024) < 0.02, "seed " + seed + ": too many single-block bumps");
+        }
+    }
+
+    private static int[] heights(ColumnSample[] area) {
+        int[] h = new int[area.length];
+        for (int i = 0; i < area.length; i++) {
+            h[i] = area[i].hasWater() ? ContourMetrics.WATER : area[i].height();
+        }
+        return h;
+    }
+
+    /**
+     * The riparian biome rule: deterministic, always true right at the
+     * water, never true well away from it.
+     */
+    @Test
+    void riparianZoneFollowsTheWater() {
+        TerrainSampler a = sampler(SEEDS[0]);
+        TerrainSampler b = sampler(SEEDS[0]);
+        int[] o = riverArea(a);
+        ColumnSample[] area = a.sampleArea(o[0], o[1], 256, 256);
+        int water = 0;
+        int far = 0;
+        for (int z = 0; z < 256; z += 2) {
+            for (int x = 0; x < 256; x += 2) {
+                int wx = o[0] + x;
+                int wz = o[1] + z;
+                boolean near = a.nearWater(wx, wz, 8.0);
+                assertEquals(near, b.nearWater(wx, wz, 8.0));
+                if (area[z * 256 + x].hasWater()) {
+                    water++;
+                    assertTrue(near, "water column " + wx + "," + wz + " is not riparian");
+                } else if (a.waterDistance(wx, wz) > 14.0) {
+                    far++;
+                    assertFalse(near, wx + "," + wz + " is riparian far from water");
+                }
+            }
+        }
+        assertTrue(water > 0 && far > 0);
     }
 
     @Test

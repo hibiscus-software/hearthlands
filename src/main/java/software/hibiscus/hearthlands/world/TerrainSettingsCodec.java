@@ -56,7 +56,10 @@ public final class TerrainSettingsCodec {
             number("max_amplitude", d.maxAmplitude()).forGetter(TerrainSettings.Swells::maxAmplitude),
             number("wavelength", d.wavelength()).forGetter(TerrainSettings.Swells::wavelength),
             number("warp", d.warp()).forGetter(TerrainSettings.Swells::warp),
-            number("amplitude_wavelength", d.amplitudeWavelength()).forGetter(TerrainSettings.Swells::amplitudeWavelength)
+            number("amplitude_wavelength", d.amplitudeWavelength()).forGetter(TerrainSettings.Swells::amplitudeWavelength),
+            integer("octaves", d.octaves()).forGetter(TerrainSettings.Swells::octaves),
+            number("lacunarity", d.lacunarity()).forGetter(TerrainSettings.Swells::lacunarity),
+            number("gain", d.gain()).forGetter(TerrainSettings.Swells::gain)
         ).apply(i, TerrainSettings.Swells::new);
     });
 
@@ -91,6 +94,7 @@ public final class TerrainSettingsCodec {
             number("width_wavelength", d.widthWavelength()).forGetter(TerrainSettings.Channels::widthWavelength),
             number("valley_factor", d.valleyFactor()).forGetter(TerrainSettings.Channels::valleyFactor),
             number("min_valley_half_width", d.minValleyHalfWidth()).forGetter(TerrainSettings.Channels::minValleyHalfWidth),
+            number("valley_relief", d.valleyRelief()).forGetter(TerrainSettings.Channels::valleyRelief),
             number("fade_wavelength", d.fadeWavelength()).forGetter(TerrainSettings.Channels::fadeWavelength),
             number("fade_threshold", d.fadeThreshold()).forGetter(TerrainSettings.Channels::fadeThreshold)
         ).apply(i, TerrainSettings.Channels::new));
@@ -122,10 +126,32 @@ public final class TerrainSettingsCodec {
             number("max_radius", d.maxRadius()).forGetter(TerrainSettings.Ponds::maxRadius),
             integer("min_depth", d.minDepth()).forGetter(TerrainSettings.Ponds::minDepth),
             integer("max_depth", d.maxDepth()).forGetter(TerrainSettings.Ponds::maxDepth),
-            number("rim_width", d.rimWidth()).forGetter(TerrainSettings.Ponds::rimWidth),
             number("river_clearance", d.riverClearance()).forGetter(TerrainSettings.Ponds::riverClearance),
             number("wobble", d.wobble()).forGetter(TerrainSettings.Ponds::wobble)
         ).apply(i, TerrainSettings.Ponds::new);
+    });
+
+    public static final Codec<TerrainSettings.Shores> SHORES = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Shores d = TerrainSettings.Shores.DEFAULT;
+        return i.group(
+            number("river_flat", d.riverFlat()).forGetter(TerrainSettings.Shores::riverFlat),
+            number("creek_flat", d.creekFlat()).forGetter(TerrainSettings.Shores::creekFlat),
+            number("pond_flat", d.pondFlat()).forGetter(TerrainSettings.Shores::pondFlat),
+            number("slope", d.slope()).forGetter(TerrainSettings.Shores::slope),
+            number("steepening", d.steepening()).forGetter(TerrainSettings.Shores::steepening),
+            number("depth_ramp", d.depthRamp()).forGetter(TerrainSettings.Shores::depthRamp),
+            number("point_bar_width", d.pointBarWidth()).forGetter(TerrainSettings.Shores::pointBarWidth),
+            number("cut_bank_height", d.cutBankHeight()).forGetter(TerrainSettings.Shores::cutBankHeight),
+            number("cut_bank_threshold", d.cutBankThreshold()).forGetter(TerrainSettings.Shores::cutBankThreshold)
+        ).apply(i, TerrainSettings.Shores::new);
+    });
+
+    public static final Codec<TerrainSettings.Dither> DITHER = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Dither d = TerrainSettings.Dither.DEFAULT;
+        return i.group(
+            number("amplitude", d.amplitude()).forGetter(TerrainSettings.Dither::amplitude),
+            number("wavelength", d.wavelength()).forGetter(TerrainSettings.Dither::wavelength)
+        ).apply(i, TerrainSettings.Dither::new);
     });
 
     public static final Codec<TerrainSettings> CODEC = RecordCodecBuilder.create(i -> {
@@ -142,7 +168,9 @@ public final class TerrainSettingsCodec {
             field(RIVERS, "rivers", d.rivers()).forGetter(TerrainSettings::rivers),
             field(CREEKS, "creeks", d.creeks()).forGetter(TerrainSettings::creeks),
             field(OXBOWS, "oxbows", d.oxbows()).forGetter(TerrainSettings::oxbows),
-            field(PONDS, "ponds", d.ponds()).forGetter(TerrainSettings::ponds)
+            field(PONDS, "ponds", d.ponds()).forGetter(TerrainSettings::ponds),
+            field(SHORES, "shores", d.shores()).forGetter(TerrainSettings::shores),
+            field(DITHER, "dither", d.dither()).forGetter(TerrainSettings::dither)
         ).apply(i, TerrainSettings::new);
     });
 }

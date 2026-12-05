@@ -12,12 +12,13 @@ import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
 
 /**
  * Round kettle ponds on a jittered grid, biased toward wet hollows and kept
- * away from rivers and creeks. Each pond, including its rim and the slope
- * back to the open land, stays inside its own cell, so a column only ever
- * looks at one candidate.
+ * away from rivers and creeks. Each pond, including the shore ramp back up
+ * to the open land, stays inside its own cell, so a column only ever looks
+ * at one candidate.
  */
 final class PondField {
-    static final double TRANSITION = 16.0;
+    /** How far past the water's edge a pond's shore ramp can reach. */
+    static final double TRANSITION = 18.0;
 
     record Pond(
         double x,
@@ -26,9 +27,7 @@ final class PondField {
         double wobble,
         double shapeOffset,
         int depth,
-        int waterLevel,
-        double rimHeight,
-        double sandAngle
+        int waterLevel
     ) {
     }
 
@@ -52,7 +51,7 @@ final class PondField {
 
     private double margin() {
         TerrainSettings.Ponds s = this.settings;
-        double extent = s.maxRadius() * (1.0 + s.wobble()) + s.rimWidth() + TRANSITION + 1.0;
+        double extent = s.maxRadius() * (1.0 + s.wobble()) + TRANSITION + 1.0;
         return Math.min(extent, s.cellSize() * 0.5);
     }
 
@@ -75,14 +74,14 @@ final class PondField {
         }
 
         double radius = TerrainMath.lerp(s.minRadius(), s.maxRadius(), Hashing.unit(Hashing.mix(h + 3)));
-        double outer = radius * (1.0 + s.wobble()) + s.rimWidth();
+        double outer = radius * (1.0 + s.wobble()) + 2.0;
 
         // Clearances use the robust channel distance: a meander can stray far from its belt.
         ChannelField.Probe river = this.rivers.probe(px, pz);
         if (river.width() > 0.0) {
             double toRiver = this.rivers.robustDistance(px, pz, river.distance()) - river.halfWidth();
             if (toRiver - outer < s.riverClearance()
-                || toRiver - outer - TRANSITION < OxbowField.RIVER_GAP + 2.0 * OxbowField.RIM + 8.0 + OxbowField.TRANSITION
+                || toRiver - outer - TRANSITION < OxbowField.RIVER_GAP + 8.0 + OxbowField.REACH
                 || river.absBeltDistance() - this.rivers.floorHalfWidth(river.width()) - outer < 0.0) {
                 return null;
             }
@@ -90,7 +89,7 @@ final class PondField {
         ChannelField.Probe creek = this.creeks.probe(px, pz);
         if (creek.strength() > 0.0 && creek.width() > 0.0) {
             double toCreek = this.creeks.robustDistance(px, pz, creek.distance()) - creek.halfWidth();
-            if (toCreek - outer - TRANSITION < 1.0 + 30.0
+            if (toCreek - outer - TRANSITION < 12.0
                 || creek.absBeltDistance() - this.creeks.valleyHalfWidth(creek.width()) - outer - TRANSITION < 0.0) {
                 return null;
             }
@@ -100,8 +99,7 @@ final class PondField {
         int waterLevel = TerrainMath.floor(rimHeight) - 1;
         int depthRange = Math.max(0, s.maxDepth() - s.minDepth());
         int depth = Math.max(1, s.minDepth() + (int) (Hashing.unit(Hashing.mix(h + 4)) * (depthRange + 1)));
-        double sandAngle = Hashing.unit(Hashing.mix(h + 5)) < 0.3 ? Hashing.unit(Hashing.mix(h + 6)) * Math.PI * 2.0 : Double.NaN;
-        return new Pond(px, pz, radius, s.wobble(), Hashing.unit(Hashing.mix(h + 7)) * 1000.0, depth, waterLevel, rimHeight, sandAngle);
+        return new Pond(px, pz, radius, s.wobble(), Hashing.unit(Hashing.mix(h + 7)) * 1000.0, depth, waterLevel);
     }
 
     Pond at(double x, double z) {

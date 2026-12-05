@@ -6,6 +6,7 @@
 
 package software.hibiscus.hearthlands.terrain;
 
+import software.hibiscus.hearthlands.terrain.noise.CellCache;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
 import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
 
@@ -16,6 +17,8 @@ import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
 final class ChannelField {
     /** Finite-difference step for gradients and curvature. */
     private static final double STEP = 2.0;
+    /** Spacing of the grid that smooth distances are interpolated from. */
+    private static final int GRID = 4;
 
     /** Everything about a column's relation to the nearest channel. */
     record Probe(
@@ -75,6 +78,7 @@ final class ChannelField {
     private final SimplexNoise widthNoise;
     private final SimplexNoise depthNoise;
     private final SimplexNoise fadeNoise;
+    private final CellCache<double[]> nodes;
 
     ChannelField(long seed, String name, TerrainSettings.Channels settings) {
         this.settings = settings;
@@ -86,6 +90,7 @@ final class ChannelField {
         this.widthNoise = new SimplexNoise(Hashing.derive(seed, name + "/width"));
         this.depthNoise = new SimplexNoise(Hashing.derive(seed, name + "/depth"));
         this.fadeNoise = new SimplexNoise(Hashing.derive(seed, name + "/fade"));
+        this.nodes = new CellCache<>(4096, this::node);
     }
 
     TerrainSettings.Channels settings() {
@@ -197,6 +202,47 @@ final class ChannelField {
             best = Math.min(best, this.distanceEstimate(px, pz) + r);
         }
         return best;
+    }
+
+    /**
+     * Signed distances to the channel centerline and to the belt centerline,
+     * {channel, belt}, interpolated from a grid of nodes {@value #GRID}
+     * blocks apart. A signed distance is nearly linear across the channel, so
+     * this is accurate near the water, while the wild jumps the plain
+     * estimate makes near saddles of the field are smoothed out: land
+     * shaped from these distances never gets steeper than the ramps ask for.
+     * Each node depends only on its own position, and they are cached.
+     */
+    void smoothDistances(double x, double z, double[] out) {
+        double gx = x / GRID;
+        double gz = z / GRID;
+        int ix = TerrainMath.floor(gx);
+        int iz = TerrainMath.floor(gz);
+        double fx = gx - ix;
+        double fz = gz - iz;
+        double[] a = this.nodes.get(ix, iz);
+        double[] b = this.nodes.get(ix + 1, iz);
+        double[] c = this.nodes.get(ix, iz + 1);
+        double[] d = this.nodes.get(ix + 1, iz + 1);
+        for (int i = 0; i < 2; i++) {
+            out[i] = TerrainMath.lerp(TerrainMath.lerp(a[i], b[i], fx), TerrainMath.lerp(c[i], d[i], fx), fz);
+        }
+    }
+
+    private double[] node(int ix, int iz) {
+        double x = (double) ix * GRID;
+        double z = (double) iz * GRID;
+        double h = STEP;
+        double c = this.value(x, z);
+        double fx = (this.value(x + h, z) - this.value(x - h, z)) / (2.0 * h);
+        double fz = (this.value(x, z + h) - this.value(x, z - h)) / (2.0 * h);
+        double g = Math.max(Math.sqrt(fx * fx + fz * fz), 1.0e-9);
+        double channel = Math.copySign(this.robustDistance(x, z, c / g), c);
+        double bc = this.beltValue(x, z);
+        double bx = (this.beltValue(x + h, z) - this.beltValue(x - h, z)) / (2.0 * h);
+        double bz = (this.beltValue(x, z + h) - this.beltValue(x, z - h)) / (2.0 * h);
+        double belt = bc / Math.max(Math.sqrt(bx * bx + bz * bz), 1.0e-9);
+        return new double[] {channel, belt};
     }
 
     private double distanceEstimate(double x, double z) {
