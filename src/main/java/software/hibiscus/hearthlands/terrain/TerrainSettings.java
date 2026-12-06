@@ -435,7 +435,7 @@ public record TerrainSettings(
      */
     public record Erratics(double cellSize, double chance, double groupChance, double smallShare, double mediumShare, double patchChance,
                            double waterClearance) {
-        public static final Erratics DEFAULT = new Erratics(200.0, 0.85, 0.3, 0.6, 0.3, 0.5, 6.0);
+        public static final Erratics DEFAULT = new Erratics(170.0, 0.85, 0.3, 0.6, 0.3, 0.5, 6.0);
     }
 
     /**
@@ -448,7 +448,7 @@ public record TerrainSettings(
      * @param waterClearance patches keep at least this far from water
      */
     public record RockPatches(double cellSize, double chance, double minRadius, double maxRadius, double waterClearance) {
-        public static final RockPatches DEFAULT = new RockPatches(150.0, 0.6, 1.5, 5.0, 4.0);
+        public static final RockPatches DEFAULT = new RockPatches(110.0, 0.7, 1.5, 5.0, 4.0);
     }
 
     /**
