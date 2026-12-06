@@ -86,7 +86,10 @@ public final class ModBlocks {
     public static final DeferredBlock<MarginPlantBlock> ARROWHEAD = marginPlant("arrowhead");
     public static final DeferredBlock<MarginPlantBlock> PICKERELWEED = marginPlant("pickerelweed");
     public static final DeferredBlock<MarginPlantBlock> MARSH_MARIGOLD = marginPlant("marsh_marigold");
-    public static final DeferredBlock<MarginPlantBlock> WATERCRESS = marginPlant("watercress");
+    /** No random offset: its leaf layer is a full block wide, so shifted neighbours would overlap it and flicker. */
+    public static final DeferredBlock<MarginPlantBlock> WATERCRESS = BLOCKS.registerBlock(
+        "watercress", MarginPlantBlock::new, () -> plant(MapColor.PLANT, SoundType.GRASS)
+    );
 
     // Margin plant, three tall (PART lower/middle/upper, WATERLOGGED).
 
