@@ -352,10 +352,10 @@ public record TerrainSettings(
     ) {
         public static final Meadow DEFAULT = new Meadow(
             0.8, 28.0,
-            new Patches(44.0, 7.5, 20.0, 0.6, 0.85),
+            new Patches(36.0, 5.0, 14.0, 0.6, 0.4),
             new Patches(20.0, 2.5, 6.0, 0.9, 0.7),
             new Patches(20.0, 2.0, 5.0, 0.8, 0.85),
-            new Patches(18.0, 3.0, 10.0, 0.95, 0.65),
+            new Patches(14.0, 2.5, 7.0, 0.95, 0.3),
             420.0, 0.05,
             6.0, 0.65,
             Shrubs.DEFAULT,

@@ -287,7 +287,7 @@ public final class LandPlants {
             if (u < 0.07) {
                 return new Plant(u < 0.04 ? LandPlantKind.QUEEN_ANNES_LACE : LandPlantKind.RED_CLOVER, y, 0);
             }
-            if (u < 0.5) {
+            if (u < 0.25) {
                 return new Plant(this.unit(0x51DFL, x >> 4, z >> 4) < 0.5 ? LandPlantKind.BLUESTEM : LandPlantKind.SWITCHGRASS, y, 0);
             }
         }
@@ -301,7 +301,7 @@ public final class LandPlants {
             }
         }
 
-        if (stand != null && this.unit(0x7A1L, x, z) < this.m.tallGrass().density() * (1.0 - Math.pow(standNd, 4.0))) {
+        if (stand != null && this.unit(0x7A1L, x, z) < this.m.tallGrass().density() * (1.0 - standNd * standNd)) {
             return new Plant(stand.kind(), y, 0);
         }
 
@@ -372,10 +372,7 @@ public final class LandPlants {
         double density = p.density();
         if (kind == LandPlantKind.BUTTERCUP || kind == LandPlantKind.DAISY_PATCH) {
             // Low carpets.
-            density = Math.min(1.0, density + 0.2);
-        } else if (kind.species() == LandPlantKind.PURPLE_WILD_LUPINE) {
-            // Large drifts.
-            r = Math.min(cell, r * 1.3);
+            density = Math.min(1.0, density + 0.1);
         }
         return new Drift(x, z, r, kind, density, Hashing.mix(h ^ 5L));
     }
