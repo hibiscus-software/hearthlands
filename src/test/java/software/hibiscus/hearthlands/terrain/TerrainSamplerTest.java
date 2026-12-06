@@ -354,7 +354,9 @@ class TerrainSamplerTest {
             TerrainSampler.ResolveStats stats = sampler.resolveStats(o[0], o[1], AREA, AREA);
             String report = "seed " + seed + ": " + stats;
             assertTrue(stats.despeckled() < stats.land() * 0.001, report);
-            assertTrue(stats.limited() < stats.land() * 0.01, report);
+            // Steps only cross water along a world axis, so diagonal reaches have fewer steps and cut a
+            // little deeper: the limiter evens about 1% of land columns (0.7% with diagonal steps).
+            assertTrue(stats.limited() < stats.land() * 0.015, report);
         }
     }
 

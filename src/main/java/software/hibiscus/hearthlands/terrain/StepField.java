@@ -24,11 +24,12 @@ import software.hibiscus.hearthlands.terrain.noise.Hashing;
  * grid lines {@code x = n * spacing} (where the belt runs more along x) or
  * {@code z = n * spacing}. Sites are found the same way from anywhere, so
  * every column agrees on them. A site only becomes a step if the channel
- * crosses it cleanly: once, nearly square, away from tight bends, other
- * arms, flares, oxbows, ponds and junctions. Elsewhere neighbouring
- * segments merge. Right at a step, the boundary between the two levels is a
- * straight line square to the channel through its crossing point, which
- * swings back to the belt's own normal well away from the water.
+ * crosses it cleanly: once, nearly square, close to a world axis, away from
+ * tight bends, other arms, flares, oxbows, ponds and junctions. Elsewhere
+ * neighbouring segments merge. Right at a step, the boundary between the
+ * two levels is a straight line along x or z through the crossing point,
+ * square to the world axis nearest the channel, which swings back to the
+ * belt's own normal well away from the water.
  *
  * <p>A segment's level is the floodplain height's minimum over it, minus
  * one, then limited to change by at most one level per step. Water never
@@ -38,6 +39,8 @@ import software.hibiscus.hearthlands.terrain.noise.Hashing;
  * <p>Everything is a pure function of the seed and the position, cached.
  */
 final class StepField {
+    /** A channel with water steps only where it runs within 30 degrees of a world axis. */
+    private static final double AXIS_COS = Math.cos(Math.toRadians(30.0));
     /** Largest angle between the channel and the belt at a step, whatever the spacing allows. */
     private static final double MAX_STEP_ANGLE = Math.toRadians(40.0);
     /** Land kept between a step and any other arm of the channel. */
@@ -258,7 +261,22 @@ final class StepField {
             || this.around.otherWater(cx, cz) < half + JUNCTION_RUN + (this.creeks ? 3.0 : 12.0))) {
             return site;
         }
-        return new Site(line, at, site.bx, site.bz, site.tx, site.tz, true, true, site.bx, site.bz, site.tx, site.tz, 0.0);
+        if (half < 0.6) {
+            return new Site(line, at, site.bx, site.bz, site.tx, site.tz, true, true, site.bx, site.bz, site.tx, site.tz, 0.0);
+        }
+        // Across water the line runs along a world axis through the real crossing, and stays straight
+        // the whole width of the water before it swings to the belt.
+        double[] axis = axisOf(site.tx, site.tz);
+        return new Site(line, at, site.bx, site.bz, site.tx, site.tz, true, true, cx, cz, axis[0], axis[1], half);
+    }
+
+    /**
+     * The world axis direction nearest to a direction, with its sign. Step
+     * lines are square to it, so they run straight along x or z and their
+     * sill and drop rows are straight rows of blocks.
+     */
+    private static double[] axisOf(double ux, double uz) {
+        return Math.abs(ux) >= Math.abs(uz) ? new double[] {Math.signum(ux), 0.0} : new double[] {0.0, Math.signum(uz)};
     }
 
     /**
@@ -308,6 +326,17 @@ final class StepField {
         if (ux * site.tx + uz * site.tz < 0.0) {
             ux = -ux;
             uz = -uz;
+        }
+        if (half >= 0.6 && Math.max(Math.abs(ux), Math.abs(uz)) < AXIS_COS) {
+            // A step line across a diagonal channel would be a staircase of one-block sills and drops,
+            // which renders as a sawtooth wall of falling water.
+            return this.reject("diagonal");
+        }
+        if (half >= 0.6) {
+            // Only water shows the step line; a dry valley floor keeps the line square to the channel.
+            double[] axis = axisOf(ux, uz);
+            ux = axis[0];
+            uz = axis[1];
         }
         Site good = new Site(site.line, site.at, site.bx, site.bz, site.tx, site.tz, true, true, cx, cz, ux, uz, half);
         if (half < 0.6) {
