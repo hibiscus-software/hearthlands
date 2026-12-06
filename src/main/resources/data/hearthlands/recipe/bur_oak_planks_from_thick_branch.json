@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "hearthlands:bur_oak_thick_branch"
+  ],
+  "result": {
+    "count": 2,
+    "id": "hearthlands:bur_oak_planks"
+  }
+}
