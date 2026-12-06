@@ -54,6 +54,8 @@ final class ColumnPalette {
     private final BlockState silt = ModBlocks.SILT.get().defaultBlockState();
     private final BlockState pebbles = ModBlocks.RIVER_PEBBLES.get().defaultBlockState();
     private final BlockState wetSand = ModBlocks.WET_SAND.get().defaultBlockState();
+    private final BlockState pebblySand = ModBlocks.PEBBLY_SAND.get().defaultBlockState();
+    private final BlockState grassyMud = ModBlocks.GRASSY_MUD.get().defaultBlockState();
     private final long seed;
     private final long terrainSeed;
     private final int minY;
@@ -112,12 +114,7 @@ final class ColumnPalette {
         SurfaceKind kind = column.surface();
         if (column.hasWater()) {
             // Grass cannot grow under water; anything land-only becomes a bed.
-            kind = switch (kind) {
-                case GRASS, SPARSE_GRASS, WET_TURF, COARSE_DIRT, CUT_BANK -> SurfaceKind.GRAVEL;
-                case SAND_BAR -> SurfaceKind.WET_SAND;
-                case GRAVEL_BAR -> SurfaceKind.RIVER_PEBBLES;
-                default -> kind;
-            };
+            kind = kind.underWater();
         }
         return switch (kind) {
             case GRASS -> depth == 0 ? GRASS : depth <= soil ? DIRT : null;
@@ -130,6 +127,8 @@ final class ColumnPalette {
             case RIVER_PEBBLES, GRAVEL_BAR -> depth == 0 ? this.pebbles : depth == 1 ? GRAVEL : depth <= soil ? DIRT : null;
             case SAND -> depth < 2 ? SAND : depth <= soil ? DIRT : null;
             case WET_SAND -> depth == 0 ? this.wetSand : depth == 1 ? SAND : depth <= soil ? DIRT : null;
+            case PEBBLY_SAND -> depth == 0 ? this.pebblySand : depth == 1 ? SAND : depth <= soil ? DIRT : null;
+            case GRASSY_MUD -> depth == 0 ? this.grassyMud : depth == 1 ? MUD : depth <= soil ? DIRT : null;
             case SAND_BAR -> depth == 0 ? this.wetSand : depth < 3 ? SAND : depth <= soil + 1 ? DIRT : null;
             case SILT -> depth < 2 ? this.silt : depth <= soil ? DIRT : null;
             case MUD -> depth < 2 ? MUD : depth <= soil ? DIRT : null;

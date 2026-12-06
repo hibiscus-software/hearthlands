@@ -183,7 +183,7 @@ public final class AquaticPlants {
         if (margin != null) {
             return new Plant(margin, col.height() + 1, this.marginSize(margin, x, z));
         }
-        if ((ground == SurfaceKind.MUD || ground == SurfaceKind.WET_TURF) && this.marigold.sample(x / GROUP, z / GROUP) > (still ? 0.4 : 0.55) && h < 0.6) {
+        if ((ground == SurfaceKind.MUD || ground == SurfaceKind.GRASSY_MUD || ground == SurfaceKind.WET_TURF) && this.marigold.sample(x / GROUP, z / GROUP) > (still ? 0.4 : 0.55) && h < 0.6) {
             return new Plant(PlantKind.MARSH_MARIGOLD, col.height() + 1, 2);
         }
         return null;
@@ -233,6 +233,6 @@ public final class AquaticPlants {
 
     private static boolean slowBed(SurfaceKind kind) {
         return kind == SurfaceKind.SAND || kind == SurfaceKind.SILT || kind == SurfaceKind.CLAY
-            || kind == SurfaceKind.WET_SAND || kind == SurfaceKind.MUD;
+            || kind == SurfaceKind.WET_SAND || kind == SurfaceKind.PEBBLY_SAND || kind == SurfaceKind.MUD || kind == SurfaceKind.GRASSY_MUD;
     }
 }

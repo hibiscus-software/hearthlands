@@ -1,6 +1,7 @@
 {
   "values": [
     "hearthlands:sparse_grass",
-    "hearthlands:wet_turf"
+    "hearthlands:wet_turf",
+    "hearthlands:grassy_mud"
   ]
 }

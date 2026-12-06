@@ -264,6 +264,8 @@ public final class TerrainPreview {
         int base = switch (kind) {
             case SAND_BAR, SAND -> 0xE0CC78;
             case WET_SAND -> 0xC2AE66;
+            case PEBBLY_SAND -> 0xB4A27E;
+            case GRASSY_MUD -> 0x5C6A3A;
             case GRAVEL_BAR, GRAVEL -> 0xA8A8A8;
             case RIVER_PEBBLES -> 0x8E8A84;
             case GRANITE -> 0xB07462;

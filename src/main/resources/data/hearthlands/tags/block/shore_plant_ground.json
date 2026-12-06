@@ -10,6 +10,8 @@
     "hearthlands:wet_turf",
     "hearthlands:silt",
     "hearthlands:river_pebbles",
-    "hearthlands:wet_sand"
+    "hearthlands:wet_sand",
+    "hearthlands:pebbly_sand",
+    "hearthlands:grassy_mud"
   ]
 }

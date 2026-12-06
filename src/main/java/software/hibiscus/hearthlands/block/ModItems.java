@@ -35,6 +35,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SILT = ITEMS.registerSimpleBlockItem(ModBlocks.SILT);
     public static final DeferredItem<BlockItem> RIVER_PEBBLES = ITEMS.registerSimpleBlockItem(ModBlocks.RIVER_PEBBLES);
     public static final DeferredItem<BlockItem> WET_SAND = ITEMS.registerSimpleBlockItem(ModBlocks.WET_SAND);
+    public static final DeferredItem<BlockItem> PEBBLY_SAND = ITEMS.registerSimpleBlockItem(ModBlocks.PEBBLY_SAND);
+    public static final DeferredItem<BlockItem> GRASSY_MUD = ITEMS.registerSimpleBlockItem(ModBlocks.GRASSY_MUD);
 
     public static final DeferredItem<BlockItem> CATTAILS = blockItem(ModBlocks.CATTAILS, DoubleHighBlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> BULRUSH = blockItem(ModBlocks.BULRUSH, DoubleHighBlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);

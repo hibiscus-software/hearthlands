@@ -147,6 +147,13 @@ public final class TerrainSampler {
     /** Border of raw columns kept around an area: the limiter plus the despeckle and material cleanup. */
     private static final int BORDER = SLOPE_REACH + 1;
 
+    /** Salt for the small pebbly sand patches on bars and sandy beds. */
+    private static final long PEBBLY_SALT = 0x9EBB1EL;
+    /** Share of cluster cells that hold a pebbly sand patch. */
+    private static final double PEBBLY_PATCHES = 0.06;
+    /** Wavelength of the noise that sets the shore band widths. */
+    private static final double BAND_WAVELENGTH = 14.0;
+
     private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
     /** Extra blocks of channel lattice copied around a sampled area, for lookups a little outside it. */
     private static final int PATCH_MARGIN = 12;
@@ -341,6 +348,8 @@ public final class TerrainSampler {
         private final int[] tops;
         private final int[] heights;
         private final SurfaceKind[] surfaces;
+        private final SurfaceKind[] cleans;
+        private final SurfaceKind[] shores;
         private final int[] shifts;
 
         Grid(int x0, int z0, int width, int depth) {
@@ -354,6 +363,8 @@ public final class TerrainSampler {
             this.heights = new int[width * depth];
             Arrays.fill(this.heights, Integer.MIN_VALUE);
             this.surfaces = new SurfaceKind[width * depth];
+            this.cleans = new SurfaceKind[width * depth];
+            this.shores = new SurfaceKind[width * depth];
             this.shifts = new int[width * depth];
             Arrays.fill(this.shifts, Integer.MIN_VALUE);
         }
@@ -625,6 +636,16 @@ public final class TerrainSampler {
          * single block of a material is left on its own.
          */
         SurfaceKind cleanSurface(int gx, int gz) {
+            int i = gz * this.width + gx;
+            SurfaceKind clean = this.cleans[i];
+            if (clean == null) {
+                clean = this.computeClean(gx, gz);
+                this.cleans[i] = clean;
+            }
+            return clean;
+        }
+
+        private SurfaceKind computeClean(int gx, int gz) {
             SurfaceKind own = this.surface(gx, gz);
             boolean water = this.raw(gx, gz).isWater();
             SurfaceKind other = null;
@@ -643,6 +664,100 @@ public final class TerrainSampler {
             }
             return count >= 3 && other != own ? other : own;
         }
+    }
+
+    /**
+     * Shore bands on top of the clean materials. Pebbles or gravel within a
+     * few blocks of sand become pebbly sand, and grass-like cover within a
+     * block or two of mud becomes grassy mud, so pebbles never touch sand and
+     * mud never touches turf. Band widths follow a coherent noise. Sand and
+     * mud never change, so each column decides on its own. A source across
+     * the waterline counts a block nearer, so the band runs along the land
+     * there too and never leaves one block on its own.
+     */
+    /** {@link #shoreSurface} of a column's clean material, as it shows on top, cached. */
+    private SurfaceKind shoreTop(Grid grid, int gx, int gz) {
+        int i = gz * grid.width + gx;
+        SurfaceKind top = grid.shores[i];
+        if (top == null) {
+            boolean water = grid.raw(gx, gz).isWater();
+            top = this.shoreSurface(grid, gx, gz, grid.cleanSurface(gx, gz), water);
+            if (water) {
+                top = top.underWater();
+            }
+            grid.shores[i] = top;
+        }
+        return top;
+    }
+
+    /**
+     * Final land material: the shore bands, then a land column whose land
+     * neighbors, at least three, all share one other material takes it, as
+     * long as that puts no pebbles next to sand and no turf next to mud.
+     */
+    private SurfaceKind landSurface(Grid grid, int gx, int gz) {
+        SurfaceKind own = this.shoreTop(grid, gx, gz);
+        SurfaceKind other = null;
+        int count = 0;
+        for (int[] side : SIDES) {
+            if (grid.raw(gx + side[0], gz + side[1]).isWater()) {
+                continue;
+            }
+            SurfaceKind n = this.shoreTop(grid, gx + side[0], gz + side[1]);
+            if (other == null) {
+                other = n;
+            } else if (other != n) {
+                return own;
+            }
+            count++;
+        }
+        if (count < 3 || other == own) {
+            return own;
+        }
+        for (int[] side : SIDES) {
+            SurfaceKind n = this.shoreTop(grid, gx + side[0], gz + side[1]);
+            if (other.isGravelly() && n.isSandy() || other.isTurf() && n == SurfaceKind.MUD) {
+                return own;
+            }
+        }
+        return other;
+    }
+
+    private SurfaceKind shoreSurface(Grid grid, int gx, int gz, SurfaceKind own, boolean water) {
+        SurfaceKind top = water ? own.underWater() : own;
+        boolean gravelly = top.isGravelly();
+        boolean turf = !water && top.isTurf();
+        int x = grid.x0 + gx;
+        int z = grid.z0 + gz;
+        if (!gravelly && !turf) {
+            if (top.isSandy() && Clusters.at(this.seed ^ PEBBLY_SALT, x, z, PEBBLY_PATCHES)) {
+                return SurfaceKind.PEBBLY_SAND;
+            }
+            return own;
+        }
+        double n = 0.5 + 0.5 * this.shoreWobble.sample(x / BAND_WAVELENGTH + 31.7, z / BAND_WAVELENGTH - 12.3);
+        int reach = gravelly ? 1 + (int) Math.min(2.0, n * 3.0) : 1 + (int) Math.min(1.0, n * 2.0);
+        for (int dz = -reach - 1; dz <= reach + 1; dz++) {
+            int span = reach + 1 - Math.abs(dz);
+            for (int dx = -span; dx <= span; dx++) {
+                int d = Math.abs(dx) + Math.abs(dz);
+                if (d == 0) {
+                    continue;
+                }
+                boolean nWater = grid.raw(gx + dx, gz + dz).isWater();
+                if (d > (nWater == water ? reach : reach + 1)) {
+                    continue;
+                }
+                SurfaceKind k = grid.cleanSurface(gx + dx, gz + dz);
+                if (nWater) {
+                    k = k.underWater();
+                }
+                if (gravelly ? k.isSandy() : k == SurfaceKind.MUD) {
+                    return gravelly ? SurfaceKind.PEBBLY_SAND : SurfaceKind.GRASSY_MUD;
+                }
+            }
+        }
+        return own;
     }
 
     /** Lattice node lookup, from a grid or from the shared cache. */
@@ -788,7 +903,7 @@ public final class TerrainSampler {
      */
     private ColumnSample resolve(Grid grid, int gx, int gz, long[] counts) {
         Raw center = grid.raw(gx, gz);
-        SurfaceKind surface = grid.cleanSurface(gx, gz);
+        SurfaceKind surface = center.isWater() ? this.shoreSurface(grid, gx, gz, grid.cleanSurface(gx, gz), true) : this.landSurface(grid, gx, gz);
         if (center.isWater()) {
             return this.resolveWater(grid, gx, gz, center, surface);
         }
@@ -857,7 +972,8 @@ public final class TerrainSampler {
             return new ColumnSample(bed, level, center.waterType(), surface, StepRole.DROP, upper);
         }
         if (lower) {
-            return new ColumnSample(level - 1, level, center.waterType(), this.sillSurface(grid.x0 + gx, grid.z0 + gz), StepRole.SILL, level);
+            SurfaceKind sill = this.shoreSurface(grid, gx, gz, this.sillSurface(grid.x0 + gx, grid.z0 + gz), true);
+            return new ColumnSample(level - 1, level, center.waterType(), sill, StepRole.SILL, level);
         }
         // The water beside land is always 1 deep, so every bank drops in a single block first.
         int bed = center.height();

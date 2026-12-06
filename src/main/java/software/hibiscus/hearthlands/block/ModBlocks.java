@@ -49,6 +49,17 @@ public final class ModBlocks {
         () -> BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE).strength(0.5F).sound(SoundType.SAND)
     );
 
+    /** Damp sand with pebbles, like wet sand. Not gravity-affected. */
+    public static final DeferredBlock<Block> PEBBLY_SAND = BLOCKS.registerSimpleBlock(
+        "pebbly_sand",
+        () -> BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE).strength(0.5F).sound(SoundType.SAND)
+    );
+    /** Mud with a grass overlay, as a full cube. Not part of grass spread. Drops itself. */
+    public static final DeferredBlock<Block> GRASSY_MUD = BLOCKS.registerSimpleBlock(
+        "grassy_mud",
+        () -> BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).strength(0.5F).sound(SoundType.MUD)
+    );
+
     // Margin plants, two tall (HALF lower/upper, WATERLOGGED).
 
     public static final DeferredBlock<MarginPlantBlock> CATTAILS = marginPlant("cattails");
@@ -93,8 +104,8 @@ public final class ModBlocks {
         "freshwater_kelp_plant", FreshwaterKelpPlantBlock::new, () -> plant(MapColor.WATER, SoundType.WET_GRASS)
     );
 
-    /** The five terrain blocks. */
-    public static final List<DeferredBlock<Block>> TERRAIN_BLOCKS = List.of(SPARSE_GRASS, WET_TURF, SILT, RIVER_PEBBLES, WET_SAND);
+    /** The seven terrain blocks. */
+    public static final List<DeferredBlock<Block>> TERRAIN_BLOCKS = List.of(SPARSE_GRASS, WET_TURF, SILT, RIVER_PEBBLES, WET_SAND, PEBBLY_SAND, GRASSY_MUD);
     /** The six two-tall margin plants. */
     public static final List<DeferredBlock<MarginPlantBlock>> MARGIN_PLANTS = List.of(CATTAILS, BULRUSH, ARROWHEAD, PICKERELWEED, MARSH_MARIGOLD, WATERCRESS);
     /** The five surface plants. */
