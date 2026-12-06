@@ -117,6 +117,7 @@ public final class LandPlants {
     private final CellCache<Group> elders;
     private final CellCache<Group> thickets;
     private final CellCache<Hedge[]> hedges;
+    private final OakTrees trees;
 
     public LandPlants(AquaticPlants aquatic) {
         this.aquatic = aquatic;
@@ -139,6 +140,12 @@ public final class LandPlants {
         this.elders = new CellCache<>(4096, this::elder);
         this.thickets = new CellCache<>(256, this::thicket);
         this.hedges = new CellCache<>(256, this::hedgesIn);
+        this.trees = new OakTrees(this);
+    }
+
+    /** The trees on open land. */
+    public OakTrees trees() {
+        return this.trees;
     }
 
     private SimplexNoise noise(String name) {
@@ -172,11 +179,14 @@ public final class LandPlants {
         int rw = width + 2;
         int rd = depth + 2;
         AquaticPlants.Plant[] wet = this.aquatic.area(c, gw, MARGIN - 1, MARGIN - 1, x0 - 1, z0 - 1, rw, rd);
+        byte[] cover = this.cover(x0 - 1, z0 - 1, rw, rd);
         Plant[] ring = new Plant[rw * rd];
         for (int dz = 0; dz < rd; dz++) {
             for (int dx = 0; dx < rw; dx++) {
-                if (wet[dz * rw + dx] == null) {
-                    ring[dz * rw + dx] = this.plant(c, gw, dx + MARGIN - 1, dz + MARGIN - 1, x0 - 1 + dx, z0 - 1 + dz);
+                int i = dz * rw + dx;
+                if (wet[i] == null && cover[i] != CLEARED) {
+                    Plant p = this.plant(c, gw, dx + MARGIN - 1, dz + MARGIN - 1, x0 - 1 + dx, z0 - 1 + dz);
+                    ring[i] = cover[i] == SHADED ? this.shaded(p, x0 - 1 + dx, z0 - 1 + dz) : p;
                 }
             }
         }
@@ -198,13 +208,78 @@ public final class LandPlants {
         return new Decoration(aquaticOut, landOut);
     }
 
+    /** Cover codes: nothing over a column, a crown over it, or a trunk, root, low limb or erratic in it. */
+    private static final byte OPEN = 0;
+    private static final byte SHADED = 1;
+    private static final byte CLEARED = 2;
+
+    /** What trees and erratics leave of each column of a rectangle, row by row. */
+    private byte[] cover(int x0, int z0, int width, int depth) {
+        byte[] cover = new byte[width * depth];
+        for (OakTrees.Tree tree : this.trees.treesNear(x0, z0, x0 + width - 1, z0 + depth - 1)) {
+            software.hibiscus.hearthlands.terrain.trees.TreeTemplate t = tree.template();
+            for (int dz = t.minDz(); dz <= t.maxDz(); dz++) {
+                for (int dx = t.minDx(); dx <= t.maxDx(); dx++) {
+                    boolean clear = t.clearsAt(dx, dz);
+                    if (!clear && !t.crownAt(dx, dz)) {
+                        continue;
+                    }
+                    int x = tree.worldX(dx, dz) - x0;
+                    int z = tree.worldZ(dx, dz) - z0;
+                    if (x >= 0 && z >= 0 && x < width && z < depth) {
+                        int i = z * width + x;
+                        cover[i] = (byte) Math.max(cover[i], clear ? CLEARED : SHADED);
+                    }
+                }
+            }
+        }
+        Erratics erratics = this.sampler.features().erratics();
+        if (!erratics.in(x0, z0, x0 + width - 1, z0 + depth - 1).isEmpty()) {
+            for (int dz = 0; dz < depth; dz++) {
+                for (int dx = 0; dx < width; dx++) {
+                    if (erratics.near(x0 + dx, z0 + dz, 0.0)) {
+                        cover[dz * width + dx] = CLEARED;
+                    }
+                }
+            }
+        }
+        return cover;
+    }
+
+    /** Under a crown: shorter grass, fewer tall grasses and flowers. */
+    private Plant shaded(Plant p, int x, int z) {
+        if (p == null) {
+            return null;
+        }
+        double u = this.unit(0x5ADEL, x, z);
+        LandPlantKind kind = p.kind();
+        if (kind.height() == 2) {
+            return u < 0.55 ? new Plant(this.shortGrass(x, z), p.y(), 0) : null;
+        }
+        if (kind.group() == LandPlantKind.Group.FLOWER) {
+            return u < 0.3 ? p : null;
+        }
+        if (kind.group() == LandPlantKind.Group.GRASS) {
+            return u < 0.75 ? p : null;
+        }
+        return p;
+    }
+
+    private LandPlantKind shortGrass(int x, int z) {
+        double l = this.m.shortGrassWavelength();
+        double v = this.grassSpecies.sample(x / l, z / l) + 0.5 * (this.unit(0x6A56L, x, z) - 0.5);
+        return v > 0.0 ? LandPlantKind.RYEGRASS : LandPlantKind.FESCUE;
+    }
+
     private static boolean isBlackthorn(Plant p) {
         return p != null && p.kind() == LandPlantKind.BLACKTHORN;
     }
 
     /** Open land: dry ground with grass on top. */
     static boolean openLand(ColumnSample col) {
-        return !col.hasWater() && (col.surface() == SurfaceKind.GRASS || col.surface() == SurfaceKind.SPARSE_GRASS || col.surface() == SurfaceKind.WET_TURF);
+        SurfaceKind s = col.surface();
+        return !col.hasWater() && (s == SurfaceKind.GRASS || s == SurfaceKind.SPARSE_GRASS || s == SurfaceKind.WET_TURF
+            || s == SurfaceKind.TRAIL_EDGE || s.isPatchGrass());
     }
 
     /** Whether a land column is on the waterline strip: flush with still water beside it. */
@@ -247,8 +322,26 @@ public final class LandPlants {
             return ok && this.unit(0x5ED6EL, x, z) < this.m.sedgeDensity() * 0.75 ? new Plant(LandPlantKind.SEDGE_TUFT, y, 0) : null;
         }
         if (!openLand(col)) {
+            // Trail centres and rock: nothing grows.
             return null;
         }
+        if (ground == SurfaceKind.TRAIL_EDGE) {
+            // Trail edges: short grasses only (and a hedgerow crossing a trail leaves a gap).
+            return this.unit(0x7A1EL, x, z) < this.m.shortGrass() * 0.7 ? new Plant(this.shortGrass(x, z), y, 0) : null;
+        }
+        if (ground.isPatchGrass()) {
+            // Grass in a rock patch: short grasses and low flowers.
+            Plant p = this.plant(x, z, y, c, w, gx, gz, col);
+            if (p == null || p.kind().height() == 1 && p.kind().group() != LandPlantKind.Group.SHRUB) {
+                return p;
+            }
+            return this.unit(0x9A7CL, x, z) < 0.6 ? new Plant(this.shortGrass(x, z), y, 0) : null;
+        }
+        return this.plant(x, z, y, c, w, gx, gz, col);
+    }
+
+    /** A plant on open turf. */
+    private Plant plant(int x, int z, int y, ColumnSample[] c, int w, int gx, int gz, ColumnSample col) {
         double water = waterDistance(c, w, gx, gz);
 
         // Hedgerows.
@@ -338,9 +431,7 @@ public final class LandPlants {
         // Ryegrass and fescue in broad overlapping patches; the rest stays bare.
         double density = this.m.shortGrass() * (0.85 + 0.3 * this.grassDensity.sample(x / 60.0, z / 60.0));
         if ((u - sedge) / (1.0 - sedge) < density) {
-            double l = this.m.shortGrassWavelength();
-            double v = this.grassSpecies.sample(x / l, z / l) + 0.5 * (this.unit(0x6A56L, x, z) - 0.5);
-            return new Plant(v > 0.0 ? LandPlantKind.RYEGRASS : LandPlantKind.FESCUE, y, 0);
+            return new Plant(this.shortGrass(x, z), y, 0);
         }
         return null;
     }
@@ -775,6 +866,40 @@ public final class LandPlants {
         }
         // One block wide throughout (two only where the line steps sideways, to stay joined).
         return new Hedge(x, z, axis, dir, end, slope, amp, wave, phase, parts);
+    }
+
+    /** Cell size of the hedgerow grid. */
+    double hedgerowCellSize() {
+        return this.m.hedgerows().cellSize();
+    }
+
+    /** The free columns (left for young oaks) of the hedgerows that start in a hedgerow cell. */
+    List<int[]> hedgerowFreeColumns(int i, int j) {
+        List<int[]> out = new ArrayList<>();
+        for (Hedge h : this.hedges.get(i, j)) {
+            for (int t = 0; t <= h.length(); t++) {
+                if (h.parts()[t] != null) {
+                    continue;
+                }
+                int major = (h.axis() == 0 ? h.x() : h.z()) + h.dir() * t;
+                int minor = (h.axis() == 0 ? h.z() : h.x()) + h.minor(t);
+                out.add(h.axis() == 0 ? new int[] {major, minor} : new int[] {minor, major});
+            }
+        }
+        return out;
+    }
+
+    /** Whether a shrub group (outside hedgerows) has a member between {@code min} and {@code max} blocks from a column. */
+    boolean shrubNear(int x, int z, int min, int max) {
+        for (int dz = -max; dz <= max; dz++) {
+            for (int dx = -max; dx <= max; dx++) {
+                int d2 = dx * dx + dz * dz;
+                if (d2 <= max * max && d2 >= min * min && this.shrubAt(x + dx, z + dz, 100.0) != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Hedgerows that start in the cells overlapping a rectangle, for tests and the preview. */
