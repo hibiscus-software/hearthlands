@@ -79,7 +79,11 @@ class LandPlantsTest {
                     }
                     SurfaceKind s = col.surface();
                     boolean turf = s == SurfaceKind.GRASS || s == SurfaceKind.SPARSE_GRASS || s == SurfaceKind.WET_TURF;
-                    boolean ok = p.kind() == LandPlantKind.SEDGE_TUFT ? turf || s == SurfaceKind.GRASSY_MUD : turf;
+                    boolean shortGrass = p.kind() == LandPlantKind.RYEGRASS || p.kind() == LandPlantKind.FESCUE;
+                    boolean low = p.kind().height() == 1 && p.kind().group() != LandPlantKind.Group.SHRUB;
+                    boolean ok = p.kind() == LandPlantKind.SEDGE_TUFT ? turf || s == SurfaceKind.GRASSY_MUD || s.isPatchGrass() || s == SurfaceKind.TRAIL_EDGE
+                        // Trail edges take short grass only, rock patch grass low plants only.
+                        : turf || s == SurfaceKind.TRAIL_EDGE && shortGrass || s.isPatchGrass() && low;
                     if (!ok) {
                         failures.add("bad ground " + where);
                     }

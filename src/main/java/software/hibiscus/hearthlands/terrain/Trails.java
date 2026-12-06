@@ -66,6 +66,8 @@ public final class Trails {
     private static final double WOBBLE = 0.45;
     /** Bucket size of the segment index, in blocks. */
     private static final int BUCKET = 16;
+    /** Passes of the single-block filter. */
+    private static final int PASSES = 4;
     /** Segments are listed in every bucket they come this near. */
     private static final double BUCKET_REACH = MAX_HALF + EDGE + WOBBLE + 0.5;
 
@@ -108,6 +110,57 @@ public final class Trails {
      * trails. {@code current} is the column's own turf (grass, sparse grass or wet turf).
      */
     public SurfaceKind surfaceAt(int x, int z, SurfaceKind current) {
+        int bx = Math.floorDiv(x, BUCKET);
+        int bz = Math.floorDiv(z, BUCKET);
+        int lx = x - bx * BUCKET;
+        int lz = z - bz * BUCKET;
+        if (lx >= PASSES && lx < BUCKET - PASSES && lz >= PASSES && lz < BUCKET - PASSES && this.buckets.get(bx, bz).length == 0) {
+            return null;
+        }
+        // No single block of one material: a column three of its four neighbours
+        // outvote takes theirs, in passes until none is left nearby.
+        int n = 2 * PASSES + 1;
+        SurfaceKind[] grid = new SurfaceKind[n * n];
+        for (int dz = -PASSES; dz <= PASSES; dz++) {
+            for (int dx = -PASSES; dx <= PASSES; dx++) {
+                if (Math.abs(dx) + Math.abs(dz) <= PASSES) {
+                    grid[(dz + PASSES) * n + dx + PASSES] = this.raw(x + dx, z + dz);
+                }
+            }
+        }
+        for (int pass = 1; pass <= PASSES; pass++) {
+            SurfaceKind[] next = new SurfaceKind[n * n];
+            int reach = PASSES - pass;
+            for (int dz = -reach; dz <= reach; dz++) {
+                for (int dx = -reach; dx <= reach; dx++) {
+                    if (Math.abs(dx) + Math.abs(dz) <= reach) {
+                        int i = (dz + PASSES) * n + dx + PASSES;
+                        next[i] = vote(grid[i], grid[i - 1], grid[i + 1], grid[i - n], grid[i + n]);
+                    }
+                }
+            }
+            grid = next;
+        }
+        return grid[PASSES * n + PASSES];
+    }
+
+    /** A column's surface, or the one three or four of its neighbours share if that differs. */
+    private static SurfaceKind vote(SurfaceKind own, SurfaceKind w, SurfaceKind e, SurfaceKind n, SurfaceKind s) {
+        SurfaceKind[] all = {w, e, n, s};
+        for (int i = 0; i < 2; i++) {
+            int votes = 0;
+            for (SurfaceKind m : all) {
+                votes += m == all[i] ? 1 : 0;
+            }
+            if (votes >= 3) {
+                return all[i];
+            }
+        }
+        return own;
+    }
+
+    /** The trail surface of a column before single blocks are filtered out. */
+    private SurfaceKind raw(int x, int z) {
         Segment[] near = this.buckets.get(Math.floorDiv(x, BUCKET), Math.floorDiv(z, BUCKET));
         if (near.length == 0) {
             return null;
