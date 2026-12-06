@@ -207,11 +207,17 @@ public final class TerrainPreview {
         SurfaceKind kind = SurfaceKind.values()[surface[i]];
         int base = switch (kind) {
             case SAND_BAR, SAND -> 0xE0CC78;
+            case WET_SAND -> 0xC2AE66;
             case GRAVEL_BAR, GRAVEL -> 0xA8A8A8;
+            case RIVER_PEBBLES -> 0x8E8A84;
+            case GRANITE -> 0xB07462;
             case CUT_BANK -> 0xC0502A;
             case MUD -> 0x5E4A36;
-            case DIRT -> 0x8A6A48;
+            case COARSE_DIRT -> 0x7A5C40;
+            case SILT -> 0x8C8270;
             case CLAY -> 0x9FA6C2;
+            case WET_TURF -> 0x4E7A34;
+            case SPARSE_GRASS -> blend(heightColor(surfaceY[i]), 0x9A9A5A, 0.35);
             default -> riparian[i] ? blend(heightColor(surfaceY[i]), 0x3F8A2A, 0.35) : heightColor(surfaceY[i]);
         };
         return scaleColor(base, shade);

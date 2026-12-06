@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import software.hibiscus.hearthlands.block.ModBlocks;
+import software.hibiscus.hearthlands.terrain.Clusters;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
 import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
@@ -32,6 +34,9 @@ final class ColumnPalette {
     private static final BlockState SAND = Blocks.SAND.defaultBlockState();
     private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
     private static final BlockState MUD = Blocks.MUD.defaultBlockState();
+    private static final BlockState COARSE_DIRT = Blocks.COARSE_DIRT.defaultBlockState();
+    private static final BlockState ROOTED_DIRT = Blocks.ROOTED_DIRT.defaultBlockState();
+    private static final BlockState GRANITE = Blocks.GRANITE.defaultBlockState();
     static final BlockState WATER = Blocks.WATER.defaultBlockState();
     /** Falling water (not a source), as it settles in a step's drop row. */
     static final BlockState FALLING_WATER = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8);
@@ -43,12 +48,20 @@ final class ColumnPalette {
     /** Stone and deepslate mix over this many blocks above the deepslate level. */
     private static final int DEEPSLATE_BLEND = 8;
 
+    /** Mod blocks, looked up once registration is done. */
+    private final BlockState sparseGrass = ModBlocks.SPARSE_GRASS.get().defaultBlockState();
+    private final BlockState wetTurf = ModBlocks.WET_TURF.get().defaultBlockState();
+    private final BlockState silt = ModBlocks.SILT.get().defaultBlockState();
+    private final BlockState pebbles = ModBlocks.RIVER_PEBBLES.get().defaultBlockState();
+    private final BlockState wetSand = ModBlocks.WET_SAND.get().defaultBlockState();
     private final long seed;
+    private final long terrainSeed;
     private final int minY;
     private final int deepslateLevel;
 
     ColumnPalette(long seed, TerrainSettings settings) {
         this.seed = Hashing.derive(seed, "palette");
+        this.terrainSeed = seed;
         this.minY = settings.minY();
         this.deepslateLevel = settings.deepslateLevel();
     }
@@ -100,27 +113,43 @@ final class ColumnPalette {
         if (column.hasWater()) {
             // Grass cannot grow under water; anything land-only becomes a bed.
             kind = switch (kind) {
-                case GRASS, DIRT, CUT_BANK -> SurfaceKind.GRAVEL;
-                case SAND_BAR -> SurfaceKind.SAND;
-                case GRAVEL_BAR -> SurfaceKind.GRAVEL;
+                case GRASS, SPARSE_GRASS, WET_TURF, COARSE_DIRT, CUT_BANK -> SurfaceKind.GRAVEL;
+                case SAND_BAR -> SurfaceKind.WET_SAND;
+                case GRAVEL_BAR -> SurfaceKind.RIVER_PEBBLES;
                 default -> kind;
             };
         }
         return switch (kind) {
             case GRASS -> depth == 0 ? GRASS : depth <= soil ? DIRT : null;
-            case DIRT -> depth <= soil ? DIRT : null;
-            case CUT_BANK -> switch (depth) {
-                // Exposed face of the bank: bands of dirt and clay under the turf.
-                case 0 -> GRASS;
-                case 1, 3 -> DIRT;
-                case 2, 4 -> CLAY;
-                default -> depth <= soil + 1 ? DIRT : null;
-            };
-            case GRAVEL, GRAVEL_BAR -> depth < 2 ? GRAVEL : depth <= soil ? DIRT : null;
+            case SPARSE_GRASS -> depth == 0 ? this.sparseGrass : depth <= soil ? DIRT : null;
+            case WET_TURF -> depth == 0 ? this.wetTurf : depth <= soil ? DIRT : null;
+            case COARSE_DIRT -> depth == 0 ? COARSE_DIRT : depth <= soil ? DIRT : null;
+            case CUT_BANK -> this.cutBankAt(x, z, depth, soil);
+            case GRANITE -> depth < 2 ? GRANITE : null;
+            case GRAVEL -> depth < 2 ? GRAVEL : depth <= soil ? DIRT : null;
+            case RIVER_PEBBLES, GRAVEL_BAR -> depth == 0 ? this.pebbles : depth == 1 ? GRAVEL : depth <= soil ? DIRT : null;
             case SAND -> depth < 2 ? SAND : depth <= soil ? DIRT : null;
-            case SAND_BAR -> depth < 3 ? SAND : depth <= soil + 1 ? DIRT : null;
+            case WET_SAND -> depth == 0 ? this.wetSand : depth == 1 ? SAND : depth <= soil ? DIRT : null;
+            case SAND_BAR -> depth == 0 ? this.wetSand : depth < 3 ? SAND : depth <= soil + 1 ? DIRT : null;
+            case SILT -> depth < 2 ? this.silt : depth <= soil ? DIRT : null;
             case MUD -> depth < 2 ? MUD : depth <= soil ? DIRT : null;
             case CLAY -> depth < 2 ? CLAY : depth <= soil ? DIRT : null;
+        };
+    }
+
+    /**
+     * Exposed face of a cut bank: rooted and coarse dirt in coarse patches,
+     * small granite clusters (the same ones the sampler uses), dirt below.
+     */
+    private BlockState cutBankAt(int x, int z, int depth, int soil) {
+        if (Clusters.at(this.terrainSeed ^ Clusters.GRANITE_SALT, x, z, 0.3)) {
+            return depth < 3 ? GRANITE : null;
+        }
+        boolean rooted = (Hashing.hash(this.seed ^ 0xC0A75EL, Math.floorDiv(x, 4), Math.floorDiv(z, 4)) & 1L) == 0L;
+        return switch (depth) {
+            case 0 -> rooted ? ROOTED_DIRT : COARSE_DIRT;
+            case 1, 2 -> rooted ? COARSE_DIRT : ROOTED_DIRT;
+            default -> depth <= soil + 1 ? DIRT : null;
         };
     }
 }

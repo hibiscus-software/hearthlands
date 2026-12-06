@@ -37,6 +37,8 @@ public final class TerrainSampler {
     /** Wavelength of the noise that picks materials, so they change in broad patches. */
     private static final double PATCH_WAVELENGTH = 14.0;
     private static final double BED_WAVELENGTH = 40.0;
+    /** Salt for the sill patches. */
+    private static final long SILL_SALT = 0x5111L;
     /**
      * Valleys start easing back up to the open land at this fraction of the
      * meander belt's floor half-width: past the widest meanders, so channels
@@ -601,7 +603,7 @@ public final class TerrainSampler {
             if (surface == null) {
                 Raw raw = this.raw(gx, gz);
                 surface = raw.surface();
-                if (!raw.isWater() && surface == SurfaceKind.GRASS) {
+                if (!raw.isWater() && surface.isTurf()) {
                     for (int[] side : SIDES) {
                         if (this.raw(gx + side[0], gz + side[1]).isWater()) {
                             surface = raw.strip();
@@ -852,7 +854,7 @@ public final class TerrainSampler {
             return new ColumnSample(bed, level, center.waterType(), surface, StepRole.DROP, upper);
         }
         if (lower) {
-            return new ColumnSample(level - 1, level, center.waterType(), SurfaceKind.GRAVEL, StepRole.SILL, level);
+            return new ColumnSample(level - 1, level, center.waterType(), this.sillSurface(grid.x0 + gx, grid.z0 + gz), StepRole.SILL, level);
         }
         // The water beside land is always 1 deep, so every bank drops in a single block first.
         int bed = center.height();
@@ -1116,24 +1118,24 @@ public final class TerrainSampler {
             // Slow water (wide reaches, insides of bends) drops sand and clay; fast water leaves gravel.
             double slow = 0.55 * beds + 0.9 * (wide - 0.5) + (outside ? -0.45 : 0.45) * bend;
             int level = riverLevel.water();
-            return new Raw(h, 0.0, level - depth, level, WaterType.RIVER, this.bedSurface(e, slow, patch, patch2, false), null);
+            return new Raw(h, 0.0, level - depth, level, WaterType.RIVER, this.bedSurface(x, z, e, slow, patch, patch2, false), null);
         }
         if (creekWater && creekLevel != null && creekD < creekHalf) {
             double e = creekHalf - creekD;
             int depth = waterDepth(creek.depth() * creek.strength(), e, 2.0 * creekHalf);
             int level = creekLevel.water();
-            return new Raw(h, 0.0, level - depth, level, WaterType.CREEK, this.bedSurface(e, 0.6 * beds - 0.45, patch, patch2, false), null);
+            return new Raw(h, 0.0, level - depth, level, WaterType.CREEK, this.bedSurface(x, z, e, 0.6 * beds - 0.45, patch, patch2, false), null);
         }
         if (oxbow != null && oxbowEdge < 0.0 && riverD >= riverHalf + OxbowField.RIVER_GAP) {
             double e = -oxbowEdge;
             int depth = waterDepth(oxbow.depth(), e, 2.0 * oxbow.halfWidth());
             int level = this.oxbowLevel(oxbow);
-            return new Raw(h, 0.0, level - depth, level, WaterType.OXBOW, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
+            return new Raw(h, 0.0, level - depth, level, WaterType.OXBOW, this.bedSurface(x, z, e, 0.6 * beds, patch, patch2, true), null);
         }
         if (pond != null && pondEdge < 0.0) {
             double e = -pondEdge;
             int depth = waterDepth(pond.depth(), e, 2.0 * pond.radius());
-            return new Raw(h, 0.0, pond.waterLevel() - depth, pond.waterLevel(), WaterType.POND, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
+            return new Raw(h, 0.0, pond.waterLevel() - depth, pond.waterLevel(), WaterType.POND, this.bedSurface(x, z, e, 0.6 * beds, patch, patch2, true), null);
         }
 
         // Land.
@@ -1144,15 +1146,20 @@ public final class TerrainSampler {
         double weight = TerrainMath.smoothstep(SMOOTH_NEAR, SMOOTH_FAR, shore);
         int top = TerrainMath.floor(h + 0.5);
         boolean still = stillShore < flowingShore;
-        SurfaceKind strip = still ? (patch2 > 0.5 ? SurfaceKind.DIRT : SurfaceKind.MUD) : (patch2 > 0.0 ? SurfaceKind.DIRT : SurfaceKind.MUD);
+        // Waterline strip on a gentle bank: mud and wet turf, a little coarse dirt beside flowing water.
+        SurfaceKind strip = still ? (patch2 > 0.2 ? SurfaceKind.WET_TURF : SurfaceKind.MUD)
+                : patch2 > 0.6 ? SurfaceKind.COARSE_DIRT : patch2 > -0.15 ? SurfaceKind.WET_TURF : SurfaceKind.MUD;
         SurfaceKind surface;
         if (cut > 0.0 && riverShore < 3.0 && top >= riverLevel.water() + 2) {
             surface = SurfaceKind.CUT_BANK;
         } else if (!outside && bend > 0.25 && riverShore < riverFlat + 0.8 * patch && riverShore <= flowingShore + 0.01 && top <= riverLevel.water()) {
             surface = 0.55 * beds + 0.35 * patch2 > -0.1 ? SurfaceKind.SAND_BAR : SurfaceKind.GRAVEL_BAR;
-        } else if (shore < 2.0 && patch > 0.35) {
-            // A second row of the waterline strip, in broad patches.
-            surface = strip;
+        } else if (shore < 2.5 + 0.7 * patch2) {
+            // One or two blocks back: wet turf with some sparse grass.
+            surface = patch > 0.4 ? SurfaceKind.SPARSE_GRASS : SurfaceKind.WET_TURF;
+        } else if (shore < 6.5 + 1.2 * patch2) {
+            // A few blocks back: grass with patches of sparse grass.
+            surface = patch > 0.15 ? SurfaceKind.SPARSE_GRASS : SurfaceKind.GRASS;
         } else {
             surface = SurfaceKind.GRASS;
         }
@@ -1404,18 +1411,37 @@ public final class TerrainSampler {
      * water); further in, {@code slow} picks gravel, sand or clay. The
      * patch noise is broad, so materials form coherent zones.
      */
-    private SurfaceKind bedSurface(double e, double slow, double patch, double patch2, boolean still) {
+    private SurfaceKind bedSurface(int x, int z, double e, double slow, double patch, double patch2, boolean still) {
         double v = slow + 0.3 * patch2;
         if (e < 1.5 + 0.8 * patch) {
+            // Shallow edge: wet sand and pebbles, silt in still water.
             if (still) {
-                return v > 0.55 ? SurfaceKind.SAND : SurfaceKind.MUD;
+                return v > 0.6 ? SurfaceKind.SAND : SurfaceKind.SILT;
             }
-            return v > -0.1 ? SurfaceKind.SAND : SurfaceKind.GRAVEL;
+            return v > -0.1 ? SurfaceKind.WET_SAND : SurfaceKind.RIVER_PEBBLES;
         }
         if (still) {
-            return v < 0.05 ? SurfaceKind.MUD : v < 0.6 ? SurfaceKind.CLAY : SurfaceKind.SAND;
+            // Pond and oxbow beds: silt and mud, some clay, a little sand.
+            return v < 0.0 ? SurfaceKind.SILT : v < 0.4 ? SurfaceKind.MUD : v < 0.7 ? SurfaceKind.CLAY : SurfaceKind.SAND;
         }
-        return v < -0.15 ? SurfaceKind.GRAVEL : v < 0.5 ? SurfaceKind.SAND : SurfaceKind.CLAY;
+        if (v < -0.15) {
+            // Fast, narrow water: gravel and pebbles, the odd granite cluster.
+            if (Clusters.at(this.seed ^ Clusters.GRANITE_SALT, x, z, 0.08)) {
+                return SurfaceKind.GRANITE;
+            }
+            return patch > 0.0 ? SurfaceKind.GRAVEL : SurfaceKind.RIVER_PEBBLES;
+        }
+        // Slow, wide water: sand and silt, small clay patches.
+        return v < 0.45 ? SurfaceKind.SAND : v < 0.95 ? SurfaceKind.SILT : SurfaceKind.CLAY;
+    }
+
+    /** Step sill: granite clusters, pebbles and gravel in coarse patches. */
+    private SurfaceKind sillSurface(int x, int z) {
+        if (Clusters.at(this.seed ^ Clusters.GRANITE_SALT, x, z, 0.35)) {
+            return SurfaceKind.GRANITE;
+        }
+        long h = Hashing.hash(this.seed ^ SILL_SALT, Math.floorDiv(x, 3), Math.floorDiv(z, 3));
+        return (h & 1L) == 0L ? SurfaceKind.RIVER_PEBBLES : SurfaceKind.GRAVEL;
     }
 
     /**

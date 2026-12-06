@@ -7,28 +7,43 @@
 package software.hibiscus.hearthlands.terrain;
 
 /**
- * Which surface material a column gets. Going from open land to the middle
- * of a river the usual order is grass, a narrow strip of mud or dirt at the
- * waterline, then sand, gravel and clay under water. Materials change in
- * broad, coherent patches, never single scattered blocks.
+ * Surface material of a column, from open land down to the water bed. Plain
+ * dirt is never a top block: vanilla grass would spread onto it.
  */
 public enum SurfaceKind {
-    /** Grass over dirt. */
+    /** Grass over dirt: open land. */
     GRASS,
-    /** Bare dirt at the waterline. */
-    DIRT,
+    /** Thin grass that does not spread: a few blocks back from the water. */
+    SPARSE_GRASS,
+    /** Damp turf right beside the water. */
+    WET_TURF,
     /** Mud at the waterline and on pond beds. */
     MUD,
+    /** A little coarse dirt at the waterline. */
+    COARSE_DIRT,
+    /** Steep outer bank of one of the tightest bends: rooted and coarse dirt and bits of granite. */
+    CUT_BANK,
+    /** A small cluster of granite in a fast bed or a step sill. */
+    GRANITE,
     /** Gravel bed: narrow, fast water. */
     GRAVEL,
+    /** Pebble bed: fast water and shallow edges. */
+    RIVER_PEBBLES,
     /** Sand bed: wide, slow water. */
     SAND,
-    /** Clay bed: the slowest water and ponds. */
+    /** Wet sand: the shallow edge of flowing water. */
+    WET_SAND,
+    /** Silt: slow water and still water. */
+    SILT,
+    /** Clay patches in the slowest water and ponds. */
     CLAY,
     /** Sand point bar on the inside of a bend, flush with the water. */
     SAND_BAR,
     /** Gravel point bar on the inside of a bend, flush with the water. */
-    GRAVEL_BAR,
-    /** Steep outer bank of one of the tightest bends, exposing dirt and clay. */
-    CUT_BANK
+    GRAVEL_BAR;
+
+    /** Grass-like land cover, which turns into the waterline strip where it touches water. */
+    public boolean isTurf() {
+        return this == GRASS || this == SPARSE_GRASS || this == WET_TURF;
+    }
 }
