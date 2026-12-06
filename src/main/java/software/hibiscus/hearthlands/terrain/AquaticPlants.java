@@ -18,7 +18,7 @@ import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
  */
 public final class AquaticPlants {
     /** Columns sampled around an area: step clearance and shore distance look this far. */
-    private static final int MARGIN = 3;
+    private static final int MARGIN = 4;
     /** Wavelength of the stand noises. */
     private static final double STAND = 22.0;
     /** Wavelength of the small-group noises. */
@@ -124,9 +124,10 @@ public final class AquaticPlants {
             if (slow && this.groups.sample(x / GROUP, z / GROUP) > 0.55 && h < 0.8) {
                 return new Plant(this.choice.sample(x / GROUP, z / GROUP) > 0.0 ? PlantKind.PICKERELWEED : PlantKind.ARROWHEAD, bed, 2);
             }
-            if (!still && this.cress.sample(x / GROUP, z / GROUP) > 0.5 && h < 0.75) {
-                return new Plant(PlantKind.WATERCRESS, bed, 2);
-            }
+        }
+        // Watercress reaches a little way out over the shallows of moving water.
+        if (depth == 1 && shore <= 2 && !still && this.cress.sample(x / GROUP, z / GROUP) > 0.5 && h < 0.75) {
+            return new Plant(PlantKind.WATERCRESS, bed, 2);
         }
         // Lilies: a few small, loose single-colour clusters, never a carpet over the whole pond.
         if (still && depth <= 3 && shore >= 2 && this.lilies.sample(x / GROUP, z / GROUP) > 0.55 && h < 0.5) {
@@ -138,10 +139,10 @@ public final class AquaticPlants {
         if (still && shore <= 2 && this.duckweed.sample(x / GROUP, z / GROUP) > 0.4 && h < 0.85) {
             return new Plant(PlantKind.DUCKWEED, top, 1);
         }
-        if (((still && shore <= 3) || (slow && shore <= 2)) && this.pondweed.sample(x / GROUP, z / GROUP) > 0.55 && h < 0.6) {
+        if (((still && shore <= 4) || (slow && shore <= 3)) && this.pondweed.sample(x / GROUP, z / GROUP) > 0.55 && h < 0.6) {
             return new Plant(PlantKind.FLOATING_PONDWEED, top, 1);
         }
-        if (type == WaterType.RIVER && depth >= 4 && shore > MARGIN && this.kelp.sample(x / STAND, z / STAND) > 0.45 && h < 0.4) {
+        if (type == WaterType.RIVER && depth >= 4 && shore >= 4 && this.kelp.sample(x / STAND, z / STAND) > 0.45 && h < 0.4) {
             int length = 2 + (int) Long.remainderUnsigned(Hashing.mix(Hashing.hash(this.seed ^ 0x4E1FL, x, z)), depth - 2);
             return new Plant(PlantKind.FRESHWATER_KELP, bed, length);
         }
