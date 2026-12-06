@@ -119,7 +119,7 @@ public final class AquaticPlants {
         if (depth == 1 && shore == 1) {
             PlantKind margin = this.tallMargin(x, z, still, slow, h);
             if (margin != null) {
-                return new Plant(margin, bed, margin == PlantKind.COMMON_REED ? 3 : 2);
+                return new Plant(margin, bed, this.marginSize(margin, x, z));
             }
             if (slow && this.groups.sample(x / GROUP, z / GROUP) > 0.55 && h < 0.8) {
                 return new Plant(this.choice.sample(x / GROUP, z / GROUP) > 0.0 ? PlantKind.PICKERELWEED : PlantKind.ARROWHEAD, bed, 2);
@@ -128,7 +128,8 @@ public final class AquaticPlants {
                 return new Plant(PlantKind.WATERCRESS, bed, 2);
             }
         }
-        if (still && depth <= 3 && shore >= 2 && this.lilies.sample(x / STAND, z / STAND) > 0.35 && h < 0.6) {
+        // Lilies: a few small, loose single-colour clusters, never a carpet over the whole pond.
+        if (still && depth <= 3 && shore >= 2 && this.lilies.sample(x / GROUP, z / GROUP) > 0.55 && h < 0.5) {
             long cell = Hashing.hash(this.seed ^ 0x1111L, Math.floorDiv(x, LILY_CELL), Math.floorDiv(z, LILY_CELL));
             double u = Hashing.unit(cell);
             PlantKind lily = u < 0.6 ? PlantKind.WHITE_WATER_LILY : u < 0.9 ? PlantKind.PINK_WATER_LILY : PlantKind.PURPLE_WATER_LILY;
@@ -144,10 +145,12 @@ public final class AquaticPlants {
             int length = 2 + (int) Long.remainderUnsigned(Hashing.mix(Hashing.hash(this.seed ^ 0x4E1FL, x, z)), depth - 2);
             return new Plant(PlantKind.FRESHWATER_KELP, bed, length);
         }
-        if (type == WaterType.RIVER && depth >= 2 && depth <= 4 && this.eelgrass.sample(x / STAND, z / STAND) > 0.5 && h < 0.55) {
+        // Submerged beds: broad, dense meadows on the floor. Eelgrass in rivers; hornwort and waterweed in
+        // still and slow water, each in its own stands.
+        if (type == WaterType.RIVER && depth >= 2 && depth <= 4 && this.eelgrass.sample(x / STAND, z / STAND) > 0.05 && h < 0.85) {
             return new Plant(PlantKind.EELGRASS, bed, 1);
         }
-        if (slow && depth <= 3 && this.weeds.sample(x / STAND, z / STAND) > 0.45 && h < 0.6) {
+        if (slow && depth >= 1 && depth <= 3 && this.weeds.sample(x / STAND, z / STAND) > 0.0 && h < 0.85) {
             return new Plant(this.choice.sample(x / STAND, z / STAND) > 0.0 ? PlantKind.HORNWORT : PlantKind.WATERWEED, bed, 1);
         }
         if (depth <= 2 && (col.surface() == SurfaceKind.GRAVEL || col.surface() == SurfaceKind.RIVER_PEBBLES) && h < 0.05) {
@@ -177,12 +180,20 @@ public final class AquaticPlants {
         boolean slow = still || (water.waterType() == WaterType.RIVER && slowBed(water.surface()));
         PlantKind margin = this.tallMargin(x, z, still, slow, h);
         if (margin != null) {
-            return new Plant(margin, col.height() + 1, margin == PlantKind.COMMON_REED ? 3 : 2);
+            return new Plant(margin, col.height() + 1, this.marginSize(margin, x, z));
         }
         if ((ground == SurfaceKind.MUD || ground == SurfaceKind.WET_TURF) && this.marigold.sample(x / GROUP, z / GROUP) > (still ? 0.4 : 0.55) && h < 0.6) {
             return new Plant(PlantKind.MARSH_MARIGOLD, col.height() + 1, 2);
         }
         return null;
+    }
+
+    /** Blocks tall: common reed is three blocks, or two for about two in five of them; the rest two. */
+    private int marginSize(PlantKind kind, int x, int z) {
+        if (kind != PlantKind.COMMON_REED) {
+            return 2;
+        }
+        return Hashing.unit(Hashing.hash(this.seed ^ 0x2EEDL, x, z)) < 0.4 ? 2 : 3;
     }
 
     /** Cattails, bulrush or common reed, in dense single-species stands beside still and slow water. */

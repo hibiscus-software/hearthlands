@@ -58,11 +58,15 @@ final class PlantPlacer {
             case TALL_MARGIN -> {
                 TallMarginPlantBlock block = ModBlocks.COMMON_REED.get();
                 BlockState lower = block.state(TriplePart.LOWER, wet);
-                if ((wet || level.isEmptyBlock(base)) && level.isEmptyBlock(base.above()) && level.isEmptyBlock(base.above(2))
+                boolean tall = plant.size() >= 3;
+                if ((wet || level.isEmptyBlock(base)) && level.isEmptyBlock(base.above()) && (!tall || level.isEmptyBlock(base.above(2)))
                     && lower.canSurvive(level, base)) {
                     level.setBlock(base, lower, FLAGS);
-                    level.setBlock(base.above(), block.state(TriplePart.MIDDLE, false), FLAGS);
-                    level.setBlock(base.above(2), block.state(TriplePart.UPPER, false), FLAGS);
+                    if (tall) {
+                        level.setBlock(base.above(), block.state(TriplePart.MIDDLE, false), FLAGS);
+                    }
+                    // A short reed is two blocks: the upper part right on the lower one.
+                    level.setBlock(base.above(tall ? 2 : 1), block.state(TriplePart.UPPER, false), FLAGS);
                 }
             }
             case SURFACE -> {

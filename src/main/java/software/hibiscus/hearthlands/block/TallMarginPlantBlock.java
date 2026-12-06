@@ -37,7 +37,8 @@ import net.minecraft.world.level.material.Fluids;
  * Three-block-tall waterside plant (common reed). The lower part may be waterlogged. Breaking any
  * part breaks the whole plant; only the lower part drops the item.
  *
- * <p>States: {@link #PART} lower/middle/upper and {@link #WATERLOGGED}. To place one in world
+ * <p>States: {@link #PART} lower/middle/upper and {@link #WATERLOGGED}. A short plant is two blocks
+ * tall: the upper part stands right on the lower part. To place one in world
  * generation use {@link #placeAt}.
  */
 public class TallMarginPlantBlock extends VegetationBlock implements SimpleWaterloggedBlock {
@@ -98,7 +99,12 @@ public class TallMarginPlantBlock extends VegetationBlock implements SimpleWater
             return super.canSurvive(state, level, pos);
         }
         BlockState below = level.getBlockState(pos.below());
-        return below.is(this) && below.getValue(PART).offset() == part.offset() - 1;
+        if (!below.is(this)) {
+            return false;
+        }
+        TriplePart under = below.getValue(PART);
+        // The upper part may stand on the middle part, or right on the lower part of a short plant.
+        return part == TriplePart.UPPER ? under != TriplePart.UPPER : under == TriplePart.LOWER;
     }
 
     @Override
@@ -117,7 +123,7 @@ public class TallMarginPlantBlock extends VegetationBlock implements SimpleWater
         }
         TriplePart part = state.getValue(PART);
         if (directionToNeighbour == Direction.UP && part != TriplePart.UPPER) {
-            boolean intact = neighbourState.is(this) && neighbourState.getValue(PART).offset() == part.offset() + 1;
+            boolean intact = neighbourState.is(this) && neighbourState.getValue(PART).offset() > part.offset();
             if (!intact) {
                 return Blocks.AIR.defaultBlockState();
             }
@@ -132,7 +138,10 @@ public class TallMarginPlantBlock extends VegetationBlock implements SimpleWater
             // Creative: remove the lower part first so the cascade does not drop the item.
             TriplePart part = state.getValue(PART);
             if (part != TriplePart.LOWER) {
-                BlockPos lowerPos = pos.below(part.offset());
+                BlockPos lowerPos = pos.below();
+                if (!level.getBlockState(lowerPos).is(this) || level.getBlockState(lowerPos).getValue(PART) != TriplePart.LOWER) {
+                    lowerPos = pos.below(part.offset());
+                }
                 BlockState lower = level.getBlockState(lowerPos);
                 if (lower.is(this) && lower.getValue(PART) == TriplePart.LOWER) {
                     BlockState replacement = lower.getFluidState().is(Fluids.WATER) ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
@@ -151,7 +160,8 @@ public class TallMarginPlantBlock extends VegetationBlock implements SimpleWater
 
     @Override
     protected long getSeed(BlockState state, BlockPos pos) {
-        return Mth.getSeed(pos.getX(), pos.getY() - state.getValue(PART).offset(), pos.getZ());
+        // The same for every part of a plant, whether it is two or three blocks tall.
+        return Mth.getSeed(pos.getX(), 0, pos.getZ());
     }
 
     @Override
