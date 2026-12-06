@@ -366,8 +366,6 @@ public final class TerrainSampler {
         private final int depth;
         private final Raw[] raws;
         private final Raw[] waters;
-        private final byte[] lowers;
-        private final byte[] highers;
         private final byte[] flows;
         private final byte[] rows;
         private final byte[][] straights;
@@ -385,8 +383,6 @@ public final class TerrainSampler {
             this.depth = depth;
             this.raws = new Raw[width * depth];
             this.waters = new Raw[width * depth];
-            this.lowers = new byte[width * depth];
-            this.highers = new byte[width * depth];
             this.flows = new byte[width * depth];
             this.rows = new byte[width * depth];
             this.straights = new byte[SIDES.length][width * depth];
@@ -443,72 +439,6 @@ public final class TerrainSampler {
             }
             int drop = level - cap;
             return new Raw(raw.land(), raw.smooth(), raw.height() - drop, cap, raw.waterType(), raw.surface(), raw.strip());
-        }
-
-        /**
-         * Steps from a water column, through water at its own level, to the
-         * nearest column beside lower water, plus one; {@link
-         * ColumnSample#SOURCE} if that is more than {@link #RAMP_ROWS}.
-         */
-        int lower(int gx, int gz) {
-            int i = gz * this.width + gx;
-            if (this.lowers[i] == 0) {
-                this.lowers[i] = (byte) this.search(gx, gz, -1);
-            }
-            return this.lowers[i];
-        }
-
-        /**
-         * Steps from a water column, through water at its own level, to the
-         * nearest column beside higher water, plus one; {@link
-         * ColumnSample#SOURCE} if that is more than {@link #RAMP_ROWS}.
-         */
-        int higher(int gx, int gz) {
-            int i = gz * this.width + gx;
-            if (this.highers[i] == 0) {
-                this.highers[i] = (byte) this.search(gx, gz, 1);
-            }
-            return this.highers[i];
-        }
-
-        /** Steps to the nearest column beside water below (sign -1) or above (sign 1) this column's level, plus one. */
-        private int search(int gx, int gz, int sign) {
-            int level = this.water(gx, gz).waterLevel();
-            int span = 2 * RAMP_ROWS + 1;
-            int mid = span / 2;
-            boolean[] seen = new boolean[span * span];
-            int[] queue = new int[span * span];
-            int head = 0;
-            int tail = 0;
-            queue[tail++] = mid * span + mid;
-            seen[mid * span + mid] = true;
-            for (int ring = 0; head < tail && ring < RAMP_ROWS; ring++) {
-                int end = tail;
-                while (head < end) {
-                    int cell = queue[head++];
-                    int lx = cell % span;
-                    int lz = cell / span;
-                    for (int[] side : SIDES) {
-                        Raw n = this.water(gx + lx - mid + side[0], gz + lz - mid + side[1]);
-                        if (n.isWater() && Integer.signum(n.waterLevel() - level) == sign) {
-                            return ring + 1;
-                        }
-                    }
-                    for (int[] side : SIDES) {
-                        int nx = lx + side[0];
-                        int nz = lz + side[1];
-                        if (nx < 0 || nz < 0 || nx >= span || nz >= span || seen[nz * span + nx]) {
-                            continue;
-                        }
-                        seen[nz * span + nx] = true;
-                        Raw n = this.water(gx + nx - mid, gz + nz - mid);
-                        if (n.isWater() && n.waterLevel() == level) {
-                            queue[tail++] = nz * span + nx;
-                        }
-                    }
-                }
-            }
-            return ColumnSample.SOURCE;
         }
 
         /**
@@ -1211,10 +1141,11 @@ public final class TerrainSampler {
      * along water at its own level, is part of a step's ramp (see
      * {@link StepRole}): its top block is flowing water, one less than the
      * row behind it, falling to 1 beside the lower water where the ramp is a
-     * plain run. That is exactly the state vanilla water settles in. The row
-     * beside the lower water is one block deep, so the water under it never
-     * feeds the lower water's top block, and the bed slopes down from it one
-     * block a row on both sides. A column no flowing water reaches
+     * plain run. That is exactly the state vanilla water settles in. Under
+     * the ramp the bed is the river's own: flowing water over still water
+     * never spreads sideways, so nothing needs to hold it up. Only beside
+     * lower water that is itself a ramp is the row one block deep, so the
+     * still water under it cannot feed that ramp. A column no flowing water reaches
      * at all runs dry (see {@link #pocket}).
      */
     private ColumnSample resolveWater(Grid grid, int gx, int gz, Raw raw, SurfaceKind surface) {
@@ -1231,15 +1162,15 @@ public final class TerrainSampler {
                 bed = Math.max(bed, level - 1);
             }
         }
-        // Under a step the bed climbs one block a row on both sides, up to
-        // the 1-deep row beside the lower water, instead of standing as a wall.
-        int lower = grid.lower(gx, gz);
-        int higher = grid.higher(gx, gz);
-        if (lower < ColumnSample.SOURCE) {
-            bed = Math.max(bed, level - lower);
-        }
-        if (higher < ColumnSample.SOURCE) {
-            bed = Math.max(bed, level - higher);
+        // Beside lower water that is itself a ramp, 1 deep: the still water under this column
+        // would stand beside that ramp's flowing top and feed it. Elsewhere the bed runs on under the step.
+        for (int[] side : SIDES) {
+            int nx = gx + side[0];
+            int nz = gz + side[1];
+            Raw n = grid.water(nx, nz);
+            if (n.isWater() && n.waterLevel() < level && grid.flow(nx, nz) < ColumnSample.SOURCE) {
+                bed = Math.max(bed, level - 1);
+            }
         }
         if (flow < ColumnSample.SOURCE) {
             return new ColumnSample(bed, level, center.waterType(), this.waterSurface(grid, gx, gz), StepRole.RAMP, flow);
