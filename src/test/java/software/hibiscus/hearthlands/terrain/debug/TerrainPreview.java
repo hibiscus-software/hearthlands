@@ -9,6 +9,8 @@ package software.hibiscus.hearthlands.terrain.debug;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Map;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.stream.IntStream;
@@ -19,6 +21,11 @@ import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
 import software.hibiscus.hearthlands.terrain.LandPlantKind;
 import software.hibiscus.hearthlands.terrain.LandPlants;
+import software.hibiscus.hearthlands.terrain.OakTrees;
+import software.hibiscus.hearthlands.terrain.Erratics;
+import software.hibiscus.hearthlands.terrain.Trails;
+import software.hibiscus.hearthlands.terrain.trees.TreeKind;
+import software.hibiscus.hearthlands.terrain.trees.TreeTemplate;
 import software.hibiscus.hearthlands.terrain.PlantKind;
 import software.hibiscus.hearthlands.terrain.ContourMetrics;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
@@ -150,6 +157,10 @@ public final class TerrainPreview {
             ImageIO.write(withPlants, "png", plantsFile);
         }
 
+        // Features: the terrain with tree crowns, erratics and trail lines over it, and a legend.
+        File featuresFile = new File(outDir, "features_" + name + ".png");
+        String featureCounts = features(sampler, plants, terrain, x0, z0, size, scale, featuresFile);
+
         BufferedImage rivers = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
         IntStream.range(0, size).parallel().forEach(z -> {
             for (int x = 0; x < size; x++) {
@@ -218,8 +229,122 @@ public final class TerrainPreview {
         if (scale == 1) {
             System.out.println("Wrote " + plantsFile.getAbsolutePath());
         }
+        System.out.println(featureCounts);
+        System.out.println("Wrote " + featuresFile.getAbsolutePath());
         System.out.println("Wrote " + contoursFile.getAbsolutePath());
         System.out.println("Wrote " + riversFile.getAbsolutePath());
+    }
+
+    /** Crown colours by tree kind, in {@link TreeKind} order. */
+    private static final int[] TREE_COLORS = {
+        0x1E5A12, // field oak
+        0x3E8E2E, // white oak
+        0x2A6A5A, // bur oak
+        0x9AD060, // young oak
+        0x8A6A50, // dead oak
+        0x5A3A20, // fallen oak
+    };
+
+    private static final int TRAIL_COLOR = 0xD08A30;
+    private static final int[] ERRATIC_COLORS = {0xE0E0E0, 0xB0B0B0, 0x707070};
+
+    /** Draws trees, erratics and trails over the terrain; returns a summary line. */
+    private static String features(TerrainSampler sampler, LandPlants plants, BufferedImage terrain, int x0, int z0, int size, int scale, File out)
+        throws IOException {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        img.setData(terrain.getData());
+        int x1 = x0 + size * scale - 1;
+        int z1 = z0 + size * scale - 1;
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        // Trails as lines (the surface already shows them at full scale).
+        List<Trails.Trail> trails = sampler.features().trails().trailsIn(x0, z0, x1, z1);
+        g.setColor(new java.awt.Color(TRAIL_COLOR));
+        g.setStroke(new java.awt.BasicStroke(scale == 1 ? 1.0f : 1.5f));
+        int toWater = 0;
+        for (Trails.Trail t : trails) {
+            toWater += t.endsAtWater() ? 1 : 0;
+            for (int k = 1; k < t.xs().length; k++) {
+                g.drawLine((t.xs()[k - 1] - x0) / scale, (t.zs()[k - 1] - z0) / scale, (t.xs()[k] - x0) / scale, (t.zs()[k] - z0) / scale);
+            }
+        }
+        // Erratics as discs, lighter for smaller ones.
+        List<Erratics.Erratic> erratics = sampler.features().erratics().in(x0, z0, x1, z1);
+        for (Erratics.Erratic e : erratics) {
+            double r = Math.max(1.0, e.radius() / scale);
+            g.setColor(new java.awt.Color(ERRATIC_COLORS[Math.min(2, e.size().ordinal())]));
+            g.fill(new java.awt.geom.Ellipse2D.Double((e.x() - x0) / scale - r, (e.z() - z0) / scale - r, 2 * r, 2 * r));
+            g.setColor(java.awt.Color.BLACK);
+            g.draw(new java.awt.geom.Ellipse2D.Double((e.x() - x0) / scale - r, (e.z() - z0) / scale - r, 2 * r, 2 * r));
+        }
+        g.dispose();
+        // Tree crowns, one pixel per crown column, trunks darker.
+        Map<TreeKind, Integer> counts = new EnumMap<>(TreeKind.class);
+        for (OakTrees.Tree t : plants.trees().treesNear(x0, z0, x1, z1)) {
+            if (t.x() >= x0 && t.x() <= x1 && t.z() >= z0 && t.z() <= z1) {
+                counts.merge(t.kind(), 1, Integer::sum);
+            }
+            TreeTemplate tt = t.template();
+            int color = TREE_COLORS[t.kind().ordinal()];
+            for (int dz = tt.minDz(); dz <= tt.maxDz(); dz++) {
+                for (int dx = tt.minDx(); dx <= tt.maxDx(); dx++) {
+                    if (tt.crownAt(dx, dz)) {
+                        int px = Math.floorDiv(t.worldX(dx, dz) - x0, scale);
+                        int pz = Math.floorDiv(t.worldZ(dx, dz) - z0, scale);
+                        if (px >= 0 && pz >= 0 && px < size && pz < size) {
+                            img.setRGB(px, pz, color);
+                        }
+                    }
+                }
+            }
+            for (int[] c : tt.trunk()) {
+                int px = Math.floorDiv(t.worldX(c[0], c[1]) - x0, scale);
+                int pz = Math.floorDiv(t.worldZ(c[0], c[1]) - z0, scale);
+                if (px >= 0 && pz >= 0 && px < size && pz < size) {
+                    img.setRGB(px, pz, scaleColor(color, 0.45));
+                }
+            }
+        }
+        // Legend.
+        g = img.createGraphics();
+        g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 11));
+        String[] labels = new String[TreeKind.values().length + 5 + 4];
+        int[] colors = new int[labels.length];
+        int n = 0;
+        for (TreeKind kind : TreeKind.values()) {
+            labels[n] = kind.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') + " (" + counts.getOrDefault(kind, 0) + ")";
+            colors[n++] = TREE_COLORS[kind.ordinal()];
+        }
+        String[] sizes = {"small", "medium", "large"};
+        for (int k = 0; k < 3; k++) {
+            labels[n] = sizes[k] + " erratic";
+            colors[n++] = ERRATIC_COLORS[k];
+        }
+        labels[n] = "trail (" + trails.size() + ", " + toWater + " to water)";
+        colors[n++] = TRAIL_COLOR;
+        labels[n] = "trail edge";
+        colors[n++] = 0xB09070;
+        labels[n] = "rock patch: cobblestone";
+        colors[n++] = 0x8C8C8C;
+        labels[n] = "rock patch: andesite";
+        colors[n++] = 0x9C9C98;
+        labels[n] = "rock patch: mossy cobblestone";
+        colors[n++] = 0x6E7E5E;
+        labels[n] = "patch grass";
+        colors[n++] = 0xA0A070;
+        g.setColor(new java.awt.Color(255, 255, 255, 220));
+        g.fillRect(4, 4, 220, 14 * n + 8);
+        for (int k = 0; k < n; k++) {
+            int y = 10 + 14 * k;
+            g.setColor(new java.awt.Color(colors[k]));
+            g.fillRect(10, y, 10, 10);
+            g.setColor(java.awt.Color.BLACK);
+            g.drawRect(10, y, 10, 10);
+            g.drawString(labels[k], 26, y + 9);
+        }
+        g.dispose();
+        ImageIO.write(img, "png", out);
+        return "  trees " + counts + ", erratics " + erratics.size() + ", trails " + trails.size() + " (" + toWater + " to water)";
     }
 
     /** Plant codes from this value on are land plants, in {@link LandPlantKind} order. */
@@ -327,6 +452,14 @@ public final class TerrainPreview {
             case CLAY -> 0x9FA6C2;
             case WET_TURF -> 0x4E7A34;
             case SPARSE_GRASS -> blend(heightColor(surfaceY[i]), 0x9A9A5A, 0.35);
+            case TRAIL_COARSE_DIRT -> 0x8A6A48;
+            case TRAIL_ROOTED_DIRT -> 0x9A7656;
+            case TRAIL_GRANITE -> 0xA8806E;
+            case TRAIL_EDGE -> blend(heightColor(surfaceY[i]), 0x8A6A48, 0.4);
+            case ROCK_COBBLESTONE -> 0x8C8C8C;
+            case ROCK_ANDESITE -> 0x9C9C98;
+            case ROCK_MOSSY_COBBLESTONE -> 0x6E7E5E;
+            case PATCH_GRASS, PATCH_SPARSE_GRASS -> blend(heightColor(surfaceY[i]), 0xA0A070, 0.3);
             default -> riparian[i] ? blend(heightColor(surfaceY[i]), 0x3F8A2A, 0.35) : heightColor(surfaceY[i]);
         };
         return scaleColor(base, shade);
