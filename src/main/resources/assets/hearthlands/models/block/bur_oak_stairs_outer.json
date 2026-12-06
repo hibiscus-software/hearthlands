@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "hearthlands:block/bur_oak_planks",
+    "side": "hearthlands:block/bur_oak_planks",
+    "top": "hearthlands:block/bur_oak_planks"
+  }
+}

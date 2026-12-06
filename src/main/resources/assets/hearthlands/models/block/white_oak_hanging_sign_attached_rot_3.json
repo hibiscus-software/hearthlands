@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_attached_hanging_sign_rot_3",
+  "textures": {
+    "all": "hearthlands:block/white_oak_hanging_sign",
+    "particle": "hearthlands:block/stripped_white_oak_log"
+  }
+}

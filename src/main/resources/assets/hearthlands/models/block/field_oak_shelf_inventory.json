@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_inventory",
+  "textures": {
+    "all": "hearthlands:block/field_oak_shelf",
+    "particle": "hearthlands:block/stripped_field_oak_log"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "group": "wooden_button",
+  "ingredients": [
+    "hearthlands:field_oak_planks"
+  ],
+  "result": {
+    "id": "hearthlands:field_oak_button"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_stripped_field_oak_log": {
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthlands:stripped_field_oak_log"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "hearthlands:field_oak_shelf"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_stripped_field_oak_log"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "hearthlands:field_oak_shelf"
+    ]
+  }
+}

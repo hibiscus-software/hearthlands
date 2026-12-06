@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "hearthlands:block/white_oak_pressure_plate"
+    },
+    "powered=true": {
+      "model": "hearthlands:block/white_oak_pressure_plate_down"
+    }
+  }
+}

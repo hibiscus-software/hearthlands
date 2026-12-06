@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "hearthlands:block/stripped_bur_oak_log_top",
+    "side": "hearthlands:block/stripped_bur_oak_log"
+  }
+}

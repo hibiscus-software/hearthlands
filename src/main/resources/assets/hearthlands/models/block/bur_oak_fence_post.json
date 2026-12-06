@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/fence_post",
+  "textures": {
+    "texture": "hearthlands:block/bur_oak_planks"
+  }
+}

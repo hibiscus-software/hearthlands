@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_body",
+  "textures": {
+    "all": "hearthlands:block/white_oak_shelf",
+    "particle": "hearthlands:block/stripped_white_oak_log"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/button",
+  "textures": {
+    "texture": "hearthlands:block/bur_oak_planks"
+  }
+}

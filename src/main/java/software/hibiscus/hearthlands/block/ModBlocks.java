@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -193,11 +195,28 @@ public final class ModBlocks {
     /** The three one-tall submerged plants. */
     public static final List<DeferredBlock<SubmergedPlantBlock>> SUBMERGED_PLANTS = List.of(EELGRASS, HORNWORT, WATERWEED);
 
+    // Oak woods: logs, planks and what is made of them, signs, shelves and leaves.
+
+    public static final WoodSet FIELD_OAK = new WoodSet(BLOCKS, "field_oak", MapColor.WOOD, MapColor.PODZOL);
+    public static final WoodSet WHITE_OAK = new WoodSet(BLOCKS, "white_oak", MapColor.TERRACOTTA_WHITE, MapColor.TERRACOTTA_LIGHT_GRAY);
+    public static final WoodSet BUR_OAK = new WoodSet(BLOCKS, "bur_oak", MapColor.DIRT, MapColor.COLOR_BROWN);
+    public static final List<WoodSet> WOOD_SETS = List.of(FIELD_OAK, WHITE_OAK, BUR_OAK);
+
     private ModBlocks() {
     }
 
     public static void register(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
+        modEventBus.addListener(ModBlocks::addBlockEntityBlocks);
+    }
+
+    /** The wood sets' signs, hanging signs and shelves use vanilla's block entities. */
+    private static void addBlockEntityBlocks(BlockEntityTypeAddBlocksEvent event) {
+        for (WoodSet set : WOOD_SETS) {
+            event.modify(BlockEntityTypes.SIGN, set.signs());
+            event.modify(BlockEntityTypes.HANGING_SIGN, set.hangingSigns());
+            event.modify(BlockEntityTypes.SHELF, set.shelf.get());
+        }
     }
 
     private static BlockBehaviour.Properties turf() {

@@ -26,7 +26,8 @@ import software.hibiscus.hearthlands.Hearthlands;
 
 /**
  * Block items for every Hearthlands block except the kelp stalk, which (like vanilla kelp) has no
- * item of its own, and the shrub fruit. Registration order is the creative tab order.
+ * item of its own, the stages of fruiting shrubs and wall signs; and the shrub fruit. Registration
+ * order is the order within each creative tab (see {@link ModCreativeTabs}).
  */
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Hearthlands.MODID);
@@ -94,6 +95,12 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HAZEL_SHRUB = shrub(ModBlocks.HAZEL_SHRUB, ModBlocks.HAZEL_SHRUB_HARVESTED);
     public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB = shrub(ModBlocks.ELDERBERRY_SHRUB, ModBlocks.ELDERBERRY_SHRUB_HARVESTED);
 
+    static {
+        for (WoodSet set : ModBlocks.WOOD_SETS) {
+            set.registerLeavesItem(ITEMS);
+        }
+    }
+
     // Shrub fruit: simple foods, not plantable. Sweet berries are 2 nutrition at a 0.1 saturation modifier;
     // these keep the nutrition but restore less saturation, hazelnuts a little more than the berries.
 
@@ -101,6 +108,12 @@ public final class ModItems {
     public static final DeferredItem<Item> HAWTHORN_BERRIES = food("hawthorn_berries", 2, 0.05F);
     public static final DeferredItem<Item> HAZELNUTS = food("hazelnuts", 2, 0.08F);
     public static final DeferredItem<Item> ELDERBERRIES = food("elderberries", 2, 0.05F);
+
+    static {
+        for (WoodSet set : ModBlocks.WOOD_SETS) {
+            set.registerItems(ITEMS);
+        }
+    }
 
     private ModItems() {
     }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "hearthlands:block/field_oak_wall_hanging_sign",
+      "y": 270
+    },
+    "facing=north": {
+      "model": "hearthlands:block/field_oak_wall_hanging_sign",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "hearthlands:block/field_oak_wall_hanging_sign"
+    },
+    "facing=west": {
+      "model": "hearthlands:block/field_oak_wall_hanging_sign",
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_trapdoor_open",
+  "textures": {
+    "texture": "hearthlands:block/field_oak_trapdoor"
+  }
+}

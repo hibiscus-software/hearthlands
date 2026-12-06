@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "hearthlands:block/bur_oak_wall_sign",
+      "y": 270
+    },
+    "facing=north": {
+      "model": "hearthlands:block/bur_oak_wall_sign",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "hearthlands:block/bur_oak_wall_sign"
+    },
+    "facing=west": {
+      "model": "hearthlands:block/bur_oak_wall_sign",
+      "y": 90
+    }
+  }
+}

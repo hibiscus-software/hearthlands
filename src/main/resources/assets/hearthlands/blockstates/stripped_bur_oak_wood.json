@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "hearthlands:block/stripped_bur_oak_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "hearthlands:block/stripped_bur_oak_wood"
+    },
+    "axis=z": {
+      "model": "hearthlands:block/stripped_bur_oak_wood",
+      "x": 90
+    }
+  }
+}

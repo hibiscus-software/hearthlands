@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_wall_hanging_sign",
+  "textures": {
+    "all": "hearthlands:block/bur_oak_hanging_sign",
+    "particle": "hearthlands:block/stripped_bur_oak_log"
+  }
+}

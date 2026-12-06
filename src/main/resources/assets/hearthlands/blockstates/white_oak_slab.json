@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "hearthlands:block/white_oak_slab"
+    },
+    "type=double": {
+      "model": "hearthlands:block/white_oak_planks"
+    },
+    "type=top": {
+      "model": "hearthlands:block/white_oak_slab_top"
+    }
+  }
+}
