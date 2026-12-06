@@ -6,6 +6,8 @@
 
 package software.hibiscus.hearthlands.terrain;
 
+import java.util.List;
+
 /**
  * Every tunable value of the Hearthlands terrain. Distances are in blocks.
  * This is plain data with no Minecraft dependency; the codec lives with the
@@ -77,17 +79,18 @@ public record TerrainSettings(
      * @param wanderAmplitude    strength of the large-scale warp
      * @param meanderWavelength  wavelength of the warp that forms S-bends
      * @param meanderAmplitude   strength of the meander warp; much more than ~0.3x the wavelength folds the field
-     * @param minWidth           narrowest channel
-     * @param maxWidth           widest channel
+     * @param minWidth           narrowest channel (a clamp on the size classes and local variation)
+     * @param maxWidth           widest channel, downstream growth included
      * @param minDepth           shallowest depth at the center
      * @param maxDepth           deepest depth at the center
-     * @param widthWavelength    how fast width and depth vary along the channel
+     * @param widthWavelength    how fast the local width variation changes along the channel
      * @param valleyFactor       valley half-width as a multiple of the channel width
      * @param minValleyHalfWidth lower bound on the valley half-width (keeps valley walls gentle)
      * @param valleyRelief       share of the swells kept on the valley floor (0 = flat floodplain)
      * @param waterRelief        share of the swells the water level follows along the channel, so it cuts less deeply through hills
      * @param fadeWavelength     wavelength of the noise that fades channels in and out; 0 = never fades
      * @param fadeThreshold      fade noise value where a channel starts to appear
+     * @param sizes              per-channel size classes, depth and downstream growth
      */
     public record Channels(
         double spacing,
@@ -105,14 +108,65 @@ public record TerrainSettings(
         double valleyRelief,
         double waterRelief,
         double fadeWavelength,
-        double fadeThreshold
+        double fadeThreshold,
+        Sizes sizes
     ) {
+        /**
+         * Meander wavelength and amplitude are for the narrowest class; they grow
+         * with the channel's size up to {@code sizes.meanderScale()} times that.
+         */
         public static final Channels RIVERS = new Channels(
-            650.0, 240.0, 50.0, 100.0, 22.0, 9.0, 18.0, 3.0, 5.0, 500.0, 2.2, 24.0, 0.4, 0.1, 0.0, 0.0
+            650.0, 240.0, 50.0, 96.0, 21.0, 7.0, 29.0, 2.0, 7.0, 900.0, 2.2, 24.0, 0.4, 0.1, 0.0, 0.0,
+            new Sizes(5000.0, List.of(new SizeClass(0.35, 7.0, 10.0), new SizeClass(0.45, 11.0, 16.0), new SizeClass(0.2, 17.0, 26.0)),
+                0.15, 0.15, 0.3, 1.8)
         );
         public static final Channels CREEKS = new Channels(
-            240.0, 120.0, 25.0, 48.0, 10.0, 3.0, 6.0, 1.0, 3.0, 200.0, 3.0, 12.0, 0.4, 0.2, 500.0, -0.1
+            240.0, 120.0, 25.0, 48.0, 10.0, 2.0, 6.5, 1.0, 3.0, 200.0, 3.0, 12.0, 0.4, 0.2, 500.0, -0.1,
+            new Sizes(1500.0, List.of(new SizeClass(0.45, 2.0, 3.5), new SizeClass(0.4, 3.5, 5.0), new SizeClass(0.15, 5.0, 6.5)),
+                0.15, 0.0, 0.42, 1.0)
         );
+
+        /** The same channels with other size settings. */
+        public Channels withSizes(Sizes other) {
+            return new Channels(
+                this.spacing, this.wanderWavelength, this.wanderAmplitude, this.meanderWavelength, this.meanderAmplitude, this.minWidth,
+                this.maxWidth, this.minDepth, this.maxDepth, this.widthWavelength, this.valleyFactor, this.minValleyHalfWidth,
+                this.valleyRelief, this.waterRelief, this.fadeWavelength, this.fadeThreshold, other
+            );
+        }
+    }
+
+    /**
+     * One size class of channels.
+     *
+     * @param share    share of channel length in this class
+     * @param minWidth narrowest width of the class
+     * @param maxWidth widest width of the class
+     */
+    public record SizeClass(double share, double minWidth, double maxWidth) {
+    }
+
+    /**
+     * How big each channel is. A very slow noise picks a size factor that
+     * stays nearly constant along a channel, which picks the class and the
+     * width within it; a faster local variation and downstream growth go on
+     * top.
+     *
+     * @param sizeWavelength        wavelength of the size factor noise
+     * @param classes               size classes, smallest first
+     * @param localWidthVariation   local width wander as a fraction of the width
+     * @param downstreamGrowth      added width per block the base layer drops below its maximum
+     * @param depthRatio            full depth as a share of the width (clamped to the depth range)
+     * @param meanderScale          meander wavelength and amplitude of the widest class relative to the narrowest
+     */
+    public record Sizes(
+        double sizeWavelength,
+        List<SizeClass> classes,
+        double localWidthVariation,
+        double downstreamGrowth,
+        double depthRatio,
+        double meanderScale
+    ) {
     }
 
     /**
@@ -121,9 +175,9 @@ public record TerrainSettings(
      * @param cellSize        jittered-grid cell size for candidate oxbows
      * @param chance          chance that a tight bend near a candidate gets an oxbow
      * @param maxBendRadius   a bend counts as tight when its radius is below this multiple of the river width
-     * @param minWidth        narrowest crescent band
+     * @param minWidth        narrowest crescent band (the band follows the river's width)
      * @param maxWidth        widest crescent band
-     * @param minDepth        shallowest center depth
+     * @param minDepth        shallowest center depth (depth follows the band width)
      * @param maxDepth        deepest center depth
      * @param arcDegrees      angular length of the crescent
      */
@@ -137,32 +191,43 @@ public record TerrainSettings(
         int maxDepth,
         double arcDegrees
     ) {
-        public static final Oxbows DEFAULT = new Oxbows(256.0, 0.75, 3.0, 7.0, 14.0, 1, 3, 110.0);
+        public static final Oxbows DEFAULT = new Oxbows(256.0, 0.75, 3.0, 5.0, 20.0, 1, 3, 110.0);
     }
 
     /**
-     * Round kettle ponds on a jittered grid.
+     * Kettle ponds on a jittered grid, one per cell at most.
      *
      * @param cellSize        jittered-grid cell size
      * @param occupancy       base share of cells with a pond, raised in wet hollows
-     * @param minRadius       smallest radius
-     * @param maxRadius       largest radius
-     * @param minDepth        shallowest center depth
-     * @param maxDepth        deepest center depth
-     * @param riverClearance  minimum land between a pond and a river
+     * @param classes         size classes, smallest first
+     * @param riverClearance  minimum land between a pond and a river (the largest class keeps at least 32)
      * @param wobble          edge wobble as a fraction of the radius
+     * @param maxElongation   longest-to-shortest axis ratio of the most elongated ponds
+     * @param lobes           strength of the 2- or 3-lobed outline term, as a fraction of the radius
+     * @param islandChance    chance that a pond of the largest class has a small island
      */
     public record Ponds(
         double cellSize,
         double occupancy,
-        double minRadius,
-        double maxRadius,
-        int minDepth,
-        int maxDepth,
+        List<PondClass> classes,
         double riverClearance,
-        double wobble
+        double wobble,
+        double maxElongation,
+        double lobes,
+        double islandChance
     ) {
-        public static final Ponds DEFAULT = new Ponds(96.0, 0.35, 4.0, 12.0, 2, 4, 24.0, 0.25);
+        public static final Ponds DEFAULT = new Ponds(
+            128.0, 0.55,
+            List.of(new PondClass(0.6, 3.0, 6.0, 1, 2), new PondClass(0.3, 7.0, 12.0, 2, 4), new PondClass(0.1, 15.0, 25.0, 4, 6)),
+            24.0, 0.2, 2.2, 0.12, 0.25
+        );
+    }
+
+    /**
+     * One size class of ponds. Radii are half the longest axis; depth grows
+     * with the radius across the class.
+     */
+    public record PondClass(double share, double minRadius, double maxRadius, int minDepth, int maxDepth) {
     }
 
     /**

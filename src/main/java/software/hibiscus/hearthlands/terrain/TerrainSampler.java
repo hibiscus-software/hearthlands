@@ -199,14 +199,17 @@ public final class TerrainSampler {
      * Debug view of a channel field at one column. {@code (gradX, gradZ)} is
      * the unit field gradient, square to the channel.
      */
-    public record ChannelInfo(double value, double distance, double curvature, double width, boolean outside, double gradX, double gradZ) {
+    public record ChannelInfo(double value, double distance, double curvature, double width, boolean outside, double gradX, double gradZ, double strength) {
     }
 
     public TerrainSampler(long seed, TerrainSettings settings) {
         this.seed = seed;
         this.settings = settings;
         this.layers = new HeightLayers(seed, settings);
-        this.rivers = new ChannelField(seed, "rivers", settings.rivers());
+        double highest = settings.base().maxHeight();
+        // Downstream growth: rivers widen as the base layer drops, a cheap, chunk-independent stand-in
+        // for counting the creeks that have joined.
+        this.rivers = new ChannelField(seed, "rivers", settings.rivers(), (x, z) -> highest - this.layers.base(x, z));
         this.creeks = new ChannelField(seed, "creeks", settings.creeks());
         this.caps = new CellCache<>(1024, this::cap);
         this.riverRims = new CellCache<>(4096, (i, j) -> this.rimExact(this.rivers, i * RIM_LATTICE, j * RIM_LATTICE));
@@ -919,13 +922,13 @@ public final class TerrainSampler {
     /** River field at a column, for debugging meanders. */
     public ChannelInfo riverInfo(double x, double z) {
         ChannelField.Probe p = this.rivers.probe(x, z);
-        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside(), p.gradX(), p.gradZ());
+        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside(), p.gradX(), p.gradZ(), p.strength());
     }
 
     /** Creek field at a column, for debugging. */
     public ChannelInfo creekInfo(double x, double z) {
         ChannelField.Probe p = this.creeks.probe(x, z);
-        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside(), p.gradX(), p.gradZ());
+        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside(), p.gradX(), p.gradZ(), p.strength());
     }
 
     /** Centers of accepted oxbow crescents in a block rectangle, as {x, z} pairs. */
@@ -955,7 +958,7 @@ public final class TerrainSampler {
             for (int cx = TerrainMath.floor(minX / cell); cx <= TerrainMath.floor(maxX / cell); cx++) {
                 PondField.Pond p = this.ponds.candidateAt(cx, cz);
                 if (p != null && p.x() >= minX && p.x() <= maxX && p.z() >= minZ && p.z() <= maxZ) {
-                    found.add(new double[] {p.x(), p.z()});
+                    found.add(new double[] {p.x(), p.z(), p.radius(), p.elongation(), p.depth(), p.sizeClass(), p.islandRadius()});
                 }
             }
         }
@@ -1057,11 +1060,13 @@ public final class TerrainSampler {
         }
 
         // Bend asymmetry, from how far the channel has swung off its belt centerline.
-        double swing = river.swing(this.settings.rivers().meanderAmplitude()) * riverTrust;
+        double swing = river.swing(this.rivers.meanderAmplitude(river.width())) * riverTrust;
         double bend = TerrainMath.smoothstep(0.3, 1.0, swing);
         boolean outside = river.outside();
         double cut = outside ? TerrainMath.smoothstep(shores.cutBankThreshold(), Math.min(1.0, shores.cutBankThreshold() + 0.12), swing) : 0.0;
-        double riverFlat = shores.riverFlat() + (outside ? 0.0 : shores.pointBarWidth() * bend);
+        // Shore flats and point bars scale with the river's width.
+        double flatScale = TerrainMath.clamp(river.width() / 13.0, 0.7, 1.6);
+        double riverFlat = flatScale * (shores.riverFlat() + (outside ? 0.0 : shores.pointBarWidth() * bend));
 
         // Shores: every water body pulls the land beside it to its own level, then lets it rise along a ramp.
         double[] oxbowOut = new double[2];
@@ -1069,12 +1074,13 @@ public final class TerrainSampler {
         PondField.Pond pond = this.ponds.at(x, z);
         double pondEdge = Double.POSITIVE_INFINITY;
         if (pond != null) {
-            double dx = x - pond.x();
-            double dz = z - pond.z();
-            double rho = Math.sqrt(dx * dx + dz * dz);
-            pondEdge = rho - this.ponds.edgeRadius(pond, dx, dz, rho);
+            pondEdge = this.ponds.edgeDistance(pond, x, z);
             if (pondEdge < PondField.TRANSITION) {
                 h = this.shore(h, pond.waterLevel(), pondEdge + wobble, shores.pondFlat(), 0.0, PondField.TRANSITION);
+            }
+            if (pondEdge >= 0.0 && PondField.onIsland(pond, x, z)) {
+                // A low island: one block above the water.
+                h = pond.waterLevel() + 1.0;
             }
         }
         double oxbowEdge = oxbow != null ? oxbowOut[0] : Double.POSITIVE_INFINITY;
@@ -1134,7 +1140,7 @@ public final class TerrainSampler {
         }
         if (pond != null && pondEdge < 0.0) {
             double e = -pondEdge;
-            int depth = waterDepth(pond.depth(), e, 2.0 * pond.radius());
+            int depth = waterDepth(pond.depth(), e, 2.0 * pond.minorRadius());
             return new Raw(h, 0.0, pond.waterLevel() - depth, pond.waterLevel(), WaterType.POND, this.bedSurface(x, z, e, 0.6 * beds, patch, patch2, true), null);
         }
 
@@ -1197,10 +1203,7 @@ public final class TerrainSampler {
             for (int dx = -1; dx <= 1; dx++) {
                 PondField.Pond pond = this.ponds.candidateAt(cx + dx, cz + dz);
                 if (pond != null) {
-                    double px = x - pond.x();
-                    double pz = z - pond.z();
-                    double rho = Math.sqrt(px * px + pz * pz);
-                    best = Math.min(best, rho - this.ponds.edgeRadius(pond, px, pz, rho));
+                    best = Math.min(best, this.ponds.edgeDistance(pond, x, z));
                 }
             }
         }
@@ -1310,7 +1313,9 @@ public final class TerrainSampler {
     private double rimExact(ChannelField field, double cx, double cz) {
         double[] foot = field.beltFoot(cx, cz);
         TerrainSettings.Channels s = field.settings();
-        double amplitude = s.meanderAmplitude();
+        double[] size = new double[4];
+        field.sizeAt(cx, cz, size);
+        double amplitude = field.meanderAmplitude(size[0]);
         double trust = 1.0 - TerrainMath.smoothstep(1.3 * amplitude, 1.3 * amplitude + 16.0, foot[2]);
         double belt = trust > 0.0 ? this.floodplain(foot[0], foot[1], s.waterRelief()) : 0.0;
         double rim = trust >= 1.0 ? belt : TerrainMath.lerp(this.floodplain(cx, cz, s.waterRelief()), belt, trust);
@@ -1489,10 +1494,7 @@ public final class TerrainSampler {
         }
         PondField.Pond pond = this.ponds.at(x, z);
         if (pond != null) {
-            double dx = x - pond.x();
-            double dz = z - pond.z();
-            double rho = Math.sqrt(dx * dx + dz * dz);
-            best = Math.min(best, rho - this.ponds.edgeRadius(pond, dx, dz, rho));
+            best = Math.min(best, this.ponds.edgeDistance(pond, x, z));
         }
         return best;
     }

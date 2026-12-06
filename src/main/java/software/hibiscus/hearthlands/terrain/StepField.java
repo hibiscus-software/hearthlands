@@ -142,7 +142,7 @@ final class StepField {
         TerrainSettings.Channels s = field.settings();
         this.minSpacing = creeks ? 12.0 : 24.0;
         this.spacing = Math.ceil(this.minSpacing * 4.0 / 3.0);
-        this.reach = 1.4 * s.meanderAmplitude() + 0.5 * s.maxWidth() + 6.0;
+        this.reach = 1.4 * field.maxMeanderAmplitude() + 0.5 * s.maxWidth() + 6.0;
         this.floorLevel = TerrainMath.floor(minLevelHeight) - 2;
         this.geometry = new CellCache<>(8192, this::computeGeometry);
         this.clean = new CellCache<>(4096, this::computeClean);

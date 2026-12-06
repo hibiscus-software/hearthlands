@@ -71,8 +71,35 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.Hollows::new);
     });
 
+    private static final Codec<TerrainSettings.SizeClass> SIZE_CLASS = RecordCodecBuilder.create(i -> i.group(
+        Codec.DOUBLE.fieldOf("share").forGetter(TerrainSettings.SizeClass::share),
+        Codec.DOUBLE.fieldOf("min_width").forGetter(TerrainSettings.SizeClass::minWidth),
+        Codec.DOUBLE.fieldOf("max_width").forGetter(TerrainSettings.SizeClass::maxWidth)
+    ).apply(i, TerrainSettings.SizeClass::new));
+
+    private static MapCodec<TerrainSettings.Sizes> sizes(TerrainSettings.Sizes d) {
+        return RecordCodecBuilder.mapCodec(i -> i.group(
+            number("size_wavelength", d.sizeWavelength()).forGetter(TerrainSettings.Sizes::sizeWavelength),
+            field(SIZE_CLASS.listOf(), "size_classes", d.classes()).forGetter(TerrainSettings.Sizes::classes),
+            number("local_width_variation", d.localWidthVariation()).forGetter(TerrainSettings.Sizes::localWidthVariation),
+            number("downstream_growth", d.downstreamGrowth()).forGetter(TerrainSettings.Sizes::downstreamGrowth),
+            number("depth_ratio", d.depthRatio()).forGetter(TerrainSettings.Sizes::depthRatio),
+            number("meander_size_scale", d.meanderScale()).forGetter(TerrainSettings.Sizes::meanderScale)
+        ).apply(i, TerrainSettings.Sizes::new));
+    }
+
+    /** Channels have more fields than one codec group takes: the size fields are a second group in the same object. */
     private static Codec<TerrainSettings.Channels> channels(TerrainSettings.Channels d) {
+        MapCodec<TerrainSettings.Channels> core = channelCore(d);
+        MapCodec<TerrainSettings.Sizes> sizes = sizes(d.sizes());
         return RecordCodecBuilder.create(i -> i.group(
+            core.forGetter(c -> c),
+            sizes.forGetter(TerrainSettings.Channels::sizes)
+        ).apply(i, TerrainSettings.Channels::withSizes));
+    }
+
+    private static MapCodec<TerrainSettings.Channels> channelCore(TerrainSettings.Channels d) {
+        return RecordCodecBuilder.mapCodec(i -> i.group(
             number("spacing", d.spacing()).forGetter(TerrainSettings.Channels::spacing),
             number("wander_wavelength", d.wanderWavelength()).forGetter(TerrainSettings.Channels::wanderWavelength),
             number("wander_amplitude", d.wanderAmplitude()).forGetter(TerrainSettings.Channels::wanderAmplitude),
@@ -89,7 +116,9 @@ public final class TerrainSettingsCodec {
             number("water_relief", d.waterRelief()).forGetter(TerrainSettings.Channels::waterRelief),
             number("fade_wavelength", d.fadeWavelength()).forGetter(TerrainSettings.Channels::fadeWavelength),
             number("fade_threshold", d.fadeThreshold()).forGetter(TerrainSettings.Channels::fadeThreshold)
-        ).apply(i, TerrainSettings.Channels::new));
+        ).apply(i, (a, b, c, e, f, g, h, j, k, l, m, n, o, p, q, r) -> new TerrainSettings.Channels(
+            a, b, c, e, f, g, h, j, k, l, m, n, o, p, q, r, d.sizes()
+        )));
     }
 
     public static final Codec<TerrainSettings.Channels> RIVERS = channels(TerrainSettings.Channels.RIVERS);
@@ -109,17 +138,25 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.Oxbows::new);
     });
 
+    private static final Codec<TerrainSettings.PondClass> POND_CLASS = RecordCodecBuilder.create(i -> i.group(
+        Codec.DOUBLE.fieldOf("share").forGetter(TerrainSettings.PondClass::share),
+        Codec.DOUBLE.fieldOf("min_radius").forGetter(TerrainSettings.PondClass::minRadius),
+        Codec.DOUBLE.fieldOf("max_radius").forGetter(TerrainSettings.PondClass::maxRadius),
+        Codec.INT.fieldOf("min_depth").forGetter(TerrainSettings.PondClass::minDepth),
+        Codec.INT.fieldOf("max_depth").forGetter(TerrainSettings.PondClass::maxDepth)
+    ).apply(i, TerrainSettings.PondClass::new));
+
     public static final Codec<TerrainSettings.Ponds> PONDS = RecordCodecBuilder.create(i -> {
         TerrainSettings.Ponds d = TerrainSettings.Ponds.DEFAULT;
         return i.group(
             number("cell_size", d.cellSize()).forGetter(TerrainSettings.Ponds::cellSize),
             number("occupancy", d.occupancy()).forGetter(TerrainSettings.Ponds::occupancy),
-            number("min_radius", d.minRadius()).forGetter(TerrainSettings.Ponds::minRadius),
-            number("max_radius", d.maxRadius()).forGetter(TerrainSettings.Ponds::maxRadius),
-            integer("min_depth", d.minDepth()).forGetter(TerrainSettings.Ponds::minDepth),
-            integer("max_depth", d.maxDepth()).forGetter(TerrainSettings.Ponds::maxDepth),
+            field(POND_CLASS.listOf(), "classes", d.classes()).forGetter(TerrainSettings.Ponds::classes),
             number("river_clearance", d.riverClearance()).forGetter(TerrainSettings.Ponds::riverClearance),
-            number("wobble", d.wobble()).forGetter(TerrainSettings.Ponds::wobble)
+            number("wobble", d.wobble()).forGetter(TerrainSettings.Ponds::wobble),
+            number("max_elongation", d.maxElongation()).forGetter(TerrainSettings.Ponds::maxElongation),
+            number("lobes", d.lobes()).forGetter(TerrainSettings.Ponds::lobes),
+            number("island_chance", d.islandChance()).forGetter(TerrainSettings.Ponds::islandChance)
         ).apply(i, TerrainSettings.Ponds::new);
     });
 

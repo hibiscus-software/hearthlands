@@ -527,7 +527,8 @@ class TerrainSamplerTest {
                 }
             }
             assertTrue(sections > 50, "only " + sections + " cross-sections for seed " + seed);
-            assertTrue(failures.size() <= sections / 100, failures.size() + " of " + sections + " lopsided cross-sections, e.g. " + failures.subList(0, Math.min(5, failures.size())));
+            // Wide rivers put the banks 20-30 blocks apart on sloping valley floors.
+            assertTrue(failures.size() <= sections / 50, failures.size() + " of " + sections + " lopsided cross-sections, e.g. " + failures.subList(0, Math.min(5, failures.size())));
         }
     }
 }

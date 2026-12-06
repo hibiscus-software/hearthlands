@@ -106,10 +106,12 @@ final class OxbowField {
         double inZ = probe.gradZ() * inside;
         double centerX = q[0] + inX * bendRadius;
         double centerZ = q[1] + inZ * bendRadius;
-        double halfWidth = TerrainMath.lerp(s.minWidth(), s.maxWidth(), Hashing.unit(Hashing.mix(h + 3))) * 0.5;
+        // The crescent follows its river: a band 55-90% of the river's width (its arc length grows with the
+        // bend radius, which grows with the width), depth by band width.
+        double band = TerrainMath.clamp(width * TerrainMath.lerp(0.55, 0.9, Hashing.unit(Hashing.mix(h + 3))), s.minWidth(), s.maxWidth());
+        double halfWidth = band * 0.5;
         double radius = bendRadius + width * 0.5 + RIVER_GAP + halfWidth;
-        int depthRange = Math.max(0, s.maxDepth() - s.minDepth());
-        int depth = s.minDepth() + (int) (Hashing.unit(Hashing.mix(h + 4)) * (depthRange + 1));
+        int depth = (int) TerrainMath.clamp(Math.round(band * 0.2), s.minDepth(), s.maxDepth());
         return new Oxbow(
             centerX, centerZ, -inX, -inZ, radius, halfWidth, Math.toRadians(s.arcDegrees() * 0.5), Math.max(1, depth), cellX, cellZ, q[0], q[1]
         );

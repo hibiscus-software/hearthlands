@@ -38,19 +38,41 @@
             "spacing": 650.0,
             "wander_wavelength": 240.0,
             "wander_amplitude": 50.0,
-            "meander_wavelength": 100.0,
-            "meander_amplitude": 22.0,
-            "min_width": 9.0,
-            "max_width": 18.0,
-            "min_depth": 3.0,
-            "max_depth": 5.0,
-            "width_wavelength": 500.0,
+            "meander_wavelength": 96.0,
+            "meander_amplitude": 21.0,
+            "min_width": 7.0,
+            "max_width": 29.0,
+            "min_depth": 2.0,
+            "max_depth": 7.0,
+            "width_wavelength": 900.0,
             "valley_factor": 2.2,
             "min_valley_half_width": 24.0,
             "valley_relief": 0.4,
             "water_relief": 0.1,
             "fade_wavelength": 0.0,
-            "fade_threshold": 0.0
+            "fade_threshold": 0.0,
+            "size_wavelength": 5000.0,
+            "size_classes": [
+              {
+                "share": 0.35,
+                "min_width": 7.0,
+                "max_width": 10.0
+              },
+              {
+                "share": 0.45,
+                "min_width": 11.0,
+                "max_width": 16.0
+              },
+              {
+                "share": 0.2,
+                "min_width": 17.0,
+                "max_width": 26.0
+              }
+            ],
+            "local_width_variation": 0.15,
+            "downstream_growth": 0.15,
+            "depth_ratio": 0.3,
+            "meander_size_scale": 1.8
           },
           "creeks": {
             "spacing": 240.0,
@@ -58,8 +80,8 @@
             "wander_amplitude": 25.0,
             "meander_wavelength": 48.0,
             "meander_amplitude": 10.0,
-            "min_width": 3.0,
-            "max_width": 6.0,
+            "min_width": 2.0,
+            "max_width": 6.5,
             "min_depth": 1.0,
             "max_depth": 3.0,
             "width_wavelength": 200.0,
@@ -68,27 +90,71 @@
             "valley_relief": 0.4,
             "water_relief": 0.2,
             "fade_wavelength": 500.0,
-            "fade_threshold": -0.1
+            "fade_threshold": -0.1,
+            "size_wavelength": 1500.0,
+            "size_classes": [
+              {
+                "share": 0.45,
+                "min_width": 2.0,
+                "max_width": 3.5
+              },
+              {
+                "share": 0.4,
+                "min_width": 3.5,
+                "max_width": 5.0
+              },
+              {
+                "share": 0.15,
+                "min_width": 5.0,
+                "max_width": 6.5
+              }
+            ],
+            "local_width_variation": 0.15,
+            "downstream_growth": 0.0,
+            "depth_ratio": 0.42,
+            "meander_size_scale": 1.0
           },
           "oxbows": {
             "cell_size": 256.0,
             "chance": 0.75,
             "max_bend_radius": 3.0,
-            "min_width": 7.0,
-            "max_width": 14.0,
+            "min_width": 5.0,
+            "max_width": 20.0,
             "min_depth": 1,
             "max_depth": 3,
             "arc_degrees": 110.0
           },
           "ponds": {
-            "cell_size": 96.0,
-            "occupancy": 0.35,
-            "min_radius": 4.0,
-            "max_radius": 12.0,
-            "min_depth": 2,
-            "max_depth": 4,
+            "cell_size": 128.0,
+            "occupancy": 0.55,
             "river_clearance": 24.0,
-            "wobble": 0.25
+            "wobble": 0.2,
+            "classes": [
+              {
+                "share": 0.6,
+                "min_radius": 3.0,
+                "max_radius": 6.0,
+                "min_depth": 1,
+                "max_depth": 2
+              },
+              {
+                "share": 0.3,
+                "min_radius": 7.0,
+                "max_radius": 12.0,
+                "min_depth": 2,
+                "max_depth": 4
+              },
+              {
+                "share": 0.1,
+                "min_radius": 15.0,
+                "max_radius": 25.0,
+                "min_depth": 4,
+                "max_depth": 6
+              }
+            ],
+            "max_elongation": 2.2,
+            "lobes": 0.12,
+            "island_chance": 0.25
           },
           "shores": {
             "river_flat": 2.5,

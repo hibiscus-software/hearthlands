@@ -90,26 +90,83 @@ final class ChannelField {
     private final SimplexNoise wanderZ;
     private final SimplexNoise meanderX;
     private final SimplexNoise meanderZ;
+    private final SimplexNoise meanderX2;
+    private final SimplexNoise meanderZ2;
     private final SimplexNoise widthNoise;
-    private final SimplexNoise depthNoise;
+    private final SimplexNoise sizeNoise;
     private final SimplexNoise fadeNoise;
+    /** The size noise's own distribution as a table over [-1, 1]: a value's share of samples below it. */
+    private final double[] sizeShares;
+    private static final int SHARE_BINS = 2048;
+    /** Size factor lattice spacing: it changes over thousands of blocks, so a bilinear fit is plenty. */
+    private static final double SIZE_LATTICE = 64.0;
+    private final CellCache<double[]> sizeNodes;
+    /** Size classes as arrays: cumulative share at each class's top, and width range. */
+    private final double[] classEnd;
+    private final double[] classMin;
+    private final double[] classMax;
+    /** Blocks the base layer lies below its maximum at a point, or null for no downstream growth. */
+    private final Downstream downstream;
+
+    /** How far downstream a point is, as the drop of the base layer below its maximum. */
+    interface Downstream {
+        double drop(double x, double z);
+    }
     private final CellCache<double[]> nodes;
     private final CellCache<double[]> fieldNodes;
     private final int grid;
 
     ChannelField(long seed, String name, TerrainSettings.Channels settings) {
+        this(seed, name, settings, null);
+    }
+
+    ChannelField(long seed, String name, TerrainSettings.Channels settings, Downstream downstream) {
         this.settings = settings;
+        this.downstream = downstream;
         this.contour = new SimplexNoise(Hashing.derive(seed, name + "/contour"));
         this.wanderX = new SimplexNoise(Hashing.derive(seed, name + "/wander_x"));
         this.wanderZ = new SimplexNoise(Hashing.derive(seed, name + "/wander_z"));
         this.meanderX = new SimplexNoise(Hashing.derive(seed, name + "/meander_x"));
         this.meanderZ = new SimplexNoise(Hashing.derive(seed, name + "/meander_z"));
+        this.meanderX2 = new SimplexNoise(Hashing.derive(seed, name + "/meander_x2"));
+        this.meanderZ2 = new SimplexNoise(Hashing.derive(seed, name + "/meander_z2"));
         this.widthNoise = new SimplexNoise(Hashing.derive(seed, name + "/width"));
-        this.depthNoise = new SimplexNoise(Hashing.derive(seed, name + "/depth"));
+        this.sizeNoise = new SimplexNoise(Hashing.derive(seed, name + "/size"));
+        double[] samples = new double[16384];
+        for (int i = 0; i < samples.length; i++) {
+            samples[i] = this.sizeNoise.sample((i % 128) * 0.731 + 0.113, (i / 128) * 0.677 + 0.291);
+        }
+        java.util.Arrays.sort(samples);
+        java.util.List<TerrainSettings.SizeClass> classes = settings.sizes().classes();
+        double total = 0.0;
+        for (TerrainSettings.SizeClass c : classes) {
+            total += c.share();
+        }
+        this.classEnd = new double[classes.size()];
+        this.classMin = new double[classes.size()];
+        this.classMax = new double[classes.size()];
+        double at = 0.0;
+        for (int c = 0; c < classes.size(); c++) {
+            at += classes.get(c).share() / Math.max(1.0e-9, total);
+            this.classEnd[c] = c == classes.size() - 1 ? 1.0 : at;
+            this.classMin[c] = classes.get(c).minWidth();
+            this.classMax[c] = classes.get(c).maxWidth();
+        }
+        this.sizeNodes = new CellCache<>(4096, (i, j) -> new double[] {this.exactSizeFactor(i * SIZE_LATTICE, j * SIZE_LATTICE)});
+        this.sizeShares = new double[SHARE_BINS + 1];
+        int k = 0;
+        for (int b = 0; b <= SHARE_BINS; b++) {
+            double v = -1.0 + 2.0 * b / SHARE_BINS;
+            while (k < samples.length && samples[k] <= v) {
+                k++;
+            }
+            this.sizeShares[b] = (double) k / samples.length;
+        }
         this.fadeNoise = new SimplexNoise(Hashing.derive(seed, name + "/fade"));
         this.nodes = new CellCache<>(4096, this::node);
         this.grid = Math.max(1, Math.min(4, (int) Math.floor(settings.meanderWavelength() / NODES_PER_MEANDER)));
-        this.fieldNodes = new CellCache<>(16384, (i, j) -> new double[] {
+        // Finer grids need more nodes for the same area, so the cache grows with them.
+        this.fieldNodes = new CellCache<>(this.grid >= 4 ? 16384 : 262144, (i, j) -> new double[] {
             this.exactValue(i * this.grid, j * this.grid), this.exactBeltValue(i * this.grid, j * this.grid)
         });
     }
@@ -351,9 +408,19 @@ final class ChannelField {
         TerrainSettings.Channels s = this.settings;
         double wx = x + s.wanderAmplitude() * this.wanderX.sample(x / s.wanderWavelength(), z / s.wanderWavelength());
         double wz = z + s.wanderAmplitude() * this.wanderZ.sample(x / s.wanderWavelength(), z / s.wanderWavelength());
-        double mx = wx + s.meanderAmplitude() * this.meanderX.sample(wx / s.meanderWavelength(), wz / s.meanderWavelength());
-        double mz = wz + s.meanderAmplitude() * this.meanderZ.sample(wx / s.meanderWavelength(), wz / s.meanderWavelength());
-        return this.contour.sample(mx / s.spacing(), mz / s.spacing());
+        double lambda = s.meanderWavelength();
+        double mx = this.meanderX.sample(wx / lambda, wz / lambda);
+        double mz = this.meanderZ.sample(wx / lambda, wz / lambda);
+        double amplitude = s.meanderAmplitude();
+        double k = s.sizes().meanderScale();
+        if (k != 1.0) {
+            // Bigger channels meander on a longer, wider scale: blend toward a warp k times larger.
+            double t = this.sizeT(this.classWidth(this.exactSizeFactor(wx, wz)));
+            double big = lambda * k;
+            mx = TerrainMath.lerp(mx, k * this.meanderX2.sample(wx / big, wz / big), t);
+            mz = TerrainMath.lerp(mz, k * this.meanderZ2.sample(wx / big, wz / big), t);
+        }
+        return this.contour.sample((wx + amplitude * mx) / s.spacing(), (wz + amplitude * mz) / s.spacing());
     }
 
     /**
@@ -456,12 +523,105 @@ final class ChannelField {
             strength = TerrainMath.smoothstep(s.fadeThreshold(), s.fadeThreshold() + 0.3, n);
             valley = TerrainMath.smoothstep(s.fadeThreshold() - 0.25, s.fadeThreshold() + 0.15, n);
         }
-        double wn = this.widthNoise.sample(x / s.widthWavelength(), z / s.widthWavelength()) * 0.5 + 0.5;
-        double dn = this.depthNoise.sample(x / s.widthWavelength(), z / s.widthWavelength()) * 0.5 + 0.5;
-        out[0] = TerrainMath.lerp(s.minWidth(), s.maxWidth(), TerrainMath.clamp01(wn)) * strength;
-        out[1] = TerrainMath.lerp(s.minDepth(), s.maxDepth(), TerrainMath.clamp01(dn));
+        TerrainSettings.Sizes sizes = s.sizes();
+        double factor = this.sizeFactor(x, z);
+        double width = this.classWidth(factor);
+        if (this.downstream != null && sizes.downstreamGrowth() > 0.0) {
+            // Rivers widen downstream (where the base layer is lower), up to the top of their class.
+            double grown = width + sizes.downstreamGrowth() * Math.max(0.0, this.downstream.drop(x, z));
+            width = Math.max(width, Math.min(grown, this.classTop(factor)));
+        }
+        double wn = this.widthNoise.sample(x / s.widthWavelength(), z / s.widthWavelength());
+        width = TerrainMath.clamp(width * (1.0 + sizes.localWidthVariation() * wn), s.minWidth(), s.maxWidth());
+        out[0] = width * strength;
+        out[1] = TerrainMath.clamp(sizes.depthRatio() * width, s.minDepth(), s.maxDepth());
         out[2] = strength;
         out[3] = valley;
+    }
+
+    /** Size factor at a point, 0..1: the share of channel length that is smaller than here. */
+    double sizeFactor(double x, double z) {
+        double gx = x / SIZE_LATTICE;
+        double gz = z / SIZE_LATTICE;
+        int i = TerrainMath.floor(gx);
+        int j = TerrainMath.floor(gz);
+        double tx = gx - i;
+        double tz = gz - j;
+        double a = TerrainMath.lerp(this.sizeNodes.get(i, j)[0], this.sizeNodes.get(i + 1, j)[0], tx);
+        double b = TerrainMath.lerp(this.sizeNodes.get(i, j + 1)[0], this.sizeNodes.get(i + 1, j + 1)[0], tx);
+        return TerrainMath.lerp(a, b, tz);
+    }
+
+    private double exactSizeFactor(double x, double z) {
+        double w = this.settings.sizes().sizeWavelength();
+        double n = this.sizeNoise.sample(x / w, z / w);
+        double f = TerrainMath.clamp01((n + 1.0) * 0.5) * SHARE_BINS;
+        int b = Math.min(SHARE_BINS - 1, (int) f);
+        return TerrainMath.lerp(this.sizeShares[b], this.sizeShares[b + 1], f - b);
+    }
+
+    /** Share of channel length over which one class blends into the next, so width never jumps. */
+    private static final double CLASS_BLEND = 0.04;
+
+    /**
+     * Width for a size factor: its class, and the place within the class.
+     * Piecewise linear and continuous: between classes the width ramps from
+     * one class's top to the next one's bottom over a small share.
+     */
+    double classWidth(double factor) {
+        int last = this.classEnd.length - 1;
+        double start = 0.0;
+        for (int c = 0; c <= last; c++) {
+            double lo = c == 0 ? 0.0 : start + CLASS_BLEND * 0.5;
+            double hi = c == last ? 1.0 : this.classEnd[c] - CLASS_BLEND * 0.5;
+            if (factor <= hi || c == last) {
+                if (factor < lo) {
+                    // Ramp up from the previous class's top.
+                    double t = (factor - (lo - CLASS_BLEND)) / CLASS_BLEND;
+                    return TerrainMath.lerp(this.classMax[c - 1], this.classMin[c], TerrainMath.clamp01(t));
+                }
+                return TerrainMath.lerp(this.classMin[c], this.classMax[c], TerrainMath.clamp01((factor - lo) / Math.max(1.0e-9, hi - lo)));
+            }
+            start = this.classEnd[c];
+        }
+        return this.settings.minWidth();
+    }
+
+    /** Top width of the class a size factor falls in, ramped between classes like {@link #classWidth}. */
+    private double classTop(double factor) {
+        int last = this.classEnd.length - 1;
+        double start = 0.0;
+        for (int c = 0; c <= last; c++) {
+            double lo = c == 0 ? 0.0 : start + CLASS_BLEND * 0.5;
+            double hi = c == last ? 1.0 : this.classEnd[c] - CLASS_BLEND * 0.5;
+            if (factor <= hi || c == last) {
+                if (factor < lo) {
+                    double t = (factor - (lo - CLASS_BLEND)) / CLASS_BLEND;
+                    return TerrainMath.lerp(this.classMax[c - 1], this.classMax[c], TerrainMath.clamp01(t));
+                }
+                return this.classMax[c];
+            }
+            start = this.classEnd[c];
+        }
+        return this.classMax[last];
+    }
+
+    /** 0..1 position of a width between the narrowest and widest class. */
+    private double sizeT(double width) {
+        double lo = this.classMin[0];
+        double hi = this.classMax[this.classMax.length - 1];
+        return hi > lo ? TerrainMath.clamp01((width - lo) / (hi - lo)) : 0.0;
+    }
+
+    /** Meander amplitude of a channel this wide. */
+    double meanderAmplitude(double width) {
+        TerrainSettings.Channels s = this.settings;
+        return s.meanderAmplitude() * TerrainMath.lerp(1.0, s.sizes().meanderScale(), this.sizeT(width));
+    }
+
+    /** Meander amplitude of the widest channels. */
+    double maxMeanderAmplitude() {
+        return this.settings.meanderAmplitude() * Math.max(1.0, this.settings.sizes().meanderScale());
     }
 
     /** Field value and gradient at a point: {v, vx, vz}. */
@@ -628,7 +788,7 @@ final class ChannelField {
 
     /** Half-width of the flat floor around the belt centerline: room for the meanders plus banks. */
     double floorHalfWidth(double width) {
-        return width * 0.5 + 3.0 + this.settings.meanderAmplitude() * 1.1;
+        return width * 0.5 + 3.0 + this.meanderAmplitude(width) * 1.1;
     }
 
     /** Valley half-width: the flat floor plus a gentle ramp back up to the open land. */
