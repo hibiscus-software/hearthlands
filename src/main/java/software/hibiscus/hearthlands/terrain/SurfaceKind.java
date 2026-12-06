@@ -8,15 +8,13 @@ package software.hibiscus.hearthlands.terrain;
 
 /**
  * Which surface material a column gets. Going from open land to the middle
- * of a river the usual order is grass, grass with coarse dirt and mud
- * patches, mud or dirt at the waterline, then sand, gravel and clay under
- * water. Boundaries between them are dithered, never fixed rings.
+ * of a river the usual order is grass, a narrow strip of mud or dirt at the
+ * waterline, then sand, gravel and clay under water. Materials change in
+ * broad, coherent patches, never single scattered blocks.
  */
 public enum SurfaceKind {
     /** Grass over dirt. */
     GRASS,
-    /** Coarse dirt patches in the grass near water. */
-    COARSE_DIRT,
     /** Bare dirt at the waterline. */
     DIRT,
     /** Mud at the waterline and on pond beds. */

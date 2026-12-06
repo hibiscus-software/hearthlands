@@ -63,18 +63,9 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.Swells::new);
     });
 
-    public static final Codec<TerrainSettings.Detail> DETAIL = RecordCodecBuilder.create(i -> {
-        TerrainSettings.Detail d = TerrainSettings.Detail.DEFAULT;
-        return i.group(
-            number("amplitude", d.amplitude()).forGetter(TerrainSettings.Detail::amplitude),
-            number("wavelength", d.wavelength()).forGetter(TerrainSettings.Detail::wavelength)
-        ).apply(i, TerrainSettings.Detail::new);
-    });
-
     public static final Codec<TerrainSettings.Hollows> HOLLOWS = RecordCodecBuilder.create(i -> {
         TerrainSettings.Hollows d = TerrainSettings.Hollows.DEFAULT;
         return i.group(
-            number("depth", d.depth()).forGetter(TerrainSettings.Hollows::depth),
             number("wavelength", d.wavelength()).forGetter(TerrainSettings.Hollows::wavelength),
             number("threshold", d.threshold()).forGetter(TerrainSettings.Hollows::threshold)
         ).apply(i, TerrainSettings.Hollows::new);
@@ -95,6 +86,7 @@ public final class TerrainSettingsCodec {
             number("valley_factor", d.valleyFactor()).forGetter(TerrainSettings.Channels::valleyFactor),
             number("min_valley_half_width", d.minValleyHalfWidth()).forGetter(TerrainSettings.Channels::minValleyHalfWidth),
             number("valley_relief", d.valleyRelief()).forGetter(TerrainSettings.Channels::valleyRelief),
+            number("water_relief", d.waterRelief()).forGetter(TerrainSettings.Channels::waterRelief),
             number("fade_wavelength", d.fadeWavelength()).forGetter(TerrainSettings.Channels::fadeWavelength),
             number("fade_threshold", d.fadeThreshold()).forGetter(TerrainSettings.Channels::fadeThreshold)
         ).apply(i, TerrainSettings.Channels::new));
@@ -146,14 +138,6 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.Shores::new);
     });
 
-    public static final Codec<TerrainSettings.Dither> DITHER = RecordCodecBuilder.create(i -> {
-        TerrainSettings.Dither d = TerrainSettings.Dither.DEFAULT;
-        return i.group(
-            number("amplitude", d.amplitude()).forGetter(TerrainSettings.Dither::amplitude),
-            number("wavelength", d.wavelength()).forGetter(TerrainSettings.Dither::wavelength)
-        ).apply(i, TerrainSettings.Dither::new);
-    });
-
     public static final Codec<TerrainSettings> CODEC = RecordCodecBuilder.create(i -> {
         TerrainSettings d = TerrainSettings.DEFAULT;
         return i.group(
@@ -163,14 +147,12 @@ public final class TerrainSettingsCodec {
             integer("deepslate_level", d.deepslateLevel()).forGetter(TerrainSettings::deepslateLevel),
             field(BASE, "base", d.base()).forGetter(TerrainSettings::base),
             field(SWELLS, "swells", d.swells()).forGetter(TerrainSettings::swells),
-            field(DETAIL, "detail", d.detail()).forGetter(TerrainSettings::detail),
             field(HOLLOWS, "hollows", d.hollows()).forGetter(TerrainSettings::hollows),
             field(RIVERS, "rivers", d.rivers()).forGetter(TerrainSettings::rivers),
             field(CREEKS, "creeks", d.creeks()).forGetter(TerrainSettings::creeks),
             field(OXBOWS, "oxbows", d.oxbows()).forGetter(TerrainSettings::oxbows),
             field(PONDS, "ponds", d.ponds()).forGetter(TerrainSettings::ponds),
-            field(SHORES, "shores", d.shores()).forGetter(TerrainSettings::shores),
-            field(DITHER, "dither", d.dither()).forGetter(TerrainSettings::dither)
+            field(SHORES, "shores", d.shores()).forGetter(TerrainSettings::shores)
         ).apply(i, TerrainSettings::new);
     });
 }

@@ -138,15 +138,39 @@ public final class TerrainPreview {
         System.out.println("  oxbows: " + oxbows.size() + ", kettle ponds: " + ponds.size());
         oxbows.stream().limit(8).forEach(o -> System.out.printf("    oxbow at %d %d%n", Math.round(o[0]), Math.round(o[1])));
         if (scale == 1) {
-            System.out.println("  ledges, whole area: " + ContourMetrics.measure(landY, size, size));
             int m = Math.min(1024, size);
-            int[] middle = new int[m * m];
             int off = (size - m) / 2;
+            int[] middle = ContourMetrics.middle(landY, size, m);
+            ColumnSample[] columns = new ColumnSample[m * m];
             for (int z = 0; z < m; z++) {
-                System.arraycopy(landY, (z + off) * size + off, middle, z * m, m);
+                for (int x = 0; x < m; x++) {
+                    int i = (z + off) * size + x + off;
+                    WaterType type = WaterType.values()[water[i]];
+                    columns[z * m + x] = new ColumnSample(landY[i], type == WaterType.NONE ? ColumnSample.NO_WATER : surfaceY[i], type, SurfaceKind.values()[surface[i]]);
+                }
             }
-            System.out.println("  ledges, middle " + m + ": " + ContourMetrics.measure(middle, m, m));
-            System.out.printf("  single-block bumps and pits: %.3f%% of land%n", ContourMetrics.specklePercent(landY, size, size));
+            System.out.println("  middle " + m + " x " + m + ":");
+            System.out.println("    small closed contours (< 40 blocks, away from water): " + ContourMetrics.smallPatches(middle, m, m, 40));
+            System.out.println("    ledge raggedness: " + ContourMetrics.raggedness(middle, m, m));
+            System.out.printf("    roughness (mean |laplacian| on land): %.4f%n", ContourMetrics.roughness(middle, m, m));
+            System.out.println("    isolated surface blocks on land: " + ContourMetrics.isolatedSurfaces(columns, m, m));
+            System.out.printf("    single-block bumps and pits: %.3f%% of land%n", ContourMetrics.specklePercent(middle, m, m));
+            int mx0 = x0 + off;
+            int mz0 = z0 + off;
+            long[] stats = new long[4];
+            int parts = (m + TILE - 1) / TILE;
+            IntStream.range(0, parts * parts).parallel().mapToObj(t -> {
+                int tx = (t % parts) * TILE;
+                int tz = (t / parts) * TILE;
+                return sampler.resolveStats(mx0 + tx, mz0 + tz, Math.min(TILE, m - tx), Math.min(TILE, m - tz));
+            }).forEachOrdered(r -> {
+                stats[0] += r.land();
+                stats[1] += r.despeckled();
+                stats[2] += r.limited();
+                stats[3] += r.contained();
+            });
+            System.out.printf("    resolve pass: despeckle moved %d (%.3f%%), slope limiter moved %d (%.3f%%), containment raised %d (%.3f%%) of %d land columns%n",
+                stats[1], 100.0 * stats[1] / stats[0], stats[2], 100.0 * stats[2] / stats[0], stats[3], 100.0 * stats[3] / stats[0], stats[0]);
         }
         System.out.println("Wrote " + terrainFile.getAbsolutePath());
         System.out.println("Wrote " + contoursFile.getAbsolutePath());
@@ -187,7 +211,6 @@ public final class TerrainPreview {
             case CUT_BANK -> 0xC0502A;
             case MUD -> 0x5E4A36;
             case DIRT -> 0x8A6A48;
-            case COARSE_DIRT -> blend(heightColor(surfaceY[i]), 0x7A6046, 0.6);
             case CLAY -> 0x9FA6C2;
             default -> riparian[i] ? blend(heightColor(surfaceY[i]), 0x3F8A2A, 0.35) : heightColor(surfaceY[i]);
         };

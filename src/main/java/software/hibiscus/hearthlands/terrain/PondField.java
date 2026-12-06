@@ -89,13 +89,13 @@ final class PondField {
         ChannelField.Probe creek = this.creeks.probe(px, pz);
         if (creek.strength() > 0.0 && creek.width() > 0.0) {
             double toCreek = this.creeks.robustDistance(px, pz, creek.distance()) - creek.halfWidth();
-            if (toCreek - outer - TRANSITION < 12.0
+            if (toCreek - outer - TRANSITION < 16.0
                 || creek.absBeltDistance() - this.creeks.valleyHalfWidth(creek.width()) - outer - TRANSITION < 0.0) {
                 return null;
             }
         }
 
-        double rimHeight = this.layers.base(px, pz) + this.layers.swells(px, pz, shape) + this.layers.hollow(wetness);
+        double rimHeight = this.layers.base(px, pz) + this.layers.swells(px, pz, shape);
         int waterLevel = TerrainMath.floor(rimHeight) - 1;
         int depthRange = Math.max(0, s.maxDepth() - s.minDepth());
         int depth = Math.max(1, s.minDepth() + (int) (Hashing.unit(Hashing.mix(h + 4)) * (depthRange + 1)));

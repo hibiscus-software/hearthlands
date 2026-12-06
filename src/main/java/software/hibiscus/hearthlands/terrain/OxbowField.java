@@ -6,6 +6,8 @@
 
 package software.hibiscus.hearthlands.terrain;
 
+import java.util.function.DoubleBinaryOperator;
+
 import software.hibiscus.hearthlands.terrain.noise.CellCache;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
 
@@ -17,9 +19,9 @@ import software.hibiscus.hearthlands.terrain.noise.Hashing;
  */
 final class OxbowField {
     /** Land between the river edge and the crescent, plus one. */
-    static final double RIVER_GAP = 3.0;
+    static final double RIVER_GAP = 4.0;
     /** How far past the crescent's edge its shore ramp reaches. */
-    static final double REACH = 24.0;
+    static final double REACH = 32.0;
 
     record Oxbow(
         double centerX,
@@ -62,14 +64,15 @@ final class OxbowField {
     private final long seed;
     private final TerrainSettings.Oxbows settings;
     private final ChannelField rivers;
-    private final HeightLayers layers;
+    /** Floodplain height at a point on the river's centerline, which sets the river's water level there. */
+    private final DoubleBinaryOperator riverRim;
     private final CellCache<Oxbow> cache;
 
-    OxbowField(long seed, TerrainSettings.Oxbows settings, ChannelField rivers, HeightLayers layers) {
+    OxbowField(long seed, TerrainSettings.Oxbows settings, ChannelField rivers, DoubleBinaryOperator riverRim) {
         this.seed = Hashing.derive(seed, "oxbows");
         this.settings = settings;
         this.rivers = rivers;
-        this.layers = layers;
+        this.riverRim = riverRim;
         this.cache = new CellCache<>(1024, this::candidate);
     }
 
@@ -109,7 +112,7 @@ final class OxbowField {
         double radius = bendRadius + width * 0.5 + RIVER_GAP + halfWidth;
         int depthRange = Math.max(0, s.maxDepth() - s.minDepth());
         int depth = s.minDepth() + (int) (Hashing.unit(Hashing.mix(h + 4)) * (depthRange + 1));
-        double rimHeight = this.layers.base(q[0], q[1]);
+        double rimHeight = this.riverRim.applyAsDouble(q[0], q[1]);
         int waterLevel = TerrainMath.floor(rimHeight) - 1;
         return new Oxbow(
             centerX, centerZ, -inX, -inZ, radius, halfWidth, Math.toRadians(s.arcDegrees() * 0.5), Math.max(1, depth), waterLevel, rimHeight

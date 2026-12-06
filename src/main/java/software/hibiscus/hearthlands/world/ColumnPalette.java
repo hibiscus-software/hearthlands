@@ -30,7 +30,6 @@ final class ColumnPalette {
     private static final BlockState SAND = Blocks.SAND.defaultBlockState();
     private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
     private static final BlockState MUD = Blocks.MUD.defaultBlockState();
-    private static final BlockState COARSE_DIRT = Blocks.COARSE_DIRT.defaultBlockState();
     static final BlockState WATER = Blocks.WATER.defaultBlockState();
 
     /** Bedrock rises at most this far above the floor, thinning out like vanilla's. */
@@ -89,7 +88,7 @@ final class ColumnPalette {
         if (column.hasWater()) {
             // Grass cannot grow under water; anything land-only becomes a bed.
             kind = switch (kind) {
-                case GRASS, COARSE_DIRT, DIRT, CUT_BANK -> SurfaceKind.GRAVEL;
+                case GRASS, DIRT, CUT_BANK -> SurfaceKind.GRAVEL;
                 case SAND_BAR -> SurfaceKind.SAND;
                 case GRAVEL_BAR -> SurfaceKind.GRAVEL;
                 default -> kind;
@@ -97,7 +96,6 @@ final class ColumnPalette {
         }
         return switch (kind) {
             case GRASS -> depth == 0 ? GRASS : depth <= soil ? DIRT : null;
-            case COARSE_DIRT -> depth == 0 ? COARSE_DIRT : depth <= soil ? DIRT : null;
             case DIRT -> depth <= soil ? DIRT : null;
             case CUT_BANK -> switch (depth) {
                 // Exposed face of the bank: bands of dirt and clay under the turf.

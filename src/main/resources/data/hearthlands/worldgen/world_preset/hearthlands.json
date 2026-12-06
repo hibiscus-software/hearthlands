@@ -18,24 +18,19 @@
           "base": {
             "min_height": 66.0,
             "max_height": 82.0,
-            "wavelength": 1200.0
+            "wavelength": 1400.0
           },
           "swells": {
-            "min_amplitude": 4.0,
-            "max_amplitude": 8.0,
-            "wavelength": 140.0,
-            "warp": 30.0,
-            "amplitude_wavelength": 800.0,
-            "octaves": 3,
-            "lacunarity": 2.1,
-            "gain": 0.45
-          },
-          "detail": {
-            "amplitude": 1.5,
-            "wavelength": 20.0
+            "min_amplitude": 6.0,
+            "max_amplitude": 14.0,
+            "wavelength": 220.0,
+            "warp": 40.0,
+            "amplitude_wavelength": 900.0,
+            "octaves": 2,
+            "lacunarity": 2.0,
+            "gain": 0.25
           },
           "hollows": {
-            "depth": 2.5,
             "wavelength": 200.0,
             "threshold": 0.2
           },
@@ -43,16 +38,17 @@
             "spacing": 1000.0,
             "wander_wavelength": 360.0,
             "wander_amplitude": 70.0,
-            "meander_wavelength": 60.0,
-            "meander_amplitude": 13.0,
-            "min_width": 5.0,
-            "max_width": 11.0,
-            "min_depth": 2.0,
-            "max_depth": 4.0,
+            "meander_wavelength": 100.0,
+            "meander_amplitude": 22.0,
+            "min_width": 9.0,
+            "max_width": 18.0,
+            "min_depth": 3.0,
+            "max_depth": 5.0,
             "width_wavelength": 500.0,
-            "valley_factor": 1.6,
-            "min_valley_half_width": 14.0,
+            "valley_factor": 2.2,
+            "min_valley_half_width": 24.0,
             "valley_relief": 0.4,
+            "water_relief": 0.1,
             "fade_wavelength": 0.0,
             "fade_threshold": 0.0
           },
@@ -60,16 +56,17 @@
             "spacing": 350.0,
             "wander_wavelength": 180.0,
             "wander_amplitude": 35.0,
-            "meander_wavelength": 30.0,
-            "meander_amplitude": 6.0,
-            "min_width": 1.0,
-            "max_width": 3.0,
+            "meander_wavelength": 48.0,
+            "meander_amplitude": 10.0,
+            "min_width": 3.0,
+            "max_width": 6.0,
             "min_depth": 1.0,
-            "max_depth": 2.0,
+            "max_depth": 3.0,
             "width_wavelength": 200.0,
-            "valley_factor": 1.4,
-            "min_valley_half_width": 8.0,
+            "valley_factor": 3.0,
+            "min_valley_half_width": 12.0,
             "valley_relief": 0.4,
+            "water_relief": 0.2,
             "fade_wavelength": 500.0,
             "fade_threshold": -0.1
           },
@@ -77,8 +74,8 @@
             "cell_size": 256.0,
             "chance": 0.75,
             "max_bend_radius": 3.0,
-            "min_width": 4.0,
-            "max_width": 8.0,
+            "min_width": 7.0,
+            "max_width": 14.0,
             "min_depth": 1,
             "max_depth": 3,
             "arc_degrees": 110.0
@@ -90,23 +87,19 @@
             "max_radius": 12.0,
             "min_depth": 2,
             "max_depth": 4,
-            "river_clearance": 16.0,
+            "river_clearance": 24.0,
             "wobble": 0.25
           },
           "shores": {
-            "river_flat": 1.5,
-            "creek_flat": 1.0,
+            "river_flat": 2.5,
+            "creek_flat": 1.5,
             "pond_flat": 1.0,
             "slope": 0.35,
             "steepening": 0.02,
-            "depth_ramp": 3.0,
-            "point_bar_width": 5.0,
+            "depth_ramp": 4.0,
+            "point_bar_width": 8.0,
             "cut_bank_height": 2.0,
             "cut_bank_threshold": 0.85
-          },
-          "dither": {
-            "amplitude": 0.35,
-            "wavelength": 7.0
           }
         }
       }

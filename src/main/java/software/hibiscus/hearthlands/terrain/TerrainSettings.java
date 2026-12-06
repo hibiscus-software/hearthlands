@@ -18,26 +18,24 @@ public record TerrainSettings(
     int deepslateLevel,
     Base base,
     Swells swells,
-    Detail detail,
     Hollows hollows,
     Channels rivers,
     Channels creeks,
     Oxbows oxbows,
     Ponds ponds,
-    Shores shores,
-    Dither dither
+    Shores shores
 ) {
     /**
      * Very smooth layer that sets the overall elevation and all river water
      * levels.
      */
     public record Base(double minHeight, double maxHeight, double wavelength) {
-        public static final Base DEFAULT = new Base(66.0, 82.0, 1200.0);
+        public static final Base DEFAULT = new Base(66.0, 82.0, 1400.0);
     }
 
     /**
-     * Low rolling hills that sit on top of the base layer: fractal noise, so
-     * hills get irregular shoulders instead of clean concentric rings.
+     * Rolling hills that sit on top of the base layer: low-frequency simplex
+     * noise with at most a weak second octave, so hill sides stay smooth.
      *
      * @param minAmplitude        height of the gentlest swells
      * @param maxAmplitude        height of the tallest swells
@@ -58,23 +56,16 @@ public record TerrainSettings(
         double lacunarity,
         double gain
     ) {
-        public static final Swells DEFAULT = new Swells(4.0, 8.0, 140.0, 30.0, 800.0, 3, 2.1, 0.45);
+        public static final Swells DEFAULT = new Swells(6.0, 14.0, 220.0, 40.0, 900.0, 2, 2.0, 0.25);
     }
 
     /**
-     * Small undulation in two octaves, the second at 0.45 times the
-     * wavelength. {@code amplitude} is the total.
+     * Wet hollows where swells dip. They do not change the land's height;
+     * kettle ponds are just more likely in them. {@code threshold} is the
+     * noise value above which a hollow starts, so higher means rarer.
      */
-    public record Detail(double amplitude, double wavelength) {
-        public static final Detail DEFAULT = new Detail(1.5, 20.0);
-    }
-
-    /**
-     * Shallow depressions where swells dip. {@code threshold} is the noise
-     * value above which a hollow starts, so higher means rarer.
-     */
-    public record Hollows(double depth, double wavelength, double threshold) {
-        public static final Hollows DEFAULT = new Hollows(2.5, 200.0, 0.2);
+    public record Hollows(double wavelength, double threshold) {
+        public static final Hollows DEFAULT = new Hollows(200.0, 0.2);
     }
 
     /**
@@ -94,6 +85,7 @@ public record TerrainSettings(
      * @param valleyFactor       valley half-width as a multiple of the channel width
      * @param minValleyHalfWidth lower bound on the valley half-width (keeps valley walls gentle)
      * @param valleyRelief       share of the swells kept on the valley floor (0 = flat floodplain)
+     * @param waterRelief        share of the swells the water level follows along the channel, so it cuts less deeply through hills
      * @param fadeWavelength     wavelength of the noise that fades channels in and out; 0 = never fades
      * @param fadeThreshold      fade noise value where a channel starts to appear
      */
@@ -111,14 +103,15 @@ public record TerrainSettings(
         double valleyFactor,
         double minValleyHalfWidth,
         double valleyRelief,
+        double waterRelief,
         double fadeWavelength,
         double fadeThreshold
     ) {
         public static final Channels RIVERS = new Channels(
-            1000.0, 360.0, 70.0, 60.0, 13.0, 5.0, 11.0, 2.0, 4.0, 500.0, 1.6, 14.0, 0.4, 0.0, 0.0
+            1000.0, 360.0, 70.0, 100.0, 22.0, 9.0, 18.0, 3.0, 5.0, 500.0, 2.2, 24.0, 0.4, 0.1, 0.0, 0.0
         );
         public static final Channels CREEKS = new Channels(
-            350.0, 180.0, 35.0, 30.0, 6.0, 1.0, 3.0, 1.0, 2.0, 200.0, 1.4, 8.0, 0.4, 500.0, -0.1
+            350.0, 180.0, 35.0, 48.0, 10.0, 3.0, 6.0, 1.0, 3.0, 200.0, 3.0, 12.0, 0.4, 0.2, 500.0, -0.1
         );
     }
 
@@ -144,7 +137,7 @@ public record TerrainSettings(
         int maxDepth,
         double arcDegrees
     ) {
-        public static final Oxbows DEFAULT = new Oxbows(256.0, 0.75, 3.0, 4.0, 8.0, 1, 3, 110.0);
+        public static final Oxbows DEFAULT = new Oxbows(256.0, 0.75, 3.0, 7.0, 14.0, 1, 3, 110.0);
     }
 
     /**
@@ -169,7 +162,7 @@ public record TerrainSettings(
         double riverClearance,
         double wobble
     ) {
-        public static final Ponds DEFAULT = new Ponds(128.0, 0.35, 4.0, 12.0, 2, 4, 16.0, 0.25);
+        public static final Ponds DEFAULT = new Ponds(128.0, 0.35, 4.0, 12.0, 2, 4, 24.0, 0.25);
     }
 
     /**
@@ -199,16 +192,7 @@ public record TerrainSettings(
         double cutBankHeight,
         double cutBankThreshold
     ) {
-        public static final Shores DEFAULT = new Shores(1.5, 1.0, 1.0, 0.35, 0.02, 3.0, 5.0, 2.0, 0.85);
-    }
-
-    /**
-     * High-frequency jitter added to the land height just before it is
-     * rounded down to whole blocks. It barely changes the ground, but breaks
-     * every 1-block ledge into a ragged line instead of a long straight one.
-     */
-    public record Dither(double amplitude, double wavelength) {
-        public static final Dither DEFAULT = new Dither(0.35, 7.0);
+        public static final Shores DEFAULT = new Shores(2.5, 1.5, 1.0, 0.35, 0.02, 4.0, 8.0, 2.0, 0.85);
     }
 
     public static final TerrainSettings DEFAULT = new TerrainSettings(
@@ -218,13 +202,11 @@ public record TerrainSettings(
         0,
         Base.DEFAULT,
         Swells.DEFAULT,
-        Detail.DEFAULT,
         Hollows.DEFAULT,
         Channels.RIVERS,
         Channels.CREEKS,
         Oxbows.DEFAULT,
         Ponds.DEFAULT,
-        Shores.DEFAULT,
-        Dither.DEFAULT
+        Shores.DEFAULT
     );
 }

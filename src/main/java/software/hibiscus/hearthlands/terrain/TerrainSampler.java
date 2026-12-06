@@ -6,10 +6,13 @@
 
 package software.hibiscus.hearthlands.terrain;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 
+import software.hibiscus.hearthlands.terrain.noise.CellCache;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
 import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
 
@@ -18,35 +21,140 @@ import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
  * {@code (seed, x, z)}. No Minecraft classes are used here, so the chunk
  * generator, the debug renderer and the tests all share this code.
  *
- * <p>A column is computed in two passes. The raw pass shapes the land and
- * decides water from the layered noise fields. The resolve pass evens out
+ * <p>A column is computed in three steps. The raw step shapes the land as a
+ * continuous height from smooth noise, valleys and shore ramps, and decides
+ * water. The smoothing step low-passes that height away from water and
+ * rounds it to a block, once. The resolve step is a safety net: it evens out
  * any step of more than one block between nearby land columns and keeps land
- * at least level with the water beside it. Both passes only read pure
- * functions, so the result never depends on what was generated before.
+ * at least level with the water beside it. On the smooth field it changes
+ * almost nothing. Every step only reads pure functions, so the result never
+ * depends on what was generated before.
  *
  * <p>Instances are immutable apart from small lock-free caches and are safe
  * to share between threads.
  */
 public final class TerrainSampler {
-    private static final double PATCH_WAVELENGTH = 4.5;
+    /** Wavelength of the noise that picks materials, so they change in broad patches. */
+    private static final double PATCH_WAVELENGTH = 14.0;
     private static final double BED_WAVELENGTH = 40.0;
-    /** Width over which land materials change from the waterline to plain grass. */
-    private static final double SHORE_MATERIAL_WIDTH = 3.5;
     /**
      * Valleys start easing back up to the open land at this fraction of the
-     * meander belt's floor half-width, so the valley sides are long and
-     * gentle. The floor keeps part of the swells, so this adds no flat ground.
+     * meander belt's floor half-width: past the widest meanders, so channels
+     * never cut into a valley side. The floor keeps part of the swells, so
+     * this adds no flat ground.
      */
-    private static final double VALLEY_EASE = 0.5;
+    private static final double VALLEY_EASE = 1.0;
+    /** Shortest valley side per block of valley depth: smoothstep peaks at 1.5 times the mean slope. */
+    private static final double VALLEY_SIDE = 3.0;
     /** Steepest rise per block of a shore ramp. */
-    private static final double MAX_SHORE_SLOPE = 0.75;
-    /** Amplitude and wavelength of the wobble in shore distances, in blocks. */
-    private static final double SHORE_WOBBLE = 1.2;
-    private static final double SHORE_WOBBLE_WAVELENGTH = 14.0;
+    private static final double MAX_SHORE_SLOPE = 0.6;
+    /** Amplitude and wavelength of the slow wobble in shore distances, in blocks. */
+    private static final double SHORE_WOBBLE = 0.8;
+    private static final double SHORE_WOBBLE_WAVELENGTH = 40.0;
     /** How far from a river's edge its shore ramp is applied. */
-    private static final double RIVER_REACH = 40.0;
+    private static final double RIVER_REACH = 56.0;
     /** How far from a creek's edge its shore ramp is applied. */
-    private static final double CREEK_REACH = 24.0;
+    private static final double CREEK_REACH = 32.0;
+    /**
+     * Ramp length of the valley floor around the channel itself, for the
+     * places where a meander strays past the floor of its belt.
+     */
+    private static final double LOCAL_RAMP = 40.0;
+
+    /**
+     * Where a channel steps down a level, the upper reach pours over the
+     * lower one as flowing water one block above its surface, and that layer
+     * spreads up to seven blocks. The banks follow the upper level this far
+     * below a step...
+     */
+    private static final double STEP_HOLD = 11.0;
+    /** ...then ease down to the lower level over this length. */
+    private static final double STEP_EASE = 6.0;
+    /** Creeks join a river this much above its floodplain height, so never at a lower level. */
+    private static final double JUNCTION_MARGIN = 0.5;
+    /** Steepest a channel's water level may climb along it: one level per this many blocks at most. */
+    private static final double LEVEL_SLOPE = 1.0 / 26.0;
+    /**
+     * Creek water rises at most this much per block away from the river
+     * valley, so its steps are at least about {@code 1 / CREEK_RISE} apart.
+     */
+    private static final double CREEK_RISE = 0.04;
+    /** Spacing of the samples along a channel that its level is read from... */
+    private static final double STEP_PROBE = 6.0;
+    /** ...how many each way go into the averaged floodplain height... */
+    private static final int STEP_SAMPLES = 4;
+    /** ...and how many further samples each way are checked for higher water upstream. */
+    private static final int LIFT_SAMPLES = 3;
+    /** Within this distance of the water, levels are found from the exact centerline point. */
+    private static final double LEVEL_NEAR = 16.0;
+    /** Creeks wander more, so their averaged height is taken over a longer stretch. */
+    private static final int CREEK_STEP_SAMPLES = 8;
+    /**
+     * Spacing of the lattices the channel floodplain heights are cached on.
+     * They change over hundreds of blocks, so interpolating loses nothing.
+     */
+    private static final int RIM_LATTICE = 4;
+
+    /** Spacing of the lattice the smoothing pass samples the continuous land height on. */
+    private static final int LATTICE = 4;
+    /**
+     * Cubic B-spline weights for the four lattice nodes around a column, by
+     * the column's offset inside its lattice cell. The B-spline is itself a
+     * low-pass filter: at a spacing of four blocks it acts like a Gaussian
+     * with a sigma of about 2.3 blocks, sampled on top of the lattice's own
+     * averaging.
+     */
+    private static final double[][] SPLINE = new double[LATTICE][];
+
+    static {
+        for (int i = 0; i < LATTICE; i++) {
+            SPLINE[i] = new double[4];
+            weights((double) i / LATTICE, SPLINE[i], new double[4], new double[4]);
+        }
+    }
+
+    /** Cubic B-spline weights at {@code t} in [0, 1), with their first and second derivatives per block. */
+    private static void weights(double t, double[] w, double[] d1, double[] d2) {
+        double u = 1.0 - t;
+        double d = LATTICE;
+        w[0] = u * u * u / 6.0;
+        w[1] = (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0;
+        w[2] = (-3.0 * t * t * t + 3.0 * t * t + 3.0 * t + 1.0) / 6.0;
+        w[3] = t * t * t / 6.0;
+        d1[0] = -u * u / 2.0 / d;
+        d1[1] = (3.0 * t * t - 4.0 * t) / 2.0 / d;
+        d1[2] = (-3.0 * t * t + 2.0 * t + 1.0) / 2.0 / d;
+        d1[3] = t * t / 2.0 / d;
+        d2[0] = u / (d * d);
+        d2[1] = (3.0 * t - 2.0) / (d * d);
+        d2[2] = (1.0 - 3.0 * t) / (d * d);
+        d2[3] = t / (d * d);
+    }
+
+    /**
+     * A hill top (or hollow bottom) whose top level, after rounding, would
+     * cover fewer columns than this is rounded to the level below (above)
+     * instead, so the land has no tiny closed contours.
+     */
+    private static final int MIN_CAP_AREA = 40;
+    /** How far from a column its hill top or hollow bottom is looked for. */
+    private static final double CAP_REACH = 16.0;
+    /** Below this slope, a column with no clean extremum nearby counts its own patch. */
+    private static final double FLAT_SLOPE = 0.12;
+    /** How far out the quick check for a tiny patch looks. */
+    private static final int PATCH_PROBE = 4;
+
+    /** Smoothing fades in from this distance to the water's edge... */
+    private static final double SMOOTH_NEAR = 1.5;
+    /** ...and is complete from this one, so it never moves a shoreline. */
+    private static final double SMOOTH_FAR = 4.5;
+
+    /** Reach of the resolve pass's slope limiter, in blocks (Manhattan distance). */
+    private static final int SLOPE_REACH = 4;
+    /** Border of raw columns kept around an area: the limiter plus the despeckle and material cleanup. */
+    private static final int BORDER = SLOPE_REACH + 1;
+
+    private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     private final long seed;
     private final TerrainSettings settings;
@@ -57,38 +165,57 @@ public final class TerrainSampler {
     private final PondField ponds;
     private final SimplexNoise patches;
     private final SimplexNoise patches2;
-    private final SimplexNoise patches3;
     private final SimplexNoise beds;
     private final SimplexNoise shoreWobble;
+    private final CellCache<Double> lattice;
+    private final CellCache<Double> riverRims;
+    private final CellCache<Double> creekRims;
+    private final CellCache<Cap> caps;
+    private final CellCache<Double> riverLevels;
+    private final CellCache<Level> riverProfiles;
+    private final CellCache<Level> creekProfiles;
 
-    /** Reach of the resolve pass's slope limiter, in blocks (Manhattan distance). */
-    private static final int SLOPE_REACH = 4;
     /**
-     * Where a channel steps down a level, the upper reach pours over the
-     * lower one as flowing water one block above its surface, and that
-     * layer spreads up to seven blocks. Banks flush with the lower reach
-     * this close to higher water get a one block lip so it cannot spill.
+     * Raw per-column result before smoothing and the resolve pass.
+     *
+     * @param land   continuous land height, also defined (near the water level) under water
+     * @param smooth how much of the smoothed height a land column takes (0 next to water)
+     * @param height bed height of a water column
+     * @param strip  waterline material this column would get if it is part of the strip
      */
-    private static final int STEP_REACH = 8;
-    /** Border of raw columns kept around an area for the resolve pass. */
-    private static final int BORDER = SLOPE_REACH + STEP_REACH;
-    /**
-     * Ramp length of the valley floor around the channel itself, for the
-     * places where a meander strays past the floor of its belt.
-     */
-    private static final double LOCAL_RAMP = 24.0;
-
-    private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-
-    /** Raw per-column result before the resolve pass. */
-    private record Raw(int height, int waterLevel, WaterType waterType, SurfaceKind surface) {
+    private record Raw(double land, double smooth, int height, int waterLevel, WaterType waterType, SurfaceKind surface, SurfaceKind strip) {
         boolean isWater() {
             return this.waterType != WaterType.NONE;
         }
     }
 
-    /** Debug view of a channel field at one column. */
-    public record ChannelInfo(double value, double distance, double curvature, double width, boolean outside) {
+    /**
+     * Water level of a channel cross-section, how far above it its banks
+     * stand (up to a block below a level step, or beside higher water at a
+     * junction), and the continuous floodplain height the level came from.
+     */
+    private record Level(int water, double lift, double rim) {
+        double bank() {
+            return this.water + this.lift;
+        }
+    }
+
+    /**
+     * How often the resolve pass's safety nets changed a land column.
+     *
+     * @param land       land columns looked at
+     * @param despeckled columns the single-block despeckle moved
+     * @param limited    columns the slope limiter moved
+     * @param contained  columns raised to hold water in
+     */
+    public record ResolveStats(long land, long despeckled, long limited, long contained) {
+    }
+
+    /**
+     * Debug view of a channel field at one column. {@code (gradX, gradZ)} is
+     * the unit field gradient, square to the channel.
+     */
+    public record ChannelInfo(double value, double distance, double curvature, double width, boolean outside, double gradX, double gradZ) {
     }
 
     public TerrainSampler(long seed, TerrainSettings settings) {
@@ -97,13 +224,19 @@ public final class TerrainSampler {
         this.layers = new HeightLayers(seed, settings);
         this.rivers = new ChannelField(seed, "rivers", settings.rivers());
         this.creeks = new ChannelField(seed, "creeks", settings.creeks());
-        this.oxbows = new OxbowField(seed, settings.oxbows(), this.rivers, this.layers);
+        this.caps = new CellCache<>(1024, this::cap);
+        this.riverRims = new CellCache<>(4096, (i, j) -> this.rimExact(this.rivers, i * RIM_LATTICE, j * RIM_LATTICE));
+        this.creekRims = new CellCache<>(4096, (i, j) -> this.rimExact(this.creeks, i * RIM_LATTICE, j * RIM_LATTICE));
+        this.riverProfiles = new CellCache<>(4096, (i, j) -> this.profile(this.rivers, i, j));
+        this.creekProfiles = new CellCache<>(4096, (i, j) -> this.profile(this.creeks, i, j));
+        this.riverLevels = new CellCache<>(4096, (i, j) -> this.riverLevelRimExact(i * RIM_LATTICE, j * RIM_LATTICE));
+        this.oxbows = new OxbowField(seed, settings.oxbows(), this.rivers, (x, z) -> this.rimAlong(this.rivers, x, z));
         this.ponds = new PondField(seed, settings.ponds(), this.layers, this.rivers, this.creeks);
         this.patches = new SimplexNoise(Hashing.derive(seed, "surface/patches"));
         this.patches2 = new SimplexNoise(Hashing.derive(seed, "surface/patches2"));
-        this.patches3 = new SimplexNoise(Hashing.derive(seed, "surface/patches3"));
         this.beds = new SimplexNoise(Hashing.derive(seed, "surface/beds"));
         this.shoreWobble = new SimplexNoise(Hashing.derive(seed, "shores/wobble"));
+        this.lattice = new CellCache<>(4096, (i, j) -> this.raw(i * LATTICE, j * LATTICE).land());
     }
 
     public long seed() {
@@ -135,41 +268,46 @@ public final class TerrainSampler {
         ColumnSample[] out = new ColumnSample[width * depth];
         for (int dz = 0; dz < depth; dz++) {
             for (int dx = 0; dx < width; dx++) {
-                out[dz * width + dx] = this.resolve(grid, dx + BORDER, dz + BORDER);
+                out[dz * width + dx] = this.resolve(grid, dx + BORDER, dz + BORDER, null);
             }
         }
         return out;
     }
 
-    /** Lazily filled raw columns and despeckled land heights around an area. */
+    /** Counts what the resolve pass changes in a rectangle of columns. */
+    public ResolveStats resolveStats(int x0, int z0, int width, int depth) {
+        Grid grid = new Grid(x0 - BORDER, z0 - BORDER, width + 2 * BORDER, depth + 2 * BORDER);
+        long[] counts = new long[4];
+        for (int dz = 0; dz < depth; dz++) {
+            for (int dx = 0; dx < width; dx++) {
+                this.resolve(grid, dx + BORDER, dz + BORDER, counts);
+            }
+        }
+        return new ResolveStats(counts[0], counts[1], counts[2], counts[3]);
+    }
+
+    /** Lazily filled raw columns, rounded and despeckled heights and materials around an area. */
     private final class Grid {
         private final int x0;
         private final int z0;
         private final int width;
+        private final int depth;
         private final Raw[] raws;
+        private final int[] tops;
         private final int[] heights;
-        private final int[] lips;
+        private final SurfaceKind[] surfaces;
 
         Grid(int x0, int z0, int width, int depth) {
             this.x0 = x0;
             this.z0 = z0;
             this.width = width;
+            this.depth = depth;
             this.raws = new Raw[width * depth];
+            this.tops = new int[width * depth];
+            Arrays.fill(this.tops, Integer.MIN_VALUE);
             this.heights = new int[width * depth];
             Arrays.fill(this.heights, Integer.MIN_VALUE);
-            this.lips = new int[width * depth];
-            Arrays.fill(this.lips, Integer.MAX_VALUE);
-        }
-
-        /** Cached {@link TerrainSampler#stepLip}. */
-        int lip(int gx, int gz) {
-            int i = gz * this.width + gx;
-            int lip = this.lips[i];
-            if (lip == Integer.MAX_VALUE) {
-                lip = TerrainSampler.this.stepLip(this, gx, gz);
-                this.lips[i] = lip;
-            }
-            return lip;
+            this.surfaces = new SurfaceKind[width * depth];
         }
 
         Raw raw(int gx, int gz) {
@@ -182,32 +320,169 @@ public final class TerrainSampler {
             return raw;
         }
 
+        /** Continuous land height at a lattice node. */
+        double node(int i, int j) {
+            int gx = i * LATTICE - this.x0;
+            int gz = j * LATTICE - this.z0;
+            if (gx >= 0 && gz >= 0 && gx < this.width && gz < this.depth) {
+                return this.raw(gx, gz).land();
+            }
+            return TerrainSampler.this.lattice.get(i, j);
+        }
+
+        /**
+         * The land height rounded to a block, the only rounding it gets:
+         * away from water the smoothed height, right at the water the
+         * continuous height itself, and a blend in between. Water columns
+         * give their bed height.
+         */
+        int top(int gx, int gz) {
+            int i = gz * this.width + gx;
+            int top = this.tops[i];
+            if (top == Integer.MIN_VALUE) {
+                Raw raw = this.raw(gx, gz);
+                if (raw.isWater()) {
+                    top = raw.height();
+                } else if (raw.smooth() >= 1.0) {
+                    top = this.smoothTop(this.x0 + gx, this.z0 + gz);
+                } else {
+                    double h = raw.land();
+                    if (raw.smooth() > 0.0) {
+                        h = TerrainMath.lerp(h, this.smoothed(this.x0 + gx, this.z0 + gz), raw.smooth());
+                    }
+                    top = TerrainMath.floor(h + 0.5);
+                }
+                this.tops[i] = top;
+            }
+            return top;
+        }
+
+        /**
+         * Rounded smoothed height. Where the spline curves like a hill top
+         * (or hollow bottom), this follows it to the extremum with Newton
+         * steps and looks up how many columns round to the extremum's
+         * level. If fewer than {@link #MIN_CAP_AREA}, columns on that tiny
+         * cap take the next level down (or up) instead. Every column of a
+         * cap finds the same extremum, so they all decide alike.
+         */
+        private int smoothTop(int x, int z) {
+            double[] d = new double[6];
+            this.spline(x, z, d);
+            int top = TerrainMath.floor(d[0] + 0.5);
+            double slope = d[1] * d[1] + d[2] * d[2];
+            double[] p = TerrainSampler.this.extremum(x, z, d, this::spline);
+            if (p == null) {
+                // No clean extremum (a flat top that barely curves): on near-level land, count the
+                // column's own patch instead.
+                return slope < FLAT_SLOPE * FLAT_SLOPE ? top - this.patchShift(x, z, top) : top;
+            }
+            Cap cap = TerrainSampler.this.caps.get((int) Math.round(p[0]), (int) Math.round(p[1]));
+            if (cap == null || cap.level() != top || cap.cells() == null || !cap.cells().contains(key(x, z))) {
+                return top;
+            }
+            return top - cap.sign();
+        }
+
+        /**
+         * 1 if the column sits on a patch of fewer than {@link #MIN_CAP_AREA}
+         * columns at its level with only lower land around it, -1 if only
+         * higher, else 0.
+         */
+        private int patchShift(int x, int z, int level) {
+            double[] d = new double[6];
+            // Quick out: level land on all four sides a few blocks away is no tiny patch.
+            boolean open = true;
+            for (int[] side : SIDES) {
+                this.spline(x + side[0] * PATCH_PROBE, z + side[1] * PATCH_PROBE, d);
+                if (TerrainMath.floor(d[0] + 0.5) != level) {
+                    open = false;
+                    break;
+                }
+            }
+            if (open) {
+                return 0;
+            }
+            ArrayDeque<long[]> queue = new ArrayDeque<>();
+            HashSet<Long> seen = new HashSet<>();
+            queue.add(new long[] {x, z});
+            seen.add(key(x, z));
+            int area = 0;
+            boolean higher = false;
+            boolean lower = false;
+            while (!queue.isEmpty()) {
+                long[] c = queue.poll();
+                if (++area >= MIN_CAP_AREA) {
+                    return 0;
+                }
+                for (int[] side : SIDES) {
+                    int nx = (int) c[0] + side[0];
+                    int nz = (int) c[1] + side[1];
+                    if (!seen.add(key(nx, nz))) {
+                        continue;
+                    }
+                    this.spline(nx, nz, d);
+                    int n = TerrainMath.floor(d[0] + 0.5);
+                    if (n == level) {
+                        queue.add(new long[] {nx, nz});
+                    } else if (n > level) {
+                        higher = true;
+                    } else {
+                        lower = true;
+                    }
+                }
+                if (higher && lower) {
+                    return 0;
+                }
+            }
+            return lower ? 1 : higher ? -1 : 0;
+        }
+
+        private void spline(double x, double z, double[] out) {
+            TerrainSampler.this.spline(x, z, out, this::node);
+        }
+
+        /** Cubic B-spline reconstruction of the land height from the lattice. */
+        private double smoothed(int x, int z) {
+            int i = Math.floorDiv(x, LATTICE);
+            int j = Math.floorDiv(z, LATTICE);
+            double[] wx = SPLINE[x - i * LATTICE];
+            double[] wz = SPLINE[z - j * LATTICE];
+            double sum = 0.0;
+            for (int b = 0; b < 4; b++) {
+                double row = 0.0;
+                for (int a = 0; a < 4; a++) {
+                    row += wx[a] * this.node(i - 1 + a, j - 1 + b);
+                }
+                sum += wz[b] * row;
+            }
+            return sum;
+        }
+
         /**
          * Land height with single-column bumps and pits removed: a column
          * above (or below) every land neighbor drops (or rises) to the
-         * nearest of them. Short-wavelength noise leaves these wherever a
-         * small peak just clips a whole block.
+         * nearest of them. A safety net; the smooth field rarely has any.
          */
         int height(int gx, int gz) {
             int i = gz * this.width + gx;
             int h = this.heights[i];
             if (h == Integer.MIN_VALUE) {
-                h = this.raw(gx, gz).height();
+                h = this.top(gx, gz);
                 int above = Integer.MAX_VALUE;
                 int below = Integer.MIN_VALUE;
                 int land = 0;
                 boolean allAbove = true;
                 boolean allBelow = true;
                 for (int[] side : SIDES) {
-                    Raw n = this.raw(gx + side[0], gz + side[1]);
-                    if (n.isWater()) {
+                    if (this.raw(gx + side[0], gz + side[1]).isWater()) {
                         continue;
                     }
+                    int n = this.top(gx + side[0], gz + side[1]);
                     land++;
-                    allAbove &= n.height() > h;
-                    allBelow &= n.height() < h;
-                    above = Math.min(above, n.height());
-                    below = Math.max(below, n.height());
+                    allAbove &= n > h;
+                    allBelow &= n < h;
+                    above = Math.min(above, n);
+                    below = Math.max(below, n);
                 }
                 if (land >= 3 && allAbove) {
                     h = above;
@@ -218,23 +493,202 @@ public final class TerrainSampler {
             }
             return h;
         }
+
+        /**
+         * Material before cleanup: grass that touches water becomes the
+         * waterline strip, so the strip always runs unbroken along the edge.
+         */
+        SurfaceKind surface(int gx, int gz) {
+            int i = gz * this.width + gx;
+            SurfaceKind surface = this.surfaces[i];
+            if (surface == null) {
+                Raw raw = this.raw(gx, gz);
+                surface = raw.surface();
+                if (!raw.isWater() && surface == SurfaceKind.GRASS) {
+                    for (int[] side : SIDES) {
+                        if (this.raw(gx + side[0], gz + side[1]).isWater()) {
+                            surface = raw.strip();
+                            break;
+                        }
+                    }
+                }
+                this.surfaces[i] = surface;
+            }
+            return surface;
+        }
+
+        /**
+         * Final material: a column whose land (or water) neighbors, at least
+         * three of them, all share one other material takes it too, so no
+         * single block of a material is left on its own.
+         */
+        SurfaceKind cleanSurface(int gx, int gz) {
+            SurfaceKind own = this.surface(gx, gz);
+            boolean water = this.raw(gx, gz).isWater();
+            SurfaceKind other = null;
+            int count = 0;
+            for (int[] side : SIDES) {
+                if (this.raw(gx + side[0], gz + side[1]).isWater() != water) {
+                    continue;
+                }
+                SurfaceKind n = this.surface(gx + side[0], gz + side[1]);
+                if (other == null) {
+                    other = n;
+                } else if (other != n) {
+                    return own;
+                }
+                count++;
+            }
+            return count >= 3 && other != own ? other : own;
+        }
+    }
+
+    /** Lattice node lookup, from a grid or from the shared cache. */
+    private interface Nodes {
+        double node(int i, int j);
+    }
+
+    /** Spline height lookup at any point, filling {h, hx, hz, hxx, hxz, hzz}. */
+    private interface Spline {
+        void at(double x, double z, double[] out);
+    }
+
+    /** Spline height, slope and curvature at any point: {h, hx, hz, hxx, hxz, hzz}. */
+    private void spline(double x, double z, double[] out, Nodes nodes) {
+        double gx = x / LATTICE;
+        double gz = z / LATTICE;
+        int i = TerrainMath.floor(gx);
+        int j = TerrainMath.floor(gz);
+        double[] w0 = new double[4];
+        double[] w1 = new double[4];
+        double[] w2 = new double[4];
+        double[] v0 = new double[4];
+        double[] v1 = new double[4];
+        double[] v2 = new double[4];
+        weights(gx - i, w0, w1, w2);
+        weights(gz - j, v0, v1, v2);
+        Arrays.fill(out, 0.0);
+        for (int b = 0; b < 4; b++) {
+            double r0 = 0.0;
+            double r1 = 0.0;
+            double r2 = 0.0;
+            for (int a = 0; a < 4; a++) {
+                double n = nodes.node(i - 1 + a, j - 1 + b);
+                r0 += w0[a] * n;
+                r1 += w1[a] * n;
+                r2 += w2[a] * n;
+            }
+            out[0] += v0[b] * r0;
+            out[1] += v0[b] * r1;
+            out[2] += v1[b] * r0;
+            out[3] += v0[b] * r2;
+            out[4] += v1[b] * r1;
+            out[5] += v2[b] * r0;
+        }
+    }
+
+    /**
+     * The hill top or hollow bottom of the smoothed land near (x, z), found
+     * with Newton steps on the spline, or null if the land there does not
+     * curve like one or the extremum is far. {@code d} holds the spline at
+     * (x, z) on entry and is overwritten.
+     */
+    private double[] extremum(double x, double z, double[] d, Spline spline) {
+        double px = x;
+        double pz = z;
+        for (int k = 0; k < 12; k++) {
+            if (k > 0) {
+                spline.at(px, pz, d);
+            }
+            double det = d[3] * d[5] - d[4] * d[4];
+            if (det <= 1.0e-12) {
+                return null;
+            }
+            double sx = (d[5] * d[1] - d[4] * d[2]) / det;
+            double sz = (d[3] * d[2] - d[4] * d[1]) / det;
+            px -= sx;
+            pz -= sz;
+            if ((px - x) * (px - x) + (pz - z) * (pz - z) > CAP_REACH * CAP_REACH) {
+                return null;
+            }
+            if (sx * sx + sz * sz < 1.0e-8) {
+                return new double[] {px, pz};
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The rounded level of the extremum next to a column, whether it is a
+     * hill top or a hollow, and, if fewer than {@link #MIN_CAP_AREA} columns
+     * around it round to that level, which ones. Null if there is no
+     * extremum, or no column reaches its level. A pure function of the
+     * column, cached.
+     */
+    private Cap cap(int ix, int iz) {
+        Spline spline = (x, z, out) -> this.spline(x, z, out, this.lattice::get);
+        double[] d = new double[6];
+        spline.at(ix, iz, d);
+        double[] p = this.extremum(ix, iz, d, spline);
+        if (p == null) {
+            return null;
+        }
+        spline.at(p[0], p[1], d);
+        int sign = d[3] < 0.0 ? 1 : -1;
+        int level = TerrainMath.floor(d[0] + 0.5);
+        int cx = (int) Math.round(p[0]);
+        int cz = (int) Math.round(p[1]);
+        // Flood the columns that round to the extremum's level, up to the area limit.
+        ArrayDeque<long[]> queue = new ArrayDeque<>();
+        HashSet<Long> seen = new HashSet<>();
+        spline.at(cx, cz, d);
+        if (TerrainMath.floor(d[0] + 0.5) != level) {
+            return null;
+        }
+        queue.add(new long[] {cx, cz});
+        seen.add(key(cx, cz));
+        HashSet<Long> cells = new HashSet<>();
+        while (!queue.isEmpty() && cells.size() < MIN_CAP_AREA) {
+            long[] c = queue.poll();
+            cells.add(key((int) c[0], (int) c[1]));
+            for (int[] side : SIDES) {
+                int nx = (int) c[0] + side[0];
+                int nz = (int) c[1] + side[1];
+                if (!seen.add(key(nx, nz))) {
+                    continue;
+                }
+                spline.at(nx, nz, d);
+                if (TerrainMath.floor(d[0] + 0.5) == level) {
+                    queue.add(new long[] {nx, nz});
+                }
+            }
+        }
+        return new Cap(level, sign, cells.size() < MIN_CAP_AREA ? cells : null);
+    }
+
+    private static long key(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+    }
+
+    /** A hill top (sign 1) or hollow (-1) level, and its columns if it is too small to keep (else null). */
+    private record Cap(int level, int sign, HashSet<Long> cells) {
     }
 
     /**
      * The resolve pass, for one column. Over the land within
      * {@link #SLOPE_REACH} blocks (Manhattan distance) it takes the highest
-     * surface that never climbs more than one block per block above the raw
-     * land and the lowest that never drops more than one block per block below
-     * it, and uses the midpoint. Where the raw land already steps by at most
-     * one block both are the raw height, so nothing changes; spikes are
-     * lowered and pits raised by the same amount, so hill tops do not turn
-     * into plateaus. Water columns are left alone, and land is kept at least
-     * level with any water next to it.
+     * surface that never climbs more than one block per block above the
+     * land and the lowest that never drops more than one block per block
+     * below it, and uses the midpoint. Where the land already steps by at
+     * most one block both are the column's own height, so nothing changes.
+     * Water columns are left alone, and land is kept at least level with any
+     * water next to it.
      */
-    private ColumnSample resolve(Grid grid, int gx, int gz) {
+    private ColumnSample resolve(Grid grid, int gx, int gz, long[] counts) {
         Raw center = grid.raw(gx, gz);
+        SurfaceKind surface = grid.cleanSurface(gx, gz);
         if (center.isWater()) {
-            return new ColumnSample(center.height(), center.waterLevel(), center.waterType(), center.surface());
+            return new ColumnSample(center.height(), center.waterLevel(), center.waterType(), surface);
         }
         int own = grid.height(gx, gz);
         int upper = own;
@@ -244,10 +698,6 @@ public final class TerrainSampler {
             int reach = SLOPE_REACH - Math.abs(dz);
             for (int dx = -reach; dx <= reach; dx++) {
                 int d = Math.abs(dx) + Math.abs(dz);
-                int lip = grid.lip(gx + dx, gz + dz);
-                if (lip != Integer.MIN_VALUE) {
-                    contain = Math.max(contain, lip - d);
-                }
                 if (d == 0) {
                     continue;
                 }
@@ -261,53 +711,27 @@ public final class TerrainSampler {
                 }
             }
         }
-        int height = Math.max(contain, Math.floorDiv(upper + lower + 1, 2));
-        return new ColumnSample(height, ColumnSample.NO_WATER, WaterType.NONE, center.surface());
-    }
-
-    /**
-     * Lowest height a land column needs so the overflow below a level step
-     * cannot spill onto it: one above the level of the water beside it, if
-     * higher water lies within {@link #STEP_REACH} blocks. Integer.MIN_VALUE
-     * if there is no such need. The resolve pass slopes away from it like
-     * from water.
-     */
-    private int stepLip(Grid grid, int gx, int gz) {
-        if (grid.raw(gx, gz).isWater()) {
-            return Integer.MIN_VALUE;
+        int limited = Math.floorDiv(upper + lower + 1, 2);
+        int height = Math.max(contain, limited);
+        if (counts != null) {
+            counts[0]++;
+            counts[1] += own != grid.top(gx, gz) ? 1 : 0;
+            counts[2] += limited != own ? 1 : 0;
+            counts[3] += height != limited ? 1 : 0;
         }
-        int level = Integer.MIN_VALUE;
-        for (int[] o : SIDES) {
-            Raw n = grid.raw(gx + o[0], gz + o[1]);
-            if (n.isWater()) {
-                level = Math.max(level, n.waterLevel());
-            }
-        }
-        if (level == Integer.MIN_VALUE) {
-            return Integer.MIN_VALUE;
-        }
-        for (int dz = -STEP_REACH; dz <= STEP_REACH; dz++) {
-            int reach = STEP_REACH - Math.abs(dz);
-            for (int dx = -reach; dx <= reach; dx++) {
-                Raw n = grid.raw(gx + dx, gz + dz);
-                if (n.isWater() && n.waterLevel() > level) {
-                    return level + 1;
-                }
-            }
-        }
-        return Integer.MIN_VALUE;
+        return new ColumnSample(height, ColumnSample.NO_WATER, WaterType.NONE, surface);
     }
 
     /** River field at a column, for debugging meanders. */
     public ChannelInfo riverInfo(double x, double z) {
         ChannelField.Probe p = this.rivers.probe(x, z);
-        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside());
+        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside(), p.gradX(), p.gradZ());
     }
 
     /** Creek field at a column, for debugging. */
     public ChannelInfo creekInfo(double x, double z) {
         ChannelField.Probe p = this.creeks.probe(x, z);
-        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside());
+        return new ChannelInfo(p.value(), p.distance(), p.curvature(), p.width(), p.outside(), p.gradX(), p.gradZ());
     }
 
     /** Centers of accepted oxbow crescents in a block rectangle, as {x, z} pairs. */
@@ -347,76 +771,87 @@ public final class TerrainSampler {
     private Raw raw(int x, int z) {
         TerrainSettings.Shores shores = this.settings.shores();
 
-        // Open land: the four named layers.
+        // Open land: smooth base plus smooth swells, kept continuous until the very end.
         double shape = this.layers.swellShape(x, z);
-        double wetness = this.layers.wetness(x, z, shape);
         double base = this.layers.base(x, z);
         double swells = this.layers.swells(x, z, shape);
-        double hollow = this.layers.hollow(wetness);
-        double h = base + swells + this.layers.detail(x, z) + hollow;
+        double h = base + swells;
 
-        // Shore distances wobble a little, so the flush strip and the shore ramps wander in and out
-        // along the water instead of running parallel to it.
+        // Shore distances wobble slowly, so the flush strip and the shore ramps gently wander along the water.
         double wobble = SHORE_WOBBLE * this.shoreWobble.sample(x / SHORE_WOBBLE_WAVELENGTH, z / SHORE_WOBBLE_WAVELENGTH);
 
-        // Rivers. The valley and the water level follow the smooth belt centerline: every column of a
-        // cross-section, land or water, agrees on it, so level steps run across the river, not along it.
+        // Rivers. The valley follows the smooth belt centerline.
         ChannelField.Probe river = this.rivers.probe(x, z);
-        double[] smooth = new double[2];
-        this.rivers.smoothDistances(x, z, smooth);
+        double[] smooth = {river.smooth(), river.smoothBelt()};
+        boolean hasRiver = river.width() > 0.0;
         double riverHalf = river.halfWidth();
         double riverDist = river.absDistance();
-        double riverD = river.width() > 0.0 ? Math.abs(smooth[0]) : Double.POSITIVE_INFINITY;
+        double riverD = hasRiver ? Math.abs(smooth[0]) : Double.POSITIVE_INFINITY;
         double riverBelt = Math.abs(smooth[1]);
         double riverBeltRim = this.rim(this.rivers, river, base, riverD, riverBelt);
-        int riverLevel = TerrainMath.floor(riverBeltRim) - 1;
         double riverW = 0.0;
-        if (river.width() > 0.0) {
-            double beltW = 1.0 - TerrainMath.smoothstep(
-                this.rivers.floorHalfWidth(river.width()) * VALLEY_EASE, this.rivers.valleyHalfWidth(river.width()), riverBelt
-            );
-            riverW = Math.max(beltW, localWeight(riverD, riverHalf + 2.0));
+        if (hasRiver) {
+            double depth = base - riverBeltRim + (1.0 - this.settings.rivers().valleyRelief()) * swells;
+            double beltW = 1.0 - valleySide(this.rivers, river.width(), depth, riverBelt);
+            riverW = softMax(beltW, localWeight(riverD, riverHalf + 2.0));
         }
+        double riverEdge = riverD - riverHalf;
+        // The probe's centerline point (and so the level) is only trusted where its distance agrees with the robust one.
+        double riverTrust = 1.0 - TerrainMath.smoothstep(2.0, 8.0, riverDist - riverD);
+        Level riverLevel = hasRiver && riverEdge < RIVER_REACH ? this.level(this.rivers, river, riverEdge, x, z) : null;
 
         // Creeks: same rules, fading in and out, and dropping to the river level near a river.
         ChannelField.Probe creek = this.creeks.probe(x, z);
         double creekHalf = creek.halfWidth();
-        double creekGate = TerrainMath.smoothstep(0.0, 0.5, creek.strength());
+        // The valley outlasts the water: past a creek's head it runs on as a dry dip and fades out slowly.
+        double creekGate = creek.valley();
         double creekD = Double.POSITIVE_INFINITY;
+        double creekDist = Double.POSITIVE_INFINITY;
         double creekW = 0.0;
-        double creekRim = Double.NaN;
         double creekBeltRim = Double.NaN;
-        if (creekGate > 0.0 && creek.width() > 0.0) {
-            this.creeks.smoothDistances(x, z, smooth);
+        if (creekGate > 0.0) {
+            smooth[0] = creek.smooth();
+            smooth[1] = creek.smoothBelt();
             creekD = Math.abs(smooth[0]);
+            creekDist = creek.absDistance();
             double creekBelt = Math.abs(smooth[1]);
-            // A creek never sits above the river valley it drains into, nor, near the river, below the river.
-            double riverValley = this.rivers.valleyHalfWidth(river.width());
-            double riverCap = riverBeltRim + Math.max(0.0, riverBelt - this.rivers.floorHalfWidth(river.width())) * 0.1;
-            double riverFloor = riverBeltRim - 30.0 * TerrainMath.smoothstep(riverValley, riverValley + 40.0, riverBelt);
-            creekBeltRim = Math.max(Math.min(this.rim(this.creeks, creek, base, creekD, creekBelt), riverCap), riverFloor);
-            creekRim = creekBeltRim;
-            double beltW = 1.0 - TerrainMath.smoothstep(
-                this.creeks.floorHalfWidth(creek.width()) * VALLEY_EASE, this.creeks.valleyHalfWidth(creek.width()), creekBelt
-            );
-            creekW = Math.max(beltW, localWeight(creekD, creekHalf + 1.0)) * creekGate;
+            creekBeltRim = this.capToRiver(this.rim(this.creeks, creek, base, creekD, creekBelt), riverBeltRim, riverBelt, river.width());
+            double depth = base - creekBeltRim + (1.0 - this.settings.creeks().valleyRelief()) * swells;
+            double beltW = 1.0 - valleySide(this.creeks, creek.width(), depth, creekBelt);
+            creekW = softMax(beltW, localWeight(creekD, creekHalf + 1.0)) * creekGate;
+        }
+        boolean hasCreek = !Double.isNaN(creekBeltRim);
+        boolean creekWater = hasCreek && creekHalf >= 0.6;
+        double creekEdge = creekD - creekHalf;
+        double creekTrust = 1.0 - TerrainMath.smoothstep(2.0, 8.0, creekDist - creekD);
+        Level creekLevel = hasCreek && creekEdge < CREEK_REACH ? this.level(this.creeks, creek, creekEdge, x, z) : null;
+
+        // Where a creek meets a river at a different level, the higher one pours over the lower one:
+        // the lower one's banks near the junction stand at the higher level. That counts the other's own
+        // banks too, which are raised where it steps down just upstream.
+        if (riverLevel != null && creekLevel != null && creekWater) {
+            double gap = creekLevel.bank() - riverLevel.water();
+            if (gap > 0.0) {
+                riverLevel = lifted(riverLevel, gap, creekEdge);
+            }
+            gap = riverLevel.bank() - creekLevel.water();
+            if (gap > 0.0) {
+                creekLevel = lifted(creekLevel, gap, riverEdge);
+            }
         }
 
-        // Valleys ease toward the floodplain height but keep part of the swells and all of the
-        // detail, so the floor still undulates. Only the shore ramps below make ground truly flat.
-        double valleyW = Math.max(riverW, creekW);
+        // Valleys ease toward the floodplain height but keep part of the swells, so the floor still rolls
+        // gently. Only the shore ramps below make ground truly flat.
+        double valleyW = softMax(riverW, creekW);
         if (valleyW > 0.0) {
             double share = riverW / (riverW + creekW);
-            double rim = Double.isNaN(creekBeltRim) ? riverBeltRim : TerrainMath.lerp(creekBeltRim, riverBeltRim, share);
+            double rim = hasCreek ? TerrainMath.lerp(creekBeltRim, riverBeltRim, share) : riverBeltRim;
             double relief = TerrainMath.lerp(this.settings.creeks().valleyRelief(), this.settings.rivers().valleyRelief(), share);
-            h -= valleyW * ((base - rim) + (1.0 - relief) * swells + 0.5 * hollow);
+            h -= valleyW * ((base - rim) + (1.0 - relief) * swells);
         }
 
         // Bend asymmetry, from how far the channel has swung off its belt centerline.
-        // Only trusted where the plain distance estimate agrees with the robust one: near saddles of the
-        // field the estimate, and the centerline point it projects to, change wildly from column to column.
-        double trust = 1.0 - TerrainMath.smoothstep(2.0, 8.0, riverDist - riverD);
-        double swing = river.swing(this.settings.rivers().meanderAmplitude()) * trust;
+        double swing = river.swing(this.settings.rivers().meanderAmplitude()) * riverTrust;
         double bend = TerrainMath.smoothstep(0.3, 1.0, swing);
         boolean outside = river.outside();
         double cut = outside ? TerrainMath.smoothstep(shores.cutBankThreshold(), Math.min(1.0, shores.cutBankThreshold() + 0.12), swing) : 0.0;
@@ -436,25 +871,28 @@ public final class TerrainSampler {
                 h = this.shore(h, pond.waterLevel(), pondEdge + wobble, shores.pondFlat(), 0.0, PondField.TRANSITION);
             }
         }
+        double oxbowEdge = oxbow != null ? oxbowOut[0] : Double.POSITIVE_INFINITY;
         if (oxbow != null) {
-            h = this.shore(h, oxbow.waterLevel(), oxbowOut[0] + wobble, shores.pondFlat(), 0.0, OxbowField.REACH - SHORE_WOBBLE);
+            h = this.shore(h, oxbow.waterLevel(), oxbowEdge + wobble, shores.pondFlat(), 0.0, OxbowField.REACH - SHORE_WOBBLE);
         }
-        boolean creekWater = !Double.isNaN(creekRim) && creekHalf >= 0.6;
-        int creekLevel = Double.isNaN(creekRim) ? 0 : TerrainMath.floor(creekRim) - 1;
-        if (!Double.isNaN(creekRim) && creekD - creekHalf < CREEK_REACH) {
-            // Full strength wherever the creek has water (from half-width 0.6), fading out where it thins away.
-            double w = TerrainMath.smoothstep(0.35, 0.6, creekHalf);
-            h = TerrainMath.lerp(h, this.shore(h, creekLevel, creekD - creekHalf + wobble, shores.creekFlat(), 0.0, CREEK_REACH - SHORE_WOBBLE), w);
+        if (creekLevel != null) {
+            // Full wherever the creek has water; past its head it fades with the valley. It fades by moving
+            // the shore ramp outward, not by blending, so a half-faded ramp is never steeper than a whole one.
+            double w = Math.max(creekGate, TerrainMath.smoothstep(0.35, 0.6, creekHalf));
+            double edge = creekEdge + wobble + (1.0 - w) * CREEK_REACH;
+            double bank = this.bank(this.creeks, creek, creekLevel, creekTrust, creekEdge + wobble, shores.creekFlat());
+            h = this.shore(h, bank, edge, shores.creekFlat(), 0.0, CREEK_REACH - SHORE_WOBBLE);
         }
-        if (river.width() > 0.0 && riverD - riverHalf < RIVER_REACH) {
+        if (riverLevel != null) {
             // No cut bank where a creek or an oxbow is the nearer water: land stays flush with that water.
             if (creekWater) {
-                cut *= TerrainMath.smoothstep(1.0, 4.0, creekD - creekHalf);
+                cut *= TerrainMath.smoothstep(1.0, 4.0, creekEdge);
             }
             if (oxbow != null) {
-                cut *= TerrainMath.smoothstep(1.0, 4.0, oxbowOut[0]);
+                cut *= TerrainMath.smoothstep(1.0, 4.0, oxbowEdge);
             }
-            h = this.shore(h, riverLevel, riverD - riverHalf + wobble, riverFlat, cut * shores.cutBankHeight(), RIVER_REACH - SHORE_WOBBLE);
+            double bank = this.bank(this.rivers, river, riverLevel, riverTrust, riverEdge + wobble, riverFlat);
+            h = this.shore(h, bank, riverEdge + wobble, riverFlat, cut * shores.cutBankHeight(), RIVER_REACH - SHORE_WOBBLE);
         }
 
         double patch = this.patches.sample(x / PATCH_WAVELENGTH, z / PATCH_WAVELENGTH);
@@ -463,7 +901,7 @@ public final class TerrainSampler {
         double ramp = shores.depthRamp();
 
         // Water, by priority: river, creek, oxbow, pond. Depth eases in from the edge.
-        if (riverD < riverHalf) {
+        if (riverLevel != null && riverD < riverHalf) {
             double e = riverHalf - riverD;
             double r = outside ? ramp * TerrainMath.lerp(1.0, 0.5, bend) : TerrainMath.lerp(ramp, Math.max(ramp, riverHalf * 1.1), bend);
             int depth = waterDepth(river.depth(), e, r);
@@ -471,54 +909,288 @@ public final class TerrainSampler {
             double wide = s.maxWidth() > s.minWidth() ? TerrainMath.clamp01((river.width() - s.minWidth()) / (s.maxWidth() - s.minWidth())) : 0.0;
             // Slow water (wide reaches, insides of bends) drops sand and clay; fast water leaves gravel.
             double slow = 0.55 * beds + 0.9 * (wide - 0.5) + (outside ? -0.45 : 0.45) * bend;
-            return new Raw(riverLevel - depth, riverLevel, WaterType.RIVER, this.bedSurface(e, slow, patch, patch2, false));
+            int level = riverLevel.water();
+            return new Raw(h, 0.0, level - depth, level, WaterType.RIVER, this.bedSurface(e, slow, patch, patch2, false), null);
         }
-        if (creekWater && creekD < creekHalf) {
+        if (creekWater && creekLevel != null && creekD < creekHalf) {
             double e = creekHalf - creekD;
             int depth = waterDepth(creek.depth() * creek.strength(), e, Math.max(1.0, creekHalf));
-            return new Raw(creekLevel - depth, creekLevel, WaterType.CREEK, this.bedSurface(e, 0.6 * beds - 0.45, patch, patch2, false));
+            int level = creekLevel.water();
+            return new Raw(h, 0.0, level - depth, level, WaterType.CREEK, this.bedSurface(e, 0.6 * beds - 0.45, patch, patch2, false), null);
         }
-        if (oxbow != null && oxbowOut[0] < 0.0 && riverD >= riverHalf + OxbowField.RIVER_GAP) {
-            double e = -oxbowOut[0];
+        if (oxbow != null && oxbowEdge < 0.0 && riverD >= riverHalf + OxbowField.RIVER_GAP) {
+            double e = -oxbowEdge;
             int depth = waterDepth(oxbow.depth(), e, ramp);
-            return new Raw(oxbow.waterLevel() - depth, oxbow.waterLevel(), WaterType.OXBOW, this.bedSurface(e, 0.6 * beds, patch, patch2, true));
+            return new Raw(h, 0.0, oxbow.waterLevel() - depth, oxbow.waterLevel(), WaterType.OXBOW, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
         }
         if (pond != null && pondEdge < 0.0) {
             double e = -pondEdge;
             int depth = waterDepth(pond.depth(), e, ramp);
-            return new Raw(pond.waterLevel() - depth, pond.waterLevel(), WaterType.POND, this.bedSurface(e, 0.6 * beds, patch, patch2, true));
+            return new Raw(h, 0.0, pond.waterLevel() - depth, pond.waterLevel(), WaterType.POND, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
         }
 
-        // Land. Jitter just before rounding breaks every ledge into a ragged line.
-        int top = TerrainMath.floor(h + this.layers.dither(x, z));
-        double riverShore = river.width() > 0.0 ? riverD - riverHalf : Double.POSITIVE_INFINITY;
-        double flowingShore = Math.min(riverShore, creekWater ? creekD - creekHalf : Double.POSITIVE_INFINITY);
-        double stillShore = Math.min(pond != null ? pondEdge : Double.POSITIVE_INFINITY, oxbow != null ? oxbowOut[0] : Double.POSITIVE_INFINITY);
+        // Land.
+        double riverShore = riverLevel != null ? riverEdge : Double.POSITIVE_INFINITY;
+        double flowingShore = Math.min(riverShore, creekWater ? creekEdge : Double.POSITIVE_INFINITY);
+        double stillShore = Math.min(pondEdge, oxbowEdge);
+        double shore = Math.min(flowingShore, stillShore);
+        double weight = TerrainMath.smoothstep(SMOOTH_NEAR, SMOOTH_FAR, shore);
+        int top = TerrainMath.floor(h + 0.5);
+        boolean still = stillShore < flowingShore;
+        SurfaceKind strip = still ? (patch2 > 0.5 ? SurfaceKind.DIRT : SurfaceKind.MUD) : (patch2 > 0.0 ? SurfaceKind.DIRT : SurfaceKind.MUD);
         SurfaceKind surface;
-        if (cut > 0.0 && riverShore < 3.0 && top >= riverLevel + 2) {
+        if (cut > 0.0 && riverShore < 3.0 && top >= riverLevel.water() + 2) {
             surface = SurfaceKind.CUT_BANK;
-        } else if (!outside && bend > 0.25 && riverShore < riverFlat + 0.8 * patch && riverShore <= flowingShore + 0.01 && top <= riverLevel) {
+        } else if (!outside && bend > 0.25 && riverShore < riverFlat + 0.8 * patch && riverShore <= flowingShore + 0.01 && top <= riverLevel.water()) {
             surface = 0.55 * beds + 0.35 * patch2 > -0.1 ? SurfaceKind.SAND_BAR : SurfaceKind.GRAVEL_BAR;
+        } else if (shore < 2.0 && patch > 0.35) {
+            // A second row of the waterline strip, in broad patches.
+            surface = strip;
         } else {
-            double patch3 = this.patches3.sample(x / 3.5, z / 3.5);
-            surface = landSurface(Math.min(flowingShore, stillShore), stillShore < flowingShore, patch, patch2, patch3);
+            surface = SurfaceKind.GRASS;
         }
-        return new Raw(top, ColumnSample.NO_WATER, WaterType.NONE, surface);
+        return new Raw(h, weight, top, ColumnSample.NO_WATER, WaterType.NONE, surface, strip);
     }
 
     /**
-     * Pulls land toward a water body's level: flush for {@code flat} blocks
-     * from the edge (plus {@code lift} for a cut bank), then free to rise or
-     * fall along a ramp that starts gentle and slowly steepens. The pull
-     * fades out smoothly before {@code reach}, where the caller stops
-     * looking at this water.
+     * Water level of the channel cross-section through a column. The
+     * column's foot is the centerline point square across from it, which is
+     * the same for every column straight across the channel, so a level step
+     * runs square to the flow. From there the floodplain height is read
+     * every {@link #STEP_PROBE} blocks along the centerline both ways and
+     * averaged, so short bumps and dips never make a step of their own.
+     * Below a step (the level rises within {@link #STEP_HOLD} blocks
+     * upstream) the banks keep the upper level, then ease down to their own
+     * over {@link #STEP_EASE}.
      */
-    private double shore(double h, int level, double distance, double flat, double lift, double reach) {
-        double fade = 1.0 - TerrainMath.smoothstep(reach - 8.0, reach, distance);
-        return fade <= 0.0 ? h : TerrainMath.lerp(h, this.shoreClamp(h, level, distance, flat, lift), fade);
+    private Level level(ChannelField field, int x, int z) {
+        // Every column of a cross-section has (nearly) the same foot, so the work is shared: it is
+        // done once per block of centerline, from the foot rounded to the block, and cached.
+        double[] foot = field.squareFoot(x, z);
+        CellCache<Level> cache = field == this.rivers ? this.riverProfiles : this.creekProfiles;
+        return cache.get((int) Math.round(foot[0]), (int) Math.round(foot[1]));
     }
 
-    private double shoreClamp(double h, int level, double distance, double flat, double lift) {
+    /**
+     * {@link #level} where it matters, near the water. Further out it only
+     * sets the far end of a wide shore ramp, so the floodplain height at the
+     * probe's quick centerline point does.
+     */
+    private Level level(ChannelField field, ChannelField.Probe probe, double edge, int x, int z) {
+        if (edge < LEVEL_NEAR) {
+            return this.level(field, x, z);
+        }
+        double rim = this.rimAlong(field, probe.centerX(), probe.centerZ());
+        return new Level(TerrainMath.floor(rim) - 1, 0.0, rim);
+    }
+
+    /** {@link #level} for the centerline point square across from block (kx, kz). */
+    private Level profile(ChannelField field, int kx, int kz) {
+        int span = field == this.rivers ? STEP_SAMPLES : CREEK_STEP_SAMPLES;
+        // The samples sit on the centerline, so they are read exactly: across a tight bend a lattice
+        // would mix in the other arm.
+        int reach = span + LIFT_SAMPLES;
+        double[] rims = new double[2 * reach + 1];
+        double[] foot = field.squareFoot(kx, kz);
+        rims[reach] = this.rimAlong(field, foot[0], foot[1]);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            double[] at = foot;
+            for (int k = 1; k <= reach; k++) {
+                at = field.walk(at[0], at[1], dir * STEP_PROBE);
+                rims[reach + dir * k] = this.rimAlong(field, at[0], at[1]);
+            }
+        }
+        // The water may not climb faster than LEVEL_SLOPE along the channel, so steps stay far apart:
+        // each height is held below every other one plus that slope times the distance between them.
+        double[] held = rims.clone();
+        for (int i = 0; i < rims.length; i++) {
+            for (int j = 0; j < rims.length; j++) {
+                held[i] = Math.min(held[i], rims[j] + Math.abs(i - j) * STEP_PROBE * LEVEL_SLOPE);
+            }
+        }
+        rims = held;
+        // A triangle-weighted average: on a steady slope it is the point's own height, and it changes
+        // smoothly as the window slides, so a level only changes where it really crosses a whole block.
+        // It is taken here and at the samples nearby, which is the level the water has there.
+        double[] averaged = new double[2 * LIFT_SAMPLES + 1];
+        for (int i = 0; i < averaged.length; i++) {
+            double sum = 0.0;
+            double total = 0.0;
+            for (int k = -span; k <= span; k++) {
+                double w = span + 1 - Math.abs(k);
+                sum += w * rims[i + span + k];
+                total += w;
+            }
+            averaged[i] = sum / total;
+        }
+        int center = LIFT_SAMPLES;
+        double rim = averaged[center];
+        int level = TerrainMath.floor(rim) - 1;
+        // Distance to the nearest stretch upstream with higher water, from where its level begins.
+        double below = Double.POSITIVE_INFINITY;
+        for (int dir = -1; dir <= 1; dir += 2) {
+            for (int k = 1; k <= LIFT_SAMPLES; k++) {
+                int i = center + dir * k;
+                if (TerrainMath.floor(averaged[i]) - 1 > level) {
+                    double r0 = averaged[i - dir];
+                    double r1 = averaged[i];
+                    double t = r1 > r0 ? TerrainMath.clamp01((level + 2 - r0) / (r1 - r0)) : 0.0;
+                    below = Math.min(below, (k - 1 + t) * STEP_PROBE);
+                    break;
+                }
+            }
+        }
+        double lift = 1.0 - TerrainMath.smoothstep(STEP_HOLD, STEP_HOLD + STEP_EASE, below);
+        return new Level(level, lift, rim);
+    }
+
+    /**
+     * Floodplain height that sets the river's water level near a point: the
+     * same averaged height {@link #level} uses, so a creek joining the river
+     * is held to the level the river really has there. Interpolated from a
+     * cached lattice.
+     */
+    private double riverLevelRim(double x, double z) {
+        CellCache<Double> cache = this.riverLevels;
+        double gx = x / RIM_LATTICE;
+        double gz = z / RIM_LATTICE;
+        int i = TerrainMath.floor(gx);
+        int j = TerrainMath.floor(gz);
+        double fx = gx - i;
+        double fz = gz - j;
+        double top = TerrainMath.lerp(cache.get(i, j), cache.get(i + 1, j), fx);
+        double bottom = TerrainMath.lerp(cache.get(i, j + 1), cache.get(i + 1, j + 1), fx);
+        return TerrainMath.lerp(top, bottom, fz);
+    }
+
+    private double riverLevelRimExact(int x, int z) {
+        return this.level(this.rivers, x, z).rim();
+    }
+
+    /**
+     * Height a channel's shore ramp is centered on. Along the water it is
+     * the exact bank height, a whole block (or a block above it below a
+     * step), so the flush strip sits right at the water. Further out that
+     * eases into the continuous floodplain height, which has no steps, so
+     * the rest of the ramp follows the water in smooth lines. Where the
+     * column's centerline point is not trusted, the floodplain height is
+     * read at its belt centerline point instead.
+     */
+    private double bank(ChannelField field, ChannelField.Probe probe, Level level, double trust, double distance, double flat) {
+        double loose = TerrainMath.lerp(this.rimAlong(field, probe.beltCenterX(), probe.beltCenterZ()), level.rim(), trust) - 1.0;
+        double exact = TerrainMath.lerp(loose, level.bank(), trust);
+        double far = Math.max(loose, exact);
+        return TerrainMath.lerp(far, exact, 1.0 - TerrainMath.smoothstep(flat + 2.0, flat + 10.0, distance));
+    }
+
+    /**
+     * 0 on a valley floor, rising to 1 at its edge. The side is at least
+     * {@link #VALLEY_SIDE} blocks long per block of depth, so deep valleys
+     * get long, gentle sides instead of steep ones.
+     */
+    private static double valleySide(ChannelField field, double width, double depth, double belt) {
+        double floor = field.floorHalfWidth(width) * VALLEY_EASE;
+        double edge = Math.max(field.valleyHalfWidth(width), floor + VALLEY_SIDE * depth);
+        return TerrainMath.smoothstep(floor, edge, belt);
+    }
+
+    /** A level whose banks rise by {@code gap} near other, higher water {@code distance} blocks away. */
+    private static Level lifted(Level level, double gap, double distance) {
+        double lift = gap * (1.0 - TerrainMath.smoothstep(STEP_HOLD, STEP_HOLD + STEP_EASE, distance));
+        return lift > level.lift() ? new Level(level.water(), lift, level.rim()) : level;
+    }
+
+    /**
+     * Floodplain height for a point on a channel's centerline, which sets
+     * the water level there; {@link #rimExact}, interpolated from a cached
+     * lattice.
+     */
+    private double rimAlong(ChannelField field, double x, double z) {
+        CellCache<Double> cache = field == this.rivers ? this.riverRims : this.creekRims;
+        double gx = x / RIM_LATTICE;
+        double gz = z / RIM_LATTICE;
+        int i = TerrainMath.floor(gx);
+        int j = TerrainMath.floor(gz);
+        double fx = gx - i;
+        double fz = gz - j;
+        double top = TerrainMath.lerp(cache.get(i, j), cache.get(i + 1, j), fx);
+        double bottom = TerrainMath.lerp(cache.get(i, j + 1), cache.get(i + 1, j + 1), fx);
+        return TerrainMath.lerp(top, bottom, fz);
+    }
+
+    /**
+     * Floodplain height for a point on a channel's centerline: the base
+     * layer plus the channel's share of the swells, where the point projects
+     * onto the belt centerline. That is smooth and steady along the channel.
+     * Where a meander has strayed too far from its belt for the projection to
+     * mean anything, it eases to the same height at the point itself. Creeks
+     * are also held to the river valley they drain into.
+     */
+    private double rimExact(ChannelField field, double cx, double cz) {
+        double[] foot = field.beltFoot(cx, cz);
+        TerrainSettings.Channels s = field.settings();
+        double amplitude = s.meanderAmplitude();
+        double trust = 1.0 - TerrainMath.smoothstep(1.3 * amplitude, 1.3 * amplitude + 16.0, foot[2]);
+        double belt = trust > 0.0 ? this.floodplain(foot[0], foot[1], s.waterRelief()) : 0.0;
+        double rim = trust >= 1.0 ? belt : TerrainMath.lerp(this.floodplain(cx, cz, s.waterRelief()), belt, trust);
+        if (field != this.creeks) {
+            return rim;
+        }
+        double riverWidth = this.rivers.probe(cx, cz).width();
+        if (riverWidth <= 0.0) {
+            return rim;
+        }
+        // Near the river, the creek's floodplain is the river's own, read from the river's centerline.
+        double[] smooth = new double[2];
+        this.rivers.smoothDistances(cx, cz, smooth);
+        double riverBelt = Math.abs(smooth[1]);
+        double near = 1.0 - TerrainMath.smoothstep(12.0, 32.0, Math.abs(smooth[0]) - riverWidth * 0.5);
+        double riverRim = 0.0;
+        if (near < 1.0) {
+            double[] riverFoot = this.rivers.beltFoot(cx, cz);
+            riverRim = this.floodplain(riverFoot[0], riverFoot[1], this.rivers.settings().waterRelief());
+        }
+        if (near > 0.0) {
+            riverRim = TerrainMath.lerp(riverRim, this.riverLevelRim(cx, cz), near);
+        }
+        return this.capToRiver(rim, riverRim, riverBelt, riverWidth);
+    }
+
+    /** The base layer plus a share of the swells. */
+    private double floodplain(double x, double z, double relief) {
+        double base = this.layers.base(x, z);
+        return relief > 0.0 ? base + relief * this.layers.swells(x, z, this.layers.swellShape(x, z)) : base;
+    }
+
+    /**
+     * A creek never rises faster than {@link #CREEK_RISE} per block away from
+     * the river valley it drains into, nor, near the river, sits below the
+     * river.
+     */
+    private double capToRiver(double creekRim, double riverRim, double riverBelt, double riverWidth) {
+        if (riverWidth <= 0.0) {
+            return creekRim;
+        }
+        double valley = this.rivers.valleyHalfWidth(riverWidth);
+        double cap = riverRim + Math.max(0.0, riverBelt - this.rivers.floorHalfWidth(riverWidth)) * CREEK_RISE;
+        // Never below the river: a creek that met the river a level lower would take its overflow.
+        double floor = riverRim + JUNCTION_MARGIN - 30.0 * TerrainMath.smoothstep(valley, valley + 40.0, riverBelt);
+        return Math.max(Math.min(creekRim, cap), floor);
+    }
+
+    /**
+     * Pulls land toward a water body's bank height: flush for {@code flat}
+     * blocks from the edge (plus {@code lift} for a cut bank), then free to
+     * rise or fall along a ramp that starts gentle and slowly steepens. The
+     * pull fades out smoothly before {@code reach}, where the caller stops
+     * looking at this water.
+     */
+    private double shore(double h, double bank, double distance, double flat, double lift, double reach) {
+        double fade = 1.0 - TerrainMath.smoothstep(reach - 8.0, reach, distance);
+        return fade <= 0.0 ? h : TerrainMath.lerp(h, this.shoreClamp(h, bank, distance, flat, lift), fade);
+    }
+
+    private double shoreClamp(double h, double bank, double distance, double flat, double lift) {
         TerrainSettings.Shores s = this.settings.shores();
         double u = Math.max(0.0, distance - flat);
         // Rise per block grows from slope to MAX_SHORE_SLOPE, then stays there: steeper ramps would
@@ -527,7 +1199,8 @@ public final class TerrainSampler {
         double r = u < bend
             ? u * (s.slope() + s.steepening() * u)
             : bend * (s.slope() + s.steepening() * bend) + (u - bend) * Math.max(s.slope(), MAX_SHORE_SLOPE);
-        double center = level + 0.5 + lift;
+        // Rounded to the nearest block at the end, so the flush strip sits right on the bank height.
+        double center = bank + lift;
         // Hard clamp in the flush strip, softened further out so the ramp has no crease.
         double k = Math.min(1.5, r);
         h = smoothMin(h, center + r, k);
@@ -542,6 +1215,11 @@ public final class TerrainSampler {
         return TerrainMath.lerp(b, a, t) - k * t * (1.0 - t);
     }
 
+    /** Maximum of two weights in [0, 1] without a crease where they cross. */
+    private static double softMax(double a, double b) {
+        return TerrainMath.clamp01(-smoothMin(-a, -b, 0.1));
+    }
+
     /** Depth under a water column {@code e} blocks in from the edge: 1 at the edge, full after the ramp. */
     private static int waterDepth(double fullDepth, double e, double ramp) {
         if (e < 1.0) {
@@ -552,8 +1230,8 @@ public final class TerrainSampler {
 
     /**
      * Bed material. Right under the edge it is sand or gravel (mud in still
-     * water); further in, {@code slow} picks gravel, sand or clay. All
-     * thresholds are dithered so patches interleave instead of forming rings.
+     * water); further in, {@code slow} picks gravel, sand or clay. The
+     * patch noise is broad, so materials form coherent zones.
      */
     private SurfaceKind bedSurface(double e, double slow, double patch, double patch2, boolean still) {
         double v = slow + 0.3 * patch2;
@@ -570,33 +1248,12 @@ public final class TerrainSampler {
     }
 
     /**
-     * Land material by distance to the nearest water, compared against
-     * noise thresholds: mud or dirt at the waterline, then grass with
-     * scattered coarse dirt and mud, then plain grass.
-     */
-    private static SurfaceKind landSurface(double shore, boolean still, double patch, double patch2, double n) {
-        double t = shore / SHORE_MATERIAL_WIDTH + 0.3 * patch;
-        if (t < 0.3) {
-            return patch2 > (still ? 0.5 : 0.05) ? SurfaceKind.DIRT : SurfaceKind.MUD;
-        }
-        if (t < 1.0) {
-            if (n > 0.35) {
-                return SurfaceKind.COARSE_DIRT;
-            }
-            if (n < -0.5 + 0.35 * t) {
-                return SurfaceKind.MUD;
-            }
-        }
-        return SurfaceKind.GRASS;
-    }
-
-    /**
-     * Floodplain height for a channel, which sets its water level: the base
-     * layer at the belt centerline, which every column of a cross-section
-     * agrees on. Where a meander has strayed so far that the belt projection
-     * is meaningless, it falls back to the channel's own centerline point,
-     * and where that is unreliable too (near saddles of the field), to the
-     * column itself. The blends are smooth, so the level never jumps.
+     * Floodplain height for a channel's valley: the base layer at the belt
+     * centerline, which every column of a cross-section agrees on. Where a
+     * meander has strayed so far that the belt projection is meaningless,
+     * it falls back to the channel's own centerline point, and where that is
+     * unreliable too (near saddles of the field), to the column itself. The
+     * blends are smooth, so the valley never jumps.
      */
     private double rim(ChannelField field, ChannelField.Probe probe, double base, double distance, double beltDistance) {
         double room = field.floorHalfWidth(probe.width());
@@ -621,16 +1278,13 @@ public final class TerrainSampler {
      */
     public double waterDistance(double x, double z) {
         double best = Double.POSITIVE_INFINITY;
-        double[] smooth = new double[2];
         ChannelField.Probe river = this.rivers.probe(x, z);
         if (river.width() > 0.0) {
-            this.rivers.smoothDistances(x, z, smooth);
-            best = Math.abs(smooth[0]) - river.halfWidth();
+            best = Math.abs(river.smooth()) - river.halfWidth();
         }
         ChannelField.Probe creek = this.creeks.probe(x, z);
         if (creek.strength() > 0.0 && creek.halfWidth() >= 0.6) {
-            this.creeks.smoothDistances(x, z, smooth);
-            best = Math.min(best, Math.abs(smooth[0]) - creek.halfWidth());
+            best = Math.min(best, Math.abs(creek.smooth()) - creek.halfWidth());
         }
         double[] oxbowOut = new double[2];
         if (this.oxbows.nearest(x, z, oxbowOut) != null) {

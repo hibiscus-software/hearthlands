@@ -19,6 +19,12 @@ final class ChannelField {
     private static final double STEP = 2.0;
     /** Spacing of the grid that smooth distances are interpolated from. */
     private static final int GRID = 4;
+    /** Longest step when following the field's gradient to the centerline. */
+    private static final double FLOW_STEP = 3.0;
+    /** Width and fade are read at the column within this distance of the channel... */
+    private static final double NEAR_CHANNEL = 6.0;
+    /** ...and on the belt centerline beyond this. */
+    private static final double FAR_CHANNEL = 24.0;
 
     /** Everything about a column's relation to the nearest channel. */
     record Probe(
@@ -30,12 +36,17 @@ final class ChannelField {
         double width,
         double depth,
         double strength,
+        /** 0..1 presence of the channel's valley, see {@link ChannelField#valleyStrength}. */
+        double valley,
         double gradX,
         double gradZ,
         double beltDistance,
         double beltCenterX,
         double beltCenterZ,
-        double beltOffset
+        double beltOffset,
+        /** Robust distances from the channel and the belt centerline, see {@link ChannelField#smoothDistances}. */
+        double smooth,
+        double smoothBelt
     ) {
         /** Signed side of the centerline: +1 or -1. */
         double side() {
@@ -129,6 +140,20 @@ final class ChannelField {
         return TerrainMath.smoothstep(s.fadeThreshold(), s.fadeThreshold() + 0.3, n);
     }
 
+    /**
+     * 0..1 presence of the channel's valley at a point on the centerline. It
+     * reaches further than {@link #strength}, so past the head of a channel
+     * the valley runs on as a dry dip and fades out slowly.
+     */
+    double valleyStrength(double x, double z) {
+        TerrainSettings.Channels s = this.settings;
+        if (s.fadeWavelength() <= 0.0) {
+            return 1.0;
+        }
+        double n = this.fadeNoise.sample(x / s.fadeWavelength(), z / s.fadeWavelength());
+        return TerrainMath.smoothstep(s.fadeThreshold() - 0.25, s.fadeThreshold() + 0.15, n);
+    }
+
     /** Probes the channel at a column. */
     Probe probe(double x, double z) {
         double h = STEP;
@@ -174,16 +199,117 @@ final class ChannelField {
         // How far the channel has swung off the belt centerline, signed like the belt distance.
         double beltOffset = this.beltValue(centerX, centerZ) / Math.sqrt(b2);
 
-        // Width, depth and fade vary along the belt centerline, so a cross-section shares them.
+        // Width, depth and fade are read at the column itself near the channel (they vary over hundreds of
+        // blocks, so a cross-section still shares them), which changes smoothly even where the channel
+        // strays far from its belt. Further out the reading point moves over to the belt centerline.
         TerrainSettings.Channels s = this.settings;
-        double strength = this.strength(beltCenterX, beltCenterZ);
-        double wn = this.widthNoise.sample(beltCenterX / s.widthWavelength(), beltCenterZ / s.widthWavelength()) * 0.5 + 0.5;
-        double dn = this.depthNoise.sample(beltCenterX / s.widthWavelength(), beltCenterZ / s.widthWavelength()) * 0.5 + 0.5;
+        double[] smooth = new double[2];
+        this.smoothDistances(x, z, smooth);
+        double far = TerrainMath.smoothstep(NEAR_CHANNEL, FAR_CHANNEL, Math.abs(smooth[0]));
+        double readX = TerrainMath.lerp(x, beltCenterX, far);
+        double readZ = TerrainMath.lerp(z, beltCenterZ, far);
+        double strength = this.strength(readX, readZ);
+        double valley = this.valleyStrength(readX, readZ);
+        double wn = this.widthNoise.sample(readX / s.widthWavelength(), readZ / s.widthWavelength()) * 0.5 + 0.5;
+        double dn = this.depthNoise.sample(readX / s.widthWavelength(), readZ / s.widthWavelength()) * 0.5 + 0.5;
         double width = TerrainMath.lerp(s.minWidth(), s.maxWidth(), TerrainMath.clamp01(wn)) * strength;
         double depth = TerrainMath.lerp(s.minDepth(), s.maxDepth(), TerrainMath.clamp01(dn));
         return new Probe(
-            c, distance, centerX, centerZ, curvature, width, depth, strength, fx / g, fz / g, beltDistance, beltCenterX, beltCenterZ, beltOffset
+            c, distance, centerX, centerZ, curvature, width, depth, strength, valley, fx / g, fz / g, beltDistance, beltCenterX, beltCenterZ,
+            beltOffset, smooth[0], smooth[1]
         );
+    }
+
+    /**
+     * Where a point lands on the channel centerline following the field's
+     * gradient in short steps: a gradient line crosses every contour of the
+     * field square to it, so points on a straight line across the channel,
+     * at any distance, land on the same centerline point. One long Newton
+     * step drifts along the channel where the meander warp bends the field.
+     */
+    double[] flowFoot(double x, double z) {
+        double h = STEP;
+        for (int i = 0; i < 16; i++) {
+            double c = this.value(x, z);
+            double fx = (this.value(x + h, z) - this.value(x - h, z)) / (2.0 * h);
+            double fz = (this.value(x, z + h) - this.value(x, z - h)) / (2.0 * h);
+            double g = Math.sqrt(fx * fx + fz * fz);
+            if (g < 1.0e-9) {
+                break;
+            }
+            double d = c / g;
+            double step = Math.min(Math.abs(d), FLOW_STEP) * Math.signum(d);
+            x -= step * fx / g;
+            z -= step * fz / g;
+            if (Math.abs(d) < 0.05) {
+                break;
+            }
+        }
+        return new double[] {x, z};
+    }
+
+    /**
+     * The point on the centerline straight across from a column: the flow
+     * foot, slid along the centerline until the column lies square to the
+     * channel from it. Every column of a cross-section finds the same point.
+     */
+    double[] squareFoot(double x, double z) {
+        double[] q = this.flowFoot(x, z);
+        double h = STEP;
+        for (int i = 0; i < 4; i++) {
+            double fx = (this.value(q[0] + h, q[1]) - this.value(q[0] - h, q[1])) / (2.0 * h);
+            double fz = (this.value(q[0], q[1] + h) - this.value(q[0], q[1] - h)) / (2.0 * h);
+            double g = Math.sqrt(fx * fx + fz * fz);
+            if (g < 1.0e-9) {
+                break;
+            }
+            double along = ((x - q[0]) * -fz + (z - q[1]) * fx) / g;
+            if (Math.abs(along) < 0.05) {
+                break;
+            }
+            q = this.walk(q[0], q[1], Math.max(-8.0, Math.min(8.0, along)));
+        }
+        return q;
+    }
+
+    /**
+     * Walks {@code distance} blocks along the centerline from a point on it
+     * (negative goes the other way), in short steps that follow the
+     * channel's direction and pull back onto the centerline.
+     */
+    double[] walk(double x, double z, double distance) {
+        double h = STEP;
+        int steps = Math.max(1, (int) Math.ceil(Math.abs(distance) / FLOW_STEP));
+        double step = distance / steps;
+        for (int i = 0; i <= steps; i++) {
+            double c = this.value(x, z);
+            double fx = (this.value(x + h, z) - this.value(x - h, z)) / (2.0 * h);
+            double fz = (this.value(x, z + h) - this.value(x, z - h)) / (2.0 * h);
+            double g2 = fx * fx + fz * fz;
+            if (g2 < 1.0e-18) {
+                break;
+            }
+            double g = Math.sqrt(g2);
+            double move = i < steps ? step : 0.0;
+            // Pull back onto the centerline, never far enough to jump to the other arm of a tight bend.
+            double pull = Math.max(-1.0, Math.min(1.0, c / g));
+            x += (-fz * move - pull * fx) / g;
+            z += (fx * move - pull * fz) / g;
+        }
+        return new double[] {x, z};
+    }
+
+    /**
+     * Where a point projects onto the belt centerline (one Newton step), and
+     * its distance from it: {x, z, distance}.
+     */
+    double[] beltFoot(double x, double z) {
+        double h = STEP;
+        double c = this.beltValue(x, z);
+        double bx = (this.beltValue(x + h, z) - this.beltValue(x - h, z)) / (2.0 * h);
+        double bz = (this.beltValue(x, z + h) - this.beltValue(x, z - h)) / (2.0 * h);
+        double b2 = Math.max(bx * bx + bz * bz, 1.0e-18);
+        return new double[] {x - c * bx / b2, z - c * bz / b2, Math.abs(c) / Math.sqrt(b2)};
     }
 
     /**
