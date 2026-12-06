@@ -61,34 +61,21 @@ public final class TerrainSampler {
      */
     private static final double LOCAL_RAMP = 40.0;
 
-    /**
-     * Where a channel steps down a level, the upper reach pours over the
-     * lower one as flowing water one block above its surface, and that layer
-     * spreads up to seven blocks. The banks follow the upper level this far
-     * below a step...
-     */
-    private static final double STEP_HOLD = 11.0;
-    /** ...then ease down to the lower level over this length. */
-    private static final double STEP_EASE = 6.0;
     /** Creeks join a river this much above its floodplain height, so never at a lower level. */
     private static final double JUNCTION_MARGIN = 0.5;
-    /** Steepest a channel's water level may climb along it: one level per this many blocks at most. */
-    private static final double LEVEL_SLOPE = 1.0 / 26.0;
+    /**
+     * Below a step, the banks hold the upper level this far from the step
+     * line, then ease down (see {@link StepField}). Where a creek meets a
+     * river at a different level, the same is done around the junction.
+     */
+    private static final double STEP_HOLD = 1.5;
+    private static final double STEP_EASE = 4.0;
     /**
      * Creek water rises at most this much per block away from the river
-     * valley, so its steps are at least about {@code 1 / CREEK_RISE} apart.
+     * valley, so creeks cut into their valley instead of stepping often.
      */
     private static final double CREEK_RISE = 0.04;
-    /** Spacing of the samples along a channel that its level is read from... */
-    private static final double STEP_PROBE = 6.0;
-    /** ...how many each way go into the averaged floodplain height... */
-    private static final int STEP_SAMPLES = 4;
-    /** ...and how many further samples each way are checked for higher water upstream. */
-    private static final int LIFT_SAMPLES = 3;
-    /** Within this distance of the water, levels are found from the exact centerline point. */
-    private static final double LEVEL_NEAR = 16.0;
-    /** Creeks wander more, so their averaged height is taken over a longer stretch. */
-    private static final int CREEK_STEP_SAMPLES = 8;
+
     /**
      * Spacing of the lattices the channel floodplain heights are cached on.
      * They change over hundreds of blocks, so interpolating loses nothing.
@@ -155,6 +142,8 @@ public final class TerrainSampler {
     private static final int BORDER = SLOPE_REACH + 1;
 
     private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    /** Extra blocks of channel lattice copied around a sampled area, for lookups a little outside it. */
+    private static final int PATCH_MARGIN = 12;
 
     private final long seed;
     private final TerrainSettings settings;
@@ -171,9 +160,9 @@ public final class TerrainSampler {
     private final CellCache<Double> riverRims;
     private final CellCache<Double> creekRims;
     private final CellCache<Cap> caps;
-    private final CellCache<Double> riverLevels;
-    private final CellCache<Level> riverProfiles;
-    private final CellCache<Level> creekProfiles;
+    private final StepField riverSteps;
+    private final StepField creekSteps;
+    private final CellCache<int[]> oxbowLevels;
 
     /**
      * Raw per-column result before smoothing and the resolve pass.
@@ -186,17 +175,6 @@ public final class TerrainSampler {
     private record Raw(double land, double smooth, int height, int waterLevel, WaterType waterType, SurfaceKind surface, SurfaceKind strip) {
         boolean isWater() {
             return this.waterType != WaterType.NONE;
-        }
-    }
-
-    /**
-     * Water level of a channel cross-section, how far above it its banks
-     * stand (up to a block below a level step, or beside higher water at a
-     * junction), and the continuous floodplain height the level came from.
-     */
-    private record Level(int water, double lift, double rim) {
-        double bank() {
-            return this.water + this.lift;
         }
     }
 
@@ -227,11 +205,55 @@ public final class TerrainSampler {
         this.caps = new CellCache<>(1024, this::cap);
         this.riverRims = new CellCache<>(4096, (i, j) -> this.rimExact(this.rivers, i * RIM_LATTICE, j * RIM_LATTICE));
         this.creekRims = new CellCache<>(4096, (i, j) -> this.rimExact(this.creeks, i * RIM_LATTICE, j * RIM_LATTICE));
-        this.riverProfiles = new CellCache<>(4096, (i, j) -> this.profile(this.rivers, i, j));
-        this.creekProfiles = new CellCache<>(4096, (i, j) -> this.profile(this.creeks, i, j));
-        this.riverLevels = new CellCache<>(4096, (i, j) -> this.riverLevelRimExact(i * RIM_LATTICE, j * RIM_LATTICE));
-        this.oxbows = new OxbowField(seed, settings.oxbows(), this.rivers, (x, z) -> this.rimAlong(this.rivers, x, z));
+        this.oxbows = new OxbowField(seed, settings.oxbows(), this.rivers);
         this.ponds = new PondField(seed, settings.ponds(), this.layers, this.rivers, this.creeks);
+        double low = settings.base().minHeight();
+        this.riverSteps = new StepField(seed, this.rivers, false, low, new StepField.Surroundings() {
+            @Override
+            public double stillWater(double x, double z) {
+                return TerrainSampler.this.stillWaterDistance(x, z);
+            }
+
+            @Override
+            public double otherWater(double x, double z) {
+                return TerrainSampler.this.channelWaterDistance(TerrainSampler.this.creeks, x, z);
+            }
+
+            @Override
+            public int riverLevel(double x, double z) {
+                return StepField.NO_LEVEL;
+            }
+
+            @Override
+            public double rim(double x, double z) {
+                return TerrainSampler.this.rimAlong(TerrainSampler.this.rivers, x, z);
+            }
+        });
+        this.creekSteps = new StepField(seed, this.creeks, true, low, new StepField.Surroundings() {
+            @Override
+            public double stillWater(double x, double z) {
+                return TerrainSampler.this.stillWaterDistance(x, z);
+            }
+
+            @Override
+            public double otherWater(double x, double z) {
+                return TerrainSampler.this.channelWaterDistance(TerrainSampler.this.rivers, x, z);
+            }
+
+            @Override
+            public int riverLevel(double x, double z) {
+                return TerrainSampler.this.junctionLevel(x, z);
+            }
+
+            @Override
+            public double rim(double x, double z) {
+                return TerrainSampler.this.rimAlong(TerrainSampler.this.creeks, x, z);
+            }
+        });
+        this.oxbowLevels = new CellCache<>(1024, (i, j) -> {
+            OxbowField.Oxbow o = this.oxbows.candidateAt(i, j);
+            return new int[] {o == null ? ColumnSample.NO_WATER : this.channelLevel(this.riverSteps, this.rivers, o.riverX(), o.riverZ()).water()};
+        });
         this.patches = new SimplexNoise(Hashing.derive(seed, "surface/patches"));
         this.patches2 = new SimplexNoise(Hashing.derive(seed, "surface/patches2"));
         this.beds = new SimplexNoise(Hashing.derive(seed, "surface/beds"));
@@ -266,9 +288,23 @@ public final class TerrainSampler {
     public ColumnSample[] sampleArea(int x0, int z0, int width, int depth) {
         Grid grid = new Grid(x0 - BORDER, z0 - BORDER, width + 2 * BORDER, depth + 2 * BORDER);
         ColumnSample[] out = new ColumnSample[width * depth];
-        for (int dz = 0; dz < depth; dz++) {
-            for (int dx = 0; dx < width; dx++) {
-                out[dz * width + dx] = this.resolve(grid, dx + BORDER, dz + BORDER, null);
+        // Chunk-sized areas get local copies of the channel lattices around them; single columns and huge
+        // areas stream through the caches.
+        long columns = (long) width * depth;
+        boolean local = columns >= 64 && columns <= 128 * 128;
+        int m = BORDER + PATCH_MARGIN;
+        Object rivers = local ? this.rivers.beginPatch(x0 - m, z0 - m, x0 + width + m, z0 + depth + m) : null;
+        Object creeks = local ? this.creeks.beginPatch(x0 - m, z0 - m, x0 + width + m, z0 + depth + m) : null;
+        try {
+            for (int dz = 0; dz < depth; dz++) {
+                for (int dx = 0; dx < width; dx++) {
+                    out[dz * width + dx] = this.resolve(grid, dx + BORDER, dz + BORDER, null);
+                }
+            }
+        } finally {
+            if (local) {
+                this.rivers.endPatch(rivers);
+                this.creeks.endPatch(creeks);
             }
         }
         return out;
@@ -296,6 +332,7 @@ public final class TerrainSampler {
         private final int[] tops;
         private final int[] heights;
         private final SurfaceKind[] surfaces;
+        private final int[] shifts;
 
         Grid(int x0, int z0, int width, int depth) {
             this.x0 = x0;
@@ -308,6 +345,8 @@ public final class TerrainSampler {
             this.heights = new int[width * depth];
             Arrays.fill(this.heights, Integer.MIN_VALUE);
             this.surfaces = new SurfaceKind[width * depth];
+            this.shifts = new int[width * depth];
+            Arrays.fill(this.shifts, Integer.MIN_VALUE);
         }
 
         Raw raw(int gx, int gz) {
@@ -389,6 +428,26 @@ public final class TerrainSampler {
          * higher, else 0.
          */
         private int patchShift(int x, int z, int level) {
+            int gx = x - this.x0;
+            int gz = z - this.z0;
+            boolean inside = gx >= 0 && gz >= 0 && gx < this.width && gz < this.depth;
+            if (inside && this.shifts[gz * this.width + gx] != Integer.MIN_VALUE) {
+                return this.shifts[gz * this.width + gx];
+            }
+            List<long[]> visited = new ArrayList<>();
+            int shift = this.floodShift(x, z, level, visited);
+            // Every column the flood reached lies on the same patch, so it gets the same answer.
+            for (long[] c : visited) {
+                int vx = (int) c[0] - this.x0;
+                int vz = (int) c[1] - this.z0;
+                if (vx >= 0 && vz >= 0 && vx < this.width && vz < this.depth) {
+                    this.shifts[vz * this.width + vx] = shift;
+                }
+            }
+            return shift;
+        }
+
+        private int floodShift(int x, int z, int level, List<long[]> visited) {
             double[] d = new double[6];
             // Quick out: level land on all four sides a few blocks away is no tiny patch.
             boolean open = true;
@@ -411,6 +470,7 @@ public final class TerrainSampler {
             boolean lower = false;
             while (!queue.isEmpty()) {
                 long[] c = queue.poll();
+                visited.add(c);
                 if (++area >= MIN_CAP_AREA) {
                     return 0;
                 }
@@ -688,7 +748,7 @@ public final class TerrainSampler {
         Raw center = grid.raw(gx, gz);
         SurfaceKind surface = grid.cleanSurface(gx, gz);
         if (center.isWater()) {
-            return new ColumnSample(center.height(), center.waterLevel(), center.waterType(), surface);
+            return this.resolveWater(grid, gx, gz, center, surface);
         }
         int own = grid.height(gx, gz);
         int upper = own;
@@ -720,6 +780,93 @@ public final class TerrainSampler {
             counts[3] += height != limited ? 1 : 0;
         }
         return new ColumnSample(height, ColumnSample.NO_WATER, WaterType.NONE, surface);
+    }
+
+    /**
+     * A water column next to water at another level is part of a step (see
+     * {@link StepRole}). The upper reach's last row is a sill one block deep.
+     * The lower reach's first row is the drop: its bed sits a block below
+     * every lower-or-level neighbour that is not a drop itself, so at its
+     * bottom no source block touches it and its falling water can never turn
+     * into a source.
+     */
+    private ColumnSample resolveWater(Grid grid, int gx, int gz, Raw center, SurfaceKind surface) {
+        int level = center.waterLevel();
+        int upper = level;
+        boolean lower = false;
+        for (int[] side : SIDES) {
+            Raw n = grid.raw(gx + side[0], gz + side[1]);
+            if (n.isWater()) {
+                upper = Math.max(upper, n.waterLevel());
+                lower |= n.waterLevel() < level;
+            }
+        }
+        if (upper > level) {
+            int bed = center.height();
+            for (int[] side : SIDES) {
+                int nx = gx + side[0];
+                int nz = gz + side[1];
+                Raw n = grid.raw(nx, nz);
+                if (n.isWater() && n.waterLevel() <= level && !this.isDrop(grid, nx, nz, n)) {
+                    bed = Math.min(bed, n.height() - 1);
+                }
+            }
+            return new ColumnSample(bed, level, center.waterType(), surface, StepRole.DROP, upper);
+        }
+        if (lower) {
+            return new ColumnSample(level - 1, level, center.waterType(), SurfaceKind.GRAVEL, StepRole.SILL, level);
+        }
+        return new ColumnSample(center.height(), level, center.waterType(), surface);
+    }
+
+    private boolean isDrop(Grid grid, int gx, int gz, Raw raw) {
+        for (int[] side : SIDES) {
+            Raw n = grid.raw(gx + side[0], gz + side[1]);
+            if (n.isWater() && n.waterLevel() > raw.waterLevel()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Floodplain height for a channel family at a column's belt foot, for debugging. */
+    double debugRim(boolean river, double x, double z) {
+        ChannelField field = river ? this.rivers : this.creeks;
+        double[] foot = field.beltFoot(x, z);
+        return this.rimAlong(field, foot[0], foot[1]);
+    }
+
+    /** River and creek steps near a point, for debugging: {cx, cz, ux, uz, upper, lower}. */
+    List<double[]> debugSteps(double x, double z) {
+        List<double[]> out = new ArrayList<>(this.riverSteps.stepsNear(x, z));
+        out.addAll(this.creekSteps.stepsNear(x, z));
+        return out;
+    }
+
+    /** Creek level details at a column, for debugging. */
+    String debugRaw(int x, int z) {
+        ChannelField.Probe r = this.rivers.probe(x, z);
+        return this.raw(x, z).toString() + " river d=" + r.distance() + " w=" + r.width() + " lvl=" + this.channelLevel(this.riverSteps, this.rivers, x, z);
+    }
+
+    String debugCreekLevel(int x, int z) {
+        return this.debugLevel(false, x, z);
+    }
+
+    String debugLevel(boolean river, int x, int z) {
+        ChannelField field = river ? this.rivers : this.creeks;
+        StepField steps = river ? this.riverSteps : this.creekSteps;
+        double[] foot = field.beltFoot(x, z);
+        StepField.Level l = steps.levelAt(x, z, 0.0);
+        ChannelField.Probe p = field.probe(x, z);
+        return "foot " + Math.round(foot[0]) + "," + Math.round(foot[1]) + " d=" + String.format("%.1f", foot[2]) + " level " + l
+            + " junction " + this.junctionLevel(foot[0], foot[1]) + " rim " + String.format("%.2f", this.rimAlong(field, foot[0], foot[1]))
+            + " half " + String.format("%.2f", p.halfWidth()) + " " + steps.debugSegment(x, z) + " WALK " + steps.debugWalk(x, z, 300);
+    }
+
+    /** Why step sites were rejected so far, for debugging. */
+    String debugRejections(boolean river) {
+        return (river ? this.riverSteps : this.creekSteps).rejectionCounts().toString();
     }
 
     /** River field at a column, for debugging meanders. */
@@ -798,7 +945,7 @@ public final class TerrainSampler {
         double riverEdge = riverD - riverHalf;
         // The probe's centerline point (and so the level) is only trusted where its distance agrees with the robust one.
         double riverTrust = 1.0 - TerrainMath.smoothstep(2.0, 8.0, riverDist - riverD);
-        Level riverLevel = hasRiver && riverEdge < RIVER_REACH ? this.level(this.rivers, river, riverEdge, x, z) : null;
+        StepField.Level riverLevel = hasRiver && riverEdge < RIVER_REACH ? this.channelLevel(this.riverSteps, this.rivers, x, z) : null;
 
         // Creeks: same rules, fading in and out, and dropping to the river level near a river.
         ChannelField.Probe creek = this.creeks.probe(x, z);
@@ -824,7 +971,7 @@ public final class TerrainSampler {
         boolean creekWater = hasCreek && creekHalf >= 0.6;
         double creekEdge = creekD - creekHalf;
         double creekTrust = 1.0 - TerrainMath.smoothstep(2.0, 8.0, creekDist - creekD);
-        Level creekLevel = hasCreek && creekEdge < CREEK_REACH ? this.level(this.creeks, creek, creekEdge, x, z) : null;
+        StepField.Level creekLevel = hasCreek && creekEdge < CREEK_REACH ? this.channelLevel(this.creekSteps, this.creeks, x, z) : null;
 
         // Where a creek meets a river at a different level, the higher one pours over the lower one:
         // the lower one's banks near the junction stand at the higher level. That counts the other's own
@@ -873,7 +1020,7 @@ public final class TerrainSampler {
         }
         double oxbowEdge = oxbow != null ? oxbowOut[0] : Double.POSITIVE_INFINITY;
         if (oxbow != null) {
-            h = this.shore(h, oxbow.waterLevel(), oxbowEdge + wobble, shores.pondFlat(), 0.0, OxbowField.REACH - SHORE_WOBBLE);
+            h = this.shore(h, this.oxbowLevel(oxbow), oxbowEdge + wobble, shores.pondFlat(), 0.0, OxbowField.REACH - SHORE_WOBBLE);
         }
         if (creekLevel != null) {
             // Full wherever the creek has water; past its head it fades with the valley. It fades by moving
@@ -921,7 +1068,8 @@ public final class TerrainSampler {
         if (oxbow != null && oxbowEdge < 0.0 && riverD >= riverHalf + OxbowField.RIVER_GAP) {
             double e = -oxbowEdge;
             int depth = waterDepth(oxbow.depth(), e, ramp);
-            return new Raw(h, 0.0, oxbow.waterLevel() - depth, oxbow.waterLevel(), WaterType.OXBOW, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
+            int level = this.oxbowLevel(oxbow);
+            return new Raw(h, 0.0, level - depth, level, WaterType.OXBOW, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
         }
         if (pond != null && pondEdge < 0.0) {
             double e = -pondEdge;
@@ -953,118 +1101,81 @@ public final class TerrainSampler {
     }
 
     /**
-     * Water level of the channel cross-section through a column. The
-     * column's foot is the centerline point square across from it, which is
-     * the same for every column straight across the channel, so a level step
-     * runs square to the flow. From there the floodplain height is read
-     * every {@link #STEP_PROBE} blocks along the centerline both ways and
-     * averaged, so short bumps and dips never make a step of their own.
-     * Below a step (the level rises within {@link #STEP_HOLD} blocks
-     * upstream) the banks keep the upper level, then ease down to their own
-     * over {@link #STEP_EASE}.
+     * Water level of a channel near a column, from its step field. Columns
+     * too far from the belt for the step field to tell (the far ends of wide
+     * shore ramps) take the floodplain height less one.
      */
-    private Level level(ChannelField field, int x, int z) {
-        // Every column of a cross-section has (nearly) the same foot, so the work is shared: it is
-        // done once per block of centerline, from the foot rounded to the block, and cached.
-        double[] foot = field.squareFoot(x, z);
-        CellCache<Level> cache = field == this.rivers ? this.riverProfiles : this.creekProfiles;
-        return cache.get((int) Math.round(foot[0]), (int) Math.round(foot[1]));
+    private StepField.Level channelLevel(StepField steps, ChannelField field, double x, double z) {
+        double[] foot = field.beltFoot(x, z);
+        double rim = this.rimAlong(field, foot[0], foot[1]);
+        StepField.Level level = steps.levelAt(x, z, rim);
+        return level != null ? level : new StepField.Level(TerrainMath.floor(rim) - 1, 0.0, rim, Double.POSITIVE_INFINITY);
     }
 
-    /**
-     * {@link #level} where it matters, near the water. Further out it only
-     * sets the far end of a wide shore ramp, so the floodplain height at the
-     * probe's quick centerline point does.
-     */
-    private Level level(ChannelField field, ChannelField.Probe probe, double edge, int x, int z) {
-        if (edge < LEVEL_NEAR) {
-            return this.level(field, x, z);
-        }
-        double rim = this.rimAlong(field, probe.centerX(), probe.centerZ());
-        return new Level(TerrainMath.floor(rim) - 1, 0.0, rim);
+    /** Water level of an oxbow: the river's level where it was cut off. */
+    private int oxbowLevel(OxbowField.Oxbow oxbow) {
+        return this.oxbowLevels.get(oxbow.cellX(), oxbow.cellZ())[0];
     }
 
-    /** {@link #level} for the centerline point square across from block (kx, kz). */
-    private Level profile(ChannelField field, int kx, int kz) {
-        int span = field == this.rivers ? STEP_SAMPLES : CREEK_STEP_SAMPLES;
-        // The samples sit on the centerline, so they are read exactly: across a tight bend a lattice
-        // would mix in the other arm.
-        int reach = span + LIFT_SAMPLES;
-        double[] rims = new double[2 * reach + 1];
-        double[] foot = field.squareFoot(kx, kz);
-        rims[reach] = this.rimAlong(field, foot[0], foot[1]);
-        for (int dir = -1; dir <= 1; dir += 2) {
-            double[] at = foot;
-            for (int k = 1; k <= reach; k++) {
-                at = field.walk(at[0], at[1], dir * STEP_PROBE);
-                rims[reach + dir * k] = this.rimAlong(field, at[0], at[1]);
-            }
+    /** Distance from a point to the nearest oxbow or pond edge, or a large value. */
+    private double stillWaterDistance(double x, double z) {
+        double best = 1.0e9;
+        double[] out = new double[2];
+        if (this.oxbows.nearest(x, z, out) != null) {
+            best = out[0];
         }
-        // The water may not climb faster than LEVEL_SLOPE along the channel, so steps stay far apart:
-        // each height is held below every other one plus that slope times the distance between them.
-        double[] held = rims.clone();
-        for (int i = 0; i < rims.length; i++) {
-            for (int j = 0; j < rims.length; j++) {
-                held[i] = Math.min(held[i], rims[j] + Math.abs(i - j) * STEP_PROBE * LEVEL_SLOPE);
-            }
-        }
-        rims = held;
-        // A triangle-weighted average: on a steady slope it is the point's own height, and it changes
-        // smoothly as the window slides, so a level only changes where it really crosses a whole block.
-        // It is taken here and at the samples nearby, which is the level the water has there.
-        double[] averaged = new double[2 * LIFT_SAMPLES + 1];
-        for (int i = 0; i < averaged.length; i++) {
-            double sum = 0.0;
-            double total = 0.0;
-            for (int k = -span; k <= span; k++) {
-                double w = span + 1 - Math.abs(k);
-                sum += w * rims[i + span + k];
-                total += w;
-            }
-            averaged[i] = sum / total;
-        }
-        int center = LIFT_SAMPLES;
-        double rim = averaged[center];
-        int level = TerrainMath.floor(rim) - 1;
-        // Distance to the nearest stretch upstream with higher water, from where its level begins.
-        double below = Double.POSITIVE_INFINITY;
-        for (int dir = -1; dir <= 1; dir += 2) {
-            for (int k = 1; k <= LIFT_SAMPLES; k++) {
-                int i = center + dir * k;
-                if (TerrainMath.floor(averaged[i]) - 1 > level) {
-                    double r0 = averaged[i - dir];
-                    double r1 = averaged[i];
-                    double t = r1 > r0 ? TerrainMath.clamp01((level + 2 - r0) / (r1 - r0)) : 0.0;
-                    below = Math.min(below, (k - 1 + t) * STEP_PROBE);
-                    break;
+        double cell = this.settings.ponds().cellSize();
+        int cx = TerrainMath.floor(x / cell);
+        int cz = TerrainMath.floor(z / cell);
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                PondField.Pond pond = this.ponds.candidateAt(cx + dx, cz + dz);
+                if (pond != null) {
+                    double px = x - pond.x();
+                    double pz = z - pond.z();
+                    double rho = Math.sqrt(px * px + pz * pz);
+                    best = Math.min(best, rho - this.ponds.edgeRadius(pond, px, pz, rho));
                 }
             }
         }
-        double lift = 1.0 - TerrainMath.smoothstep(STEP_HOLD, STEP_HOLD + STEP_EASE, below);
-        return new Level(level, lift, rim);
+        return best;
+    }
+
+    /** Distance from a point to the water's edge of a channel family, or a large value where it has no water. */
+    private double channelWaterDistance(ChannelField field, double x, double z) {
+        // Width is read at the column near a channel but at the belt further out, so one probe can miss water
+        // that starts close by: probe rings around the point too. A probe's distance plus its offset from the
+        // point bounds the point's own distance.
+        double best = 1.0e9;
+        for (int ring = 0; ring <= 3; ring++) {
+            double r = ring * 8.0;
+            int n = ring == 0 ? 1 : 6 * ring;
+            for (int i = 0; i < n; i++) {
+                double a = 2.0 * Math.PI * i / n;
+                ChannelField.Probe p = field.probe(x + Math.cos(a) * r, z + Math.sin(a) * r);
+                if (p.halfWidth() >= 0.6) {
+                    best = Math.min(best, Math.abs(p.smooth()) - p.halfWidth() + r);
+                }
+            }
+        }
+        return best;
     }
 
     /**
-     * Floodplain height that sets the river's water level near a point: the
-     * same averaged height {@link #level} uses, so a creek joining the river
-     * is held to the level the river really has there. Interpolated from a
-     * cached lattice.
+     * For a point on a creek: the level of a river the creek runs into
+     * nearby, or {@link StepField#NO_LEVEL}. Within this reach the creek
+     * may meet the river, so its level there is pinned to the river's.
      */
-    private double riverLevelRim(double x, double z) {
-        CellCache<Double> cache = this.riverLevels;
-        double gx = x / RIM_LATTICE;
-        double gz = z / RIM_LATTICE;
-        int i = TerrainMath.floor(gx);
-        int j = TerrainMath.floor(gz);
-        double fx = gx - i;
-        double fz = gz - j;
-        double top = TerrainMath.lerp(cache.get(i, j), cache.get(i + 1, j), fx);
-        double bottom = TerrainMath.lerp(cache.get(i, j + 1), cache.get(i + 1, j + 1), fx);
-        return TerrainMath.lerp(top, bottom, fz);
-    }
-
-    private double riverLevelRimExact(int x, int z) {
-        return this.level(this.rivers, x, z).rim();
+    private int junctionLevel(double x, double z) {
+        ChannelField.Probe river = this.rivers.probe(x, z);
+        if (river.width() <= 0.0) {
+            return StepField.NO_LEVEL;
+        }
+        double reach = StepField.JUNCTION_RUN + 4.0;
+        if (Math.abs(river.smooth()) - river.halfWidth() > reach) {
+            return StepField.NO_LEVEL;
+        }
+        return this.channelLevel(this.riverSteps, this.rivers, river.centerX(), river.centerZ()).water();
     }
 
     /**
@@ -1076,11 +1187,15 @@ public final class TerrainSampler {
      * column's centerline point is not trusted, the floodplain height is
      * read at its belt centerline point instead.
      */
-    private double bank(ChannelField field, ChannelField.Probe probe, Level level, double trust, double distance, double flat) {
+    private double bank(ChannelField field, ChannelField.Probe probe, StepField.Level level, double trust, double distance, double flat) {
         double loose = TerrainMath.lerp(this.rimAlong(field, probe.beltCenterX(), probe.beltCenterZ()), level.rim(), trust) - 1.0;
-        double exact = TerrainMath.lerp(loose, level.bank(), trust);
+        // The flush strip always sits at the water's own bank height: the water may have had to cut
+        // well below its floodplain, and land standing at the floodplain beside it would be a cliff.
+        double exact = level.bank();
         double far = Math.max(loose, exact);
-        return TerrainMath.lerp(far, exact, 1.0 - TerrainMath.smoothstep(flat + 2.0, flat + 10.0, distance));
+        // Where the water had to cut below its floodplain, the bank rises back to it over a longer ramp.
+        double deficit = Math.max(0.0, far - exact);
+        return TerrainMath.lerp(far, exact, 1.0 - TerrainMath.smoothstep(flat + 2.0, flat + 10.0 + 2.5 * deficit, distance));
     }
 
     /**
@@ -1095,9 +1210,9 @@ public final class TerrainSampler {
     }
 
     /** A level whose banks rise by {@code gap} near other, higher water {@code distance} blocks away. */
-    private static Level lifted(Level level, double gap, double distance) {
+    private static StepField.Level lifted(StepField.Level level, double gap, double distance) {
         double lift = gap * (1.0 - TerrainMath.smoothstep(STEP_HOLD, STEP_HOLD + STEP_EASE, distance));
-        return lift > level.lift() ? new Level(level.water(), lift, level.rim()) : level;
+        return lift > level.lift() ? new StepField.Level(level.water(), lift, level.rim(), level.stepDistance()) : level;
     }
 
     /**
@@ -1144,15 +1259,8 @@ public final class TerrainSampler {
         double[] smooth = new double[2];
         this.rivers.smoothDistances(cx, cz, smooth);
         double riverBelt = Math.abs(smooth[1]);
-        double near = 1.0 - TerrainMath.smoothstep(12.0, 32.0, Math.abs(smooth[0]) - riverWidth * 0.5);
-        double riverRim = 0.0;
-        if (near < 1.0) {
-            double[] riverFoot = this.rivers.beltFoot(cx, cz);
-            riverRim = this.floodplain(riverFoot[0], riverFoot[1], this.rivers.settings().waterRelief());
-        }
-        if (near > 0.0) {
-            riverRim = TerrainMath.lerp(riverRim, this.riverLevelRim(cx, cz), near);
-        }
+        double[] riverFoot = this.rivers.beltFoot(cx, cz);
+        double riverRim = this.floodplain(riverFoot[0], riverFoot[1], this.rivers.settings().waterRelief());
         return this.capToRiver(rim, riverRim, riverBelt, riverWidth);
     }
 

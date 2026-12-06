@@ -46,6 +46,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 import software.hibiscus.hearthlands.terrain.ColumnSample;
+import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
 
@@ -151,8 +152,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         ChunkPos pos = chunk.getPos();
         int x0 = pos.getMinBlockX();
         int z0 = pos.getMinBlockZ();
-        // One column of border so water steps toward neighboring chunks can be found.
-        ColumnSample[] area = s.sampler().sampleArea(x0 - 1, z0 - 1, 18, 18);
+        ColumnSample[] area = s.sampler().sampleArea(x0, z0, 16, 16);
 
         LevelHeightAccessor heightAccessor = chunk.getHeightAccessorForGeneration();
         int minY = Math.max(heightAccessor.getMinY(), this.settings.minY());
@@ -175,7 +175,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
             BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
             for (int dz = 0; dz < 16; dz++) {
                 for (int dx = 0; dx < 16; dx++) {
-                    ColumnSample column = area[(dz + 1) * 18 + dx + 1];
+                    ColumnSample column = area[dz * 16 + dx];
                     int x = x0 + dx;
                     int z = z0 + dz;
                     int columnTop = Math.min(ColumnPalette.topY(column), maxY);
@@ -188,8 +188,8 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
                         oceanFloor.update(dx, y, dz, state);
                         worldSurface.update(dx, y, dz, state);
                     }
-                    if (column.hasWater()) {
-                        this.markCascades(chunk, area, dx, dz, column, mutable.set(x, 0, z));
+                    if (column.step() != StepRole.NONE) {
+                        this.markStep(chunk, column, mutable.set(x, 0, z));
                     }
                 }
             }
@@ -201,19 +201,12 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Water is placed as still source blocks. Only where a reach steps down
-     * into a lower one does it need a fluid tick, so it can cascade.
+     * Water is placed already settled, so it needs no fluid ticks. Steps get
+     * them anyway: if the water there were not stable, it would move in the
+     * first ticks rather than whenever a player happens to touch it.
      */
-    private void markCascades(ChunkAccess chunk, ColumnSample[] area, int dx, int dz, ColumnSample column, BlockPos.MutableBlockPos pos) {
-        int lowest = column.waterLevel();
-        int[][] sides = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-        for (int[] side : sides) {
-            ColumnSample n = area[(dz + 1 + side[1]) * 18 + dx + 1 + side[0]];
-            if (n.hasWater() && n.waterLevel() < lowest) {
-                lowest = n.waterLevel();
-            }
-        }
-        for (int y = lowest + 1; y <= column.waterLevel(); y++) {
+    private void markStep(ChunkAccess chunk, ColumnSample column, BlockPos.MutableBlockPos pos) {
+        for (int y = column.height() + 1; y <= column.surfaceY(); y++) {
             chunk.markPosForPostProcessing(pos.setY(y));
         }
     }

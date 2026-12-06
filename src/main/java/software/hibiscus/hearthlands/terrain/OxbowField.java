@@ -6,8 +6,6 @@
 
 package software.hibiscus.hearthlands.terrain;
 
-import java.util.function.DoubleBinaryOperator;
-
 import software.hibiscus.hearthlands.terrain.noise.CellCache;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
 
@@ -32,8 +30,11 @@ final class OxbowField {
         double halfWidth,
         double halfAngle,
         int depth,
-        int waterLevel,
-        double rimHeight
+        int cellX,
+        int cellZ,
+        /** The point on the river centerline the oxbow was cut off from; its level is the river's level there. */
+        double riverX,
+        double riverZ
     ) {
         /**
          * Distance from the crescent edge, negative inside. {@code fraction}
@@ -64,15 +65,12 @@ final class OxbowField {
     private final long seed;
     private final TerrainSettings.Oxbows settings;
     private final ChannelField rivers;
-    /** Floodplain height at a point on the river's centerline, which sets the river's water level there. */
-    private final DoubleBinaryOperator riverRim;
     private final CellCache<Oxbow> cache;
 
-    OxbowField(long seed, TerrainSettings.Oxbows settings, ChannelField rivers, DoubleBinaryOperator riverRim) {
+    OxbowField(long seed, TerrainSettings.Oxbows settings, ChannelField rivers) {
         this.seed = Hashing.derive(seed, "oxbows");
         this.settings = settings;
         this.rivers = rivers;
-        this.riverRim = riverRim;
         this.cache = new CellCache<>(1024, this::candidate);
     }
 
@@ -112,10 +110,8 @@ final class OxbowField {
         double radius = bendRadius + width * 0.5 + RIVER_GAP + halfWidth;
         int depthRange = Math.max(0, s.maxDepth() - s.minDepth());
         int depth = s.minDepth() + (int) (Hashing.unit(Hashing.mix(h + 4)) * (depthRange + 1));
-        double rimHeight = this.riverRim.applyAsDouble(q[0], q[1]);
-        int waterLevel = TerrainMath.floor(rimHeight) - 1;
         return new Oxbow(
-            centerX, centerZ, -inX, -inZ, radius, halfWidth, Math.toRadians(s.arcDegrees() * 0.5), Math.max(1, depth), waterLevel, rimHeight
+            centerX, centerZ, -inX, -inZ, radius, halfWidth, Math.toRadians(s.arcDegrees() * 0.5), Math.max(1, depth), cellX, cellZ, q[0], q[1]
         );
     }
 

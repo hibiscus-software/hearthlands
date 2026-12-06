@@ -65,7 +65,7 @@ tasks.named('test', Test).configure {
     maxHeapSize = '2g'
 }
 
-// Headless terrain preview: ./gradlew renderTerrain -Pseed=12345 -Px=0 -Pz=0 -Psize=4096 [-Pscale=1]
+// Headless terrain preview: ./gradlew renderTerrain -Pseed=12345 -Px=0 -Pz=0 -Psize=4096 [-Pscale=1] [-Pout=dir]
 tasks.register('renderTerrain', JavaExec) {
     group = 'hearthlands'
     description = 'Renders the Hearthlands terrain sampler to PNGs in build/terrain-preview.'
@@ -78,7 +78,26 @@ tasks.register('renderTerrain', JavaExec) {
         providers.gradleProperty('z').orElse('0').get(),
         providers.gradleProperty('size').orElse('4096').get(),
         providers.gradleProperty('scale').orElse('1').get(),
-        layout.buildDirectory.dir('terrain-preview').get().asFile.absolutePath
+        providers.gradleProperty('out').map { file(it).absolutePath }.orElse(layout.buildDirectory.dir('terrain-preview').get().asFile.absolutePath).get()
+    )
+}
+
+// Single-thread chunk timing: ./gradlew timeChunks [-Pseed=12345 -Px=0 -Pz=0 -Pradius=16 -Prounds=3]
+tasks.register('timeChunks', JavaExec) {
+    group = 'hearthlands'
+    description = 'Times terrain sampling per chunk on one thread.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'software.hibiscus.hearthlands.terrain.debug.ChunkTiming'
+    maxHeapSize = '2g'
+    if (providers.gradleProperty('jfr').isPresent()) {
+        jvmArgs "-XX:StartFlightRecording=filename=${providers.gradleProperty('jfr').get()},settings=profile"
+    }
+    args(
+        providers.gradleProperty('seed').orElse('12345').get(),
+        providers.gradleProperty('x').orElse('0').get(),
+        providers.gradleProperty('z').orElse('0').get(),
+        providers.gradleProperty('radius').orElse('16').get(),
+        providers.gradleProperty('rounds').orElse('3').get()
     )
 }
 
@@ -121,4 +140,17 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// Runs a debug tool from the test sources: ./gradlew debugTool -Pmain=terrain.AreaDump -Pargs="12345 0 0 32 24"
+tasks.register('debugTool', JavaExec) {
+    group = 'hearthlands'
+    description = 'Runs a terrain debug tool from the test sources.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'software.hibiscus.hearthlands.' + providers.gradleProperty('main').orElse('terrain.AreaDump').get()
+    maxHeapSize = '6g'
+    if (providers.gradleProperty('jfr').isPresent()) {
+        jvmArgs "-XX:StartFlightRecording=filename=${providers.gradleProperty('jfr').get()},settings=profile"
+    }
+    args((providers.gradleProperty('args').orElse('').get()).split(' ').findAll { !it.isEmpty() })
 }

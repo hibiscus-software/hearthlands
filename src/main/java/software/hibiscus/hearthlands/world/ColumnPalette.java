@@ -7,9 +7,11 @@
 package software.hibiscus.hearthlands.world;
 
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import software.hibiscus.hearthlands.terrain.ColumnSample;
+import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
@@ -31,6 +33,10 @@ final class ColumnPalette {
     private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
     private static final BlockState MUD = Blocks.MUD.defaultBlockState();
     static final BlockState WATER = Blocks.WATER.defaultBlockState();
+    /** Falling water (not a source), as it settles in a step's drop row. */
+    static final BlockState FALLING_WATER = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8);
+    /** The thin overflow from a sill, one below a source in height, on top of the drop row. */
+    static final BlockState OVERFLOW = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1);
 
     /** Bedrock rises at most this far above the floor, thinning out like vanilla's. */
     private static final int BEDROCK_LAYERS = 5;
@@ -49,12 +55,18 @@ final class ColumnPalette {
 
     /** Highest non-air Y of a column. */
     static int topY(ColumnSample column) {
-        return column.hasWater() ? Math.max(column.height(), column.waterLevel()) : column.height();
+        return column.hasWater() ? Math.max(column.height(), column.surfaceY()) : column.height();
     }
 
     BlockState stateAt(ColumnSample column, int x, int y, int z) {
         if (y > column.height()) {
-            return column.hasWater() && y <= column.waterLevel() ? WATER : AIR;
+            if (!column.hasWater()) {
+                return AIR;
+            }
+            if (column.step() == StepRole.DROP) {
+                return y < column.upper() ? FALLING_WATER : y == column.upper() ? OVERFLOW : AIR;
+            }
+            return y <= column.waterLevel() ? WATER : AIR;
         }
         if (y < this.minY + BEDROCK_LAYERS) {
             double chance = 1.0 - (double) (y - this.minY) / BEDROCK_LAYERS;

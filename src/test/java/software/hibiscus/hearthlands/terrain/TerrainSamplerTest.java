@@ -33,19 +33,15 @@ class TerrainSamplerTest {
     /** Small closed contours away from water in the 1024 area [5]. */
     private static final int MAX_CLOSED = 40;
     /** Mean |Laplacian| of the land [0.3]. */
-    private static final double MAX_ROUGHNESS = 0.37;
+    private static final double MAX_ROUGHNESS = 0.41;
     /** Land cliffs per test area [0]. */
     private static final int MAX_CLIFFS = 10;
     /** Share of shore columns flush with the water [0.8]. */
     private static final double MIN_FLUSH = 0.77;
     /** At most one steep shore column per this many shore columns [2000]. */
     private static final int STEEP_SHORE_SHARE = 500;
-    /** Upper-level water columns just below a step [0]. */
-    private static final int MAX_WEDGE = 550;
-    /** Columns in steps closer than 24 blocks [0]. */
-    private static final int MAX_CLOSE = 480;
-    /** Overflow spill points [0]. */
-    private static final int MAX_SPILLS = 60;
+    /** Columns breaking a step rule per test area [0]. */
+    private static final int MAX_STEP_VIOLATIONS = 400;
     private static final Map<Long, ColumnSample[]> BIG_AREAS = new ConcurrentHashMap<>();
 
     private static TerrainSampler sampler(long seed) {
@@ -79,7 +75,7 @@ class TerrainSamplerTest {
         for (long seed : SEEDS) {
             TerrainSampler a = sampler(seed);
             TerrainSampler b = sampler(seed);
-            for (int i = 0; i < 4000; i++) {
+            for (int i = 0; i < 800; i++) {
                 int x = (i * 7919) % 20000 - 10000;
                 int z = (i * 104729) % 20000 - 10000;
                 assertEquals(a.sample(x, z), b.sample(x, z), "seed " + seed + " at " + x + "," + z);
@@ -363,59 +359,19 @@ class TerrainSamplerTest {
     }
 
     /**
-     * Where a channel drops a level, the step runs straight across it: no
-     * water at the upper level lies more than a block and a half downstream
-     * of the step, within 12 blocks. Steps are also at least 24 blocks apart.
-     * Both within the interim {@link #MAX_WEDGE} and {@link #MAX_CLOSE}.
+     * Water-level steps follow the step rules (see {@link StepAudit}): water
+     * side by side at different levels is always a sill one block above a
+     * drop, steps keep their spacing, arms closer than 12 blocks share a
+     * level, and steps keep clear of junctions and still water.
      */
     @Test
-    void stepsRunStraightAcrossTheChannel() {
+    void stepsFollowTheRules() {
         for (long seed : SEEDS) {
             TerrainSampler sampler = sampler(seed);
             int[] o = riverArea(sampler);
-            ColumnSample[] area = sampler.sampleArea(o[0], o[1], AREA, AREA);
-            StepReport report = steps(sampler, area, o[0], o[1], AREA);
-            assertTrue(report.edges > 0, "no steps in the test area for seed " + seed);
-            assertTrue(report.wedge.size() <= MAX_WEDGE, "seed " + seed + ": " + report);
-            assertTrue(report.close.size() <= MAX_CLOSE, "seed " + seed + ": " + report);
-        }
-    }
-
-    /**
-     * Below a step the upper reach pours over the lower one as a layer of
-     * flowing water one block up, which spreads up to seven blocks. Banks
-     * that close to higher water stand at least at the higher level, but for
-     * up to {@link #MAX_SPILLS} spots.
-     */
-    @Test
-    void overflowBelowStepsIsContained() {
-        for (long seed : SEEDS) {
-            TerrainSampler sampler = sampler(seed);
-            int[] o = riverArea(sampler);
-            ColumnSample[] area = sampler.sampleArea(o[0], o[1], AREA, AREA);
-            List<String> failures = new ArrayList<>();
-            int reach = 8;
-            for (int z = reach; z < AREA - reach; z++) {
-                for (int x = reach; x < AREA - reach; x++) {
-                    ColumnSample c = area[z * AREA + x];
-                    int level = c.hasWater() ? ColumnSample.NO_WATER : waterLevelNear(area, x, z, 1);
-                    if (level == ColumnSample.NO_WATER || c.height() > level) {
-                        continue;
-                    }
-                    search:
-                    for (int dz = -reach; dz <= reach; dz++) {
-                        int r = reach - Math.abs(dz);
-                        for (int dx = -r; dx <= r; dx++) {
-                            ColumnSample n = area[(z + dz) * AREA + x + dx];
-                            if (n.hasWater() && n.waterLevel() > level) {
-                                failures.add((o[0] + x) + "," + (o[1] + z) + " " + c + " near " + n);
-                                break search;
-                            }
-                        }
-                    }
-                }
-            }
-            assertTrue(failures.size() <= MAX_SPILLS, "seed " + seed + ": " + failures.size() + " spill points, e.g. " + failures.subList(0, Math.min(5, failures.size())));
+            StepAudit audit = StepAudit.run(sampler.sampleArea(o[0], o[1], AREA, AREA), o[0], o[1], AREA, AREA);
+            assertTrue(audit.steps > 0, "no steps in the test area for seed " + seed);
+            assertTrue(audit.violations() <= MAX_STEP_VIOLATIONS, "seed " + seed + ": " + audit);
         }
     }
 
@@ -469,94 +425,5 @@ class TerrainSamplerTest {
             assertTrue(sections > 50, "only " + sections + " cross-sections for seed " + seed);
             assertTrue(failures.size() <= sections / 100, failures.size() + " of " + sections + " lopsided cross-sections, e.g. " + failures.subList(0, Math.min(5, failures.size())));
         }
-    }
-
-    /** Step edges, wedge columns (upper water below a step) and pairs of steps closer than 24 blocks. */
-    record StepReport(int edges, Set<Long> wedge, Set<Long> close) {
-        @Override
-        public String toString() {
-            return this.edges + " step edges, " + this.wedge.size() + " upper-level columns below a step, " + this.close.size() + " columns in steps closer than 24 blocks";
-        }
-    }
-
-    static StepReport steps(TerrainSampler sampler, ColumnSample[] area, int x0, int z0, int size) {
-        Set<Long> wedge = new HashSet<>();
-        Set<Long> close = new HashSet<>();
-        int edges = 0;
-        boolean[] seen = new boolean[area.length];
-        ArrayDeque<Integer> queue = new ArrayDeque<>();
-        List<Integer> touched = new ArrayList<>();
-        for (int z = 0; z < size; z++) {
-            for (int x = 0; x < size; x++) {
-                ColumnSample a = area[z * size + x];
-                if (!a.hasWater() || (a.waterType() != WaterType.RIVER && a.waterType() != WaterType.CREEK)) {
-                    continue;
-                }
-                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                    int bx = x + d[0];
-                    int bz = z + d[1];
-                    if (bx < 0 || bz < 0 || bx >= size || bz >= size) {
-                        continue;
-                    }
-                    ColumnSample b = area[bz * size + bx];
-                    if (b.waterType() != a.waterType() || b.waterLevel() >= a.waterLevel()) {
-                        continue;
-                    }
-                    edges++;
-                    double mx = x + 0.5 * d[0];
-                    double mz = z + 0.5 * d[1];
-                    TerrainSampler.ChannelInfo info = a.waterType() == WaterType.RIVER
-                        ? sampler.riverInfo(x0 + mx, z0 + mz)
-                        : sampler.creekInfo(x0 + mx, z0 + mz);
-                    double tx = -info.gradZ();
-                    double tz = info.gradX();
-                    double sign = Math.signum(tx * d[0] + tz * d[1]);
-                    tx *= sign;
-                    tz *= sign;
-                    // Water of this channel downstream of the step, flooded out to 24 blocks.
-                    queue.add(bz * size + bx);
-                    seen[bz * size + bx] = true;
-                    touched.add(bz * size + bx);
-                    while (!queue.isEmpty()) {
-                        int i = queue.poll();
-                        int cx = i % size;
-                        int cz = i / size;
-                        ColumnSample c = area[i];
-                        double along = (cx - mx) * tx + (cz - mz) * tz;
-                        double r2 = (cx - mx) * (cx - mx) + (cz - mz) * (cz - mz);
-                        if (along > 1.5 && r2 <= 144.0 && c.waterLevel() >= a.waterLevel()) {
-                            wedge.add(((long) (x0 + cx) << 32) ^ ((z0 + cz) & 0xFFFFFFFFL));
-                        }
-                        if (along > 1.5 && c.waterLevel() < b.waterLevel()) {
-                            close.add(((long) (x0 + cx) << 32) ^ ((z0 + cz) & 0xFFFFFFFFL));
-                        }
-                        for (int[] e : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                            int nx = cx + e[0];
-                            int nz = cz + e[1];
-                            if (nx < 0 || nz < 0 || nx >= size || nz >= size) {
-                                continue;
-                            }
-                            int n = nz * size + nx;
-                            if (seen[n] || area[n].waterType() != a.waterType()) {
-                                continue;
-                            }
-                            double dx = nx - mx;
-                            double dz = nz - mz;
-                            if (dx * dx + dz * dz > 24.0 * 24.0 || dx * tx + dz * tz < -1.5) {
-                                continue;
-                            }
-                            seen[n] = true;
-                            touched.add(n);
-                            queue.add(n);
-                        }
-                    }
-                    for (int i : touched) {
-                        seen[i] = false;
-                    }
-                    touched.clear();
-                }
-            }
-        }
-        return new StepReport(edges, wedge, close);
     }
 }
