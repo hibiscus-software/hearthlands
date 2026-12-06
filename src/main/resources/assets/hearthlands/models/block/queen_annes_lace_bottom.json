@@ -1,0 +1,7 @@
+{
+  "parent": "hearthlands:block/queen_annes_lace_planes",
+  "textures": {
+    "particle": "#plant",
+    "plant": "hearthlands:block/queen_annes_lace_bottom"
+  }
+}

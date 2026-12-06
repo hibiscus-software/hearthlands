@@ -1,0 +1,7 @@
+{
+  "parent": "hearthlands:block/wild_lupine_planes",
+  "textures": {
+    "particle": "#plant",
+    "plant": "hearthlands:block/red_wild_lupine_bottom"
+  }
+}

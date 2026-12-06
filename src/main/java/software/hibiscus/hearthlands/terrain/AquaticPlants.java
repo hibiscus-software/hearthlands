@@ -18,7 +18,7 @@ import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
  */
 public final class AquaticPlants {
     /** Columns sampled around an area: step clearance and shore distance look this far. */
-    private static final int MARGIN = 4;
+    static final int MARGIN = 4;
     /** Wavelength of the stand noises. */
     private static final double STAND = 22.0;
     /** Wavelength of the small-group noises. */
@@ -82,10 +82,22 @@ public final class AquaticPlants {
         int w = width + 2 * MARGIN;
         int d = depth + 2 * MARGIN;
         ColumnSample[] c = this.sampler.sampleArea(x0 - MARGIN, z0 - MARGIN, w, d);
+        return this.area(c, w, MARGIN, MARGIN, x0, z0, width, depth);
+    }
+
+    /**
+     * Plants for a rectangle of columns from an already sampled grid of
+     * width {@code gw}, in which {@code (x0, z0)} is at {@code (ox, oz)}. The
+     * grid must reach {@link #MARGIN} columns past the rectangle on every side.
+     */
+    Plant[] area(ColumnSample[] c, int gw, int ox, int oz, int x0, int z0, int width, int depth) {
+        if (ox < MARGIN || oz < MARGIN || ox + width + MARGIN > gw || (oz + depth + MARGIN) * gw > c.length) {
+            throw new IllegalArgumentException("grid too small for the plant area");
+        }
         Plant[] out = new Plant[width * depth];
         for (int dz = 0; dz < depth; dz++) {
             for (int dx = 0; dx < width; dx++) {
-                out[dz * width + dx] = this.plant(c, w, dx + MARGIN, dz + MARGIN, x0 + dx, z0 + dz);
+                out[dz * width + dx] = this.plant(c, gw, dx + ox, dz + oz, x0 + dx, z0 + dz);
             }
         }
         return out;

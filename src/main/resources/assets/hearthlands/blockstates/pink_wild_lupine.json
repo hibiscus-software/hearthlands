@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=upper": {
+      "model": "hearthlands:block/pink_wild_lupine_top"
+    },
+    "half=lower": {
+      "model": "hearthlands:block/pink_wild_lupine_bottom"
+    }
+  }
+}

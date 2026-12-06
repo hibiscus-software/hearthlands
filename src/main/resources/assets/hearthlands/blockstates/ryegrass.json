@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/ryegrass_1"
+      },
+      {
+        "model": "hearthlands:block/ryegrass_2"
+      },
+      {
+        "model": "hearthlands:block/ryegrass_3"
+      },
+      {
+        "model": "hearthlands:block/ryegrass_4"
+      }
+    ]
+  }
+}

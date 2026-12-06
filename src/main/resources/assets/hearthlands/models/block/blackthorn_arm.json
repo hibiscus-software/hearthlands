@@ -1,0 +1,75 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "leaf": "hearthlands:block/blackthorn_arm",
+    "particle": "#leaf"
+  },
+  "elements": [
+    {
+      "from": [
+        5.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        5.0,
+        19.0,
+        6.0
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            6,
+            16
+          ],
+          "texture": "#leaf"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            0,
+            16
+          ],
+          "texture": "#leaf"
+        }
+      },
+      "shade_direction_override": "up"
+    },
+    {
+      "from": [
+        11.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        11.0,
+        19.0,
+        6.0
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            6,
+            16
+          ],
+          "texture": "#leaf"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            0,
+            16
+          ],
+          "texture": "#leaf"
+        }
+      },
+      "shade_direction_override": "up"
+    }
+  ]
+}

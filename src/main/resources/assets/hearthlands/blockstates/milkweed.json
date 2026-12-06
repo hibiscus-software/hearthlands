@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=upper": {
+      "model": "hearthlands:block/milkweed_top"
+    },
+    "half=lower": {
+      "model": "hearthlands:block/milkweed_bottom"
+    }
+  }
+}

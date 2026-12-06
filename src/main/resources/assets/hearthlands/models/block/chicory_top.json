@@ -1,0 +1,7 @@
+{
+  "parent": "hearthlands:block/chicory_planes",
+  "textures": {
+    "particle": "#plant",
+    "plant": "hearthlands:block/chicory_top"
+  }
+}

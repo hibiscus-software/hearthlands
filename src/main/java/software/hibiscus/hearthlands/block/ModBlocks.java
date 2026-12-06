@@ -8,12 +8,14 @@ package software.hibiscus.hearthlands.block;
 
 import java.util.List;
 
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,11 +23,19 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import software.hibiscus.hearthlands.Hearthlands;
 
 /**
- * Hearthlands blocks: five shore terrain blocks and eighteen aquatic and waterside plants.
+ * Hearthlands blocks: shore terrain blocks, aquatic and waterside plants, and meadow grasses,
+ * wildflowers and shrubs.
  * DeferredRegister sets each block's id on its properties, which 26.3 requires.
  */
 public final class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Hearthlands.MODID);
+
+    /** Outline of a one-block flower on a full-height stem. */
+    private static final VoxelShape MEDIUM_FLOWER = Block.column(8.0, 0.0, 14.0);
+    /** Outline of a low flower, half a block tall. */
+    private static final VoxelShape LOW_FLOWER = Block.column(12.0, 0.0, 8.0);
+    /** Outline of a one-block grass, like vanilla short grass. */
+    private static final VoxelShape GRASS = Block.column(12.0, 0.0, 13.0);
 
     // Terrain blocks.
 
@@ -104,6 +114,53 @@ public final class ModBlocks {
         "freshwater_kelp_plant", FreshwaterKelpPlantBlock::new, () -> plant(MapColor.WATER, SoundType.WET_GRASS)
     );
 
+    // Meadow grasses (replaceable, like vanilla grass).
+
+    public static final DeferredBlock<TallLandPlantBlock> BLUESTEM = tallPlant("bluestem", true);
+    public static final DeferredBlock<TallLandPlantBlock> SWITCHGRASS = tallPlant("switchgrass", true);
+    public static final DeferredBlock<LandPlantBlock> RYEGRASS = grass("ryegrass", ModBlockTags.MEADOW_PLANT_GROUND);
+    public static final DeferredBlock<LandPlantBlock> FESCUE = grass("fescue", ModBlockTags.MEADOW_PLANT_GROUND);
+    public static final DeferredBlock<LandPlantBlock> FOXTAIL = grass("foxtail", ModBlockTags.MEADOW_PLANT_GROUND);
+    public static final DeferredBlock<LandPlantBlock> SEDGE_TUFT = grass("sedge_tuft", ModBlockTags.SEDGE_GROUND);
+    /** A flat carpet that fills its block, so it has no random offset. */
+    public static final DeferredBlock<LandPlantBlock> CLOVER_PATCH = BLOCKS.registerBlock(
+        "clover_patch",
+        p -> new LandPlantBlock(ModBlockTags.MEADOW_PLANT_GROUND, Block.column(16.0, 0.0, 3.0), p),
+        () -> landPlant().replaceable()
+    );
+
+    // Wildflowers: two tall, one tall and low.
+
+    public static final DeferredBlock<TallLandPlantBlock> TALL_GOLDENROD = tallPlant("tall_goldenrod", false);
+    public static final DeferredBlock<TallLandPlantBlock> QUEEN_ANNES_LACE = tallPlant("queen_annes_lace", false);
+    public static final DeferredBlock<TallLandPlantBlock> CHICORY = tallPlant("chicory", false);
+    public static final DeferredBlock<TallLandPlantBlock> MILKWEED = tallPlant("milkweed", false);
+    public static final DeferredBlock<TallLandPlantBlock> PINK_WILD_LUPINE = tallPlant("pink_wild_lupine", false);
+    public static final DeferredBlock<TallLandPlantBlock> PURPLE_WILD_LUPINE = tallPlant("purple_wild_lupine", false);
+    public static final DeferredBlock<TallLandPlantBlock> RED_WILD_LUPINE = tallPlant("red_wild_lupine", false);
+    public static final DeferredBlock<TallLandPlantBlock> WHITE_WILD_LUPINE = tallPlant("white_wild_lupine", false);
+    public static final DeferredBlock<LandPlantBlock> BLACK_EYED_SUSAN = flower("black_eyed_susan", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> PURPLE_CONEFLOWER = flower("purple_coneflower", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> RED_CONEFLOWER = flower("red_coneflower", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> ASTER = flower("aster", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> WHITE_YARROW = flower("white_yarrow", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> YELLOW_YARROW = flower("yellow_yarrow", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> RED_YARROW = flower("red_yarrow", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> RED_CLOVER = flower("red_clover", MEDIUM_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> BUTTERCUP = flower("buttercup", LOW_FLOWER);
+    public static final DeferredBlock<LandPlantBlock> DAISY_PATCH = flower("daisy_patch", LOW_FLOWER);
+
+    // Shrubs: no collision, break like leaves. Blackthorn joins its neighbours like a fence.
+
+    public static final DeferredBlock<HedgeShrubBlock> BLACKTHORN = BLOCKS.registerBlock(
+        "blackthorn", HedgeShrubBlock::new, () -> shrub(SoundType.SWEET_BERRY_BUSH)
+    );
+    public static final DeferredBlock<ShrubBlock> WILD_ROSE_BRIAR = shrub("wild_rose_briar", Block.column(14.0, 0.0, 12.0), true, SoundType.SWEET_BERRY_BUSH);
+    public static final DeferredBlock<ShrubBlock> FLOWERING_HAWTHORN = shrub("flowering_hawthorn", Block.column(14.0, 0.0, 16.0), false, SoundType.GRASS);
+    public static final DeferredBlock<ShrubBlock> FRUITING_HAWTHORN = shrub("fruiting_hawthorn", Block.column(14.0, 0.0, 16.0), false, SoundType.GRASS);
+    public static final DeferredBlock<ShrubBlock> HAZEL_SHRUB = shrub("hazel_shrub", Block.column(16.0, 0.0, 16.0), false, SoundType.GRASS);
+    public static final DeferredBlock<ShrubBlock> ELDERBERRY_SHRUB = shrub("elderberry_shrub", Block.column(16.0, 0.0, 16.0), false, SoundType.GRASS);
+
     /** The seven terrain blocks. */
     public static final List<DeferredBlock<Block>> TERRAIN_BLOCKS = List.of(SPARSE_GRASS, WET_TURF, SILT, RIVER_PEBBLES, WET_SAND, PEBBLY_SAND, GRASSY_MUD);
     /** The six two-tall margin plants. */
@@ -128,6 +185,55 @@ public final class ModBlocks {
 
     private static BlockBehaviour.Properties plant(MapColor color, SoundType sound) {
         return BlockBehaviour.Properties.of().mapColor(color).noCollision().instabreak().sound(sound).pushReaction(PushReaction.POPPED);
+    }
+
+    /** No collision, instant break, grass sounds; popped by pistons and burnt by lava. */
+    private static BlockBehaviour.Properties landPlant() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.PLANT)
+            .noCollision()
+            .instabreak()
+            .sound(SoundType.GRASS)
+            .ignitedByLava()
+            .pushReaction(PushReaction.POPPED);
+    }
+
+    /** One-tall grass: replaceable, with vanilla short grass's random offset (sideways and a little down). */
+    private static DeferredBlock<LandPlantBlock> grass(String name, TagKey<Block> ground) {
+        return BLOCKS.registerBlock(
+            name, p -> new LandPlantBlock(ground, GRASS, p), () -> landPlant().replaceable().offsetType(BlockBehaviour.OffsetType.XYZ)
+        );
+    }
+
+    /** One-tall wildflower, with a random sideways offset. Not replaceable. */
+    private static DeferredBlock<LandPlantBlock> flower(String name, VoxelShape shape) {
+        return BLOCKS.registerBlock(
+            name, p -> new LandPlantBlock(ModBlockTags.MEADOW_PLANT_GROUND, shape, p), () -> landPlant().offsetType(BlockBehaviour.OffsetType.XZ)
+        );
+    }
+
+    /** Two-tall grass (replaceable) or wildflower, with a random sideways offset like vanilla double plants. */
+    private static DeferredBlock<TallLandPlantBlock> tallPlant(String name, boolean replaceable) {
+        return BLOCKS.registerBlock(name, TallLandPlantBlock::new, () -> {
+            BlockBehaviour.Properties properties = landPlant().offsetType(BlockBehaviour.OffsetType.XZ);
+            return replaceable ? properties.replaceable() : properties;
+        });
+    }
+
+    /** Shrub: breaks about as fast as leaves, no collision, not replaceable. */
+    private static BlockBehaviour.Properties shrub(SoundType sound) {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.PLANT)
+            .strength(0.2F)
+            .noCollision()
+            .noOcclusion()
+            .sound(sound)
+            .ignitedByLava()
+            .pushReaction(PushReaction.POPPED);
+    }
+
+    private static DeferredBlock<ShrubBlock> shrub(String name, VoxelShape shape, boolean thorny, SoundType sound) {
+        return BLOCKS.registerBlock(name, p -> new ShrubBlock(shape, thorny, p), () -> shrub(sound));
     }
 
     private static DeferredBlock<MarginPlantBlock> marginPlant(String name) {

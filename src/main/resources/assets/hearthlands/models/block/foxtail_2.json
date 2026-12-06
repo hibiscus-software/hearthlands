@@ -1,0 +1,10 @@
+{
+  "parent": "hearthlands:block/foxtail_planes",
+  "textures": {
+    "blade0": "hearthlands:block/foxtail_2",
+    "blade1": "hearthlands:block/foxtail_2_side",
+    "blade2": "hearthlands:block/foxtail_2_diagonal",
+    "blade3": "hearthlands:block/foxtail_2_cross",
+    "particle": "#blade0"
+  }
+}

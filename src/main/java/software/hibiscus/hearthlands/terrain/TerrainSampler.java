@@ -285,6 +285,11 @@ public final class TerrainSampler {
         return this.settings;
     }
 
+    /** The open-land height layers, for plant placement. */
+    HeightLayers layers() {
+        return this.layers;
+    }
+
     /** The base layer alone. */
     public double baseHeight(double x, double z) {
         return this.layers.base(x, z);

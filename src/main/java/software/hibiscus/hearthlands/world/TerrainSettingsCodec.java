@@ -175,6 +175,61 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.Shores::new);
     });
 
+    private static Codec<TerrainSettings.Patches> patches(TerrainSettings.Patches d) {
+        return RecordCodecBuilder.create(i -> i.group(
+            number("cell_size", d.cellSize()).forGetter(TerrainSettings.Patches::cellSize),
+            number("min_radius", d.minRadius()).forGetter(TerrainSettings.Patches::minRadius),
+            number("max_radius", d.maxRadius()).forGetter(TerrainSettings.Patches::maxRadius),
+            number("chance", d.chance()).forGetter(TerrainSettings.Patches::chance),
+            number("density", d.density()).forGetter(TerrainSettings.Patches::density)
+        ).apply(i, TerrainSettings.Patches::new));
+    }
+
+    public static final Codec<TerrainSettings.Shrubs> SHRUBS = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Shrubs d = TerrainSettings.Shrubs.DEFAULT;
+        return i.group(
+            number("hawthorn_cell", d.hawthornCell()).forGetter(TerrainSettings.Shrubs::hawthornCell),
+            number("hawthorn_chance", d.hawthornChance()).forGetter(TerrainSettings.Shrubs::hawthornChance),
+            number("hazel_cell", d.hazelCell()).forGetter(TerrainSettings.Shrubs::hazelCell),
+            number("hazel_chance", d.hazelChance()).forGetter(TerrainSettings.Shrubs::hazelChance),
+            number("elder_cell", d.elderCell()).forGetter(TerrainSettings.Shrubs::elderCell),
+            number("elder_chance", d.elderChance()).forGetter(TerrainSettings.Shrubs::elderChance),
+            number("elder_reach", d.elderReach()).forGetter(TerrainSettings.Shrubs::elderReach),
+            number("briar_chance", d.briarChance()).forGetter(TerrainSettings.Shrubs::briarChance),
+            number("thicket_cell", d.thicketCell()).forGetter(TerrainSettings.Shrubs::thicketCell),
+            number("thicket_chance", d.thicketChance()).forGetter(TerrainSettings.Shrubs::thicketChance)
+        ).apply(i, TerrainSettings.Shrubs::new);
+    });
+
+    public static final Codec<TerrainSettings.Hedgerows> HEDGEROWS = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Hedgerows d = TerrainSettings.Hedgerows.DEFAULT;
+        return i.group(
+            number("cell_size", d.cellSize()).forGetter(TerrainSettings.Hedgerows::cellSize),
+            number("chance", d.chance()).forGetter(TerrainSettings.Hedgerows::chance),
+            number("min_length", d.minLength()).forGetter(TerrainSettings.Hedgerows::minLength),
+            number("max_length", d.maxLength()).forGetter(TerrainSettings.Hedgerows::maxLength),
+            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.Hedgerows::waterClearance)
+        ).apply(i, TerrainSettings.Hedgerows::new);
+    });
+
+    public static final Codec<TerrainSettings.Meadow> MEADOW = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Meadow d = TerrainSettings.Meadow.DEFAULT;
+        return i.group(
+            number("short_grass", d.shortGrass()).forGetter(TerrainSettings.Meadow::shortGrass),
+            number("short_grass_wavelength", d.shortGrassWavelength()).forGetter(TerrainSettings.Meadow::shortGrassWavelength),
+            field(patches(d.tallGrass()), "tall_grass", d.tallGrass()).forGetter(TerrainSettings.Meadow::tallGrass),
+            field(patches(d.foxtail()), "foxtail", d.foxtail()).forGetter(TerrainSettings.Meadow::foxtail),
+            field(patches(d.clover()), "clover", d.clover()).forGetter(TerrainSettings.Meadow::clover),
+            field(patches(d.flowers()), "flowers", d.flowers()).forGetter(TerrainSettings.Meadow::flowers),
+            number("flower_region_wavelength", d.flowerRegionWavelength()).forGetter(TerrainSettings.Meadow::flowerRegionWavelength),
+            number("barren_flower_chance", d.barrenFlowerChance()).forGetter(TerrainSettings.Meadow::barrenFlowerChance),
+            number("sedge_reach", d.sedgeReach()).forGetter(TerrainSettings.Meadow::sedgeReach),
+            number("sedge_density", d.sedgeDensity()).forGetter(TerrainSettings.Meadow::sedgeDensity),
+            field(SHRUBS, "shrubs", d.shrubs()).forGetter(TerrainSettings.Meadow::shrubs),
+            field(HEDGEROWS, "hedgerows", d.hedgerows()).forGetter(TerrainSettings.Meadow::hedgerows)
+        ).apply(i, TerrainSettings.Meadow::new);
+    });
+
     public static final Codec<TerrainSettings> CODEC = RecordCodecBuilder.create(i -> {
         TerrainSettings d = TerrainSettings.DEFAULT;
         return i.group(
@@ -189,7 +244,8 @@ public final class TerrainSettingsCodec {
             field(CREEKS, "creeks", d.creeks()).forGetter(TerrainSettings::creeks),
             field(OXBOWS, "oxbows", d.oxbows()).forGetter(TerrainSettings::oxbows),
             field(PONDS, "ponds", d.ponds()).forGetter(TerrainSettings::ponds),
-            field(SHORES, "shores", d.shores()).forGetter(TerrainSettings::shores)
+            field(SHORES, "shores", d.shores()).forGetter(TerrainSettings::shores),
+            field(MEADOW, "meadow", d.meadow()).forGetter(TerrainSettings::meadow)
         ).apply(i, TerrainSettings::new);
     });
 }

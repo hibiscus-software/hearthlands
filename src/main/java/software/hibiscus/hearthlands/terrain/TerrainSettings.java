@@ -25,7 +25,8 @@ public record TerrainSettings(
     Channels creeks,
     Oxbows oxbows,
     Ponds ponds,
-    Shores shores
+    Shores shores,
+    Meadow meadow
 ) {
     /**
      * Very smooth layer that sets the overall elevation and all river water
@@ -260,6 +261,108 @@ public record TerrainSettings(
         public static final Shores DEFAULT = new Shores(2.5, 1.5, 1.0, 0.45, 0.02, 4.0, 8.0, 2.0, 0.85);
     }
 
+    /**
+     * Drifts and stands of one species on a jittered grid: a cell holds at most
+     * one, centred anywhere in it. Inside, the share of columns that get the
+     * plant is {@code density} at the centre and thins towards the edge.
+     *
+     * @param cellSize  grid cell size; at least the largest radius
+     * @param minRadius smallest drift radius
+     * @param maxRadius largest drift radius
+     * @param chance    share of cells with a drift (before terrain preferences)
+     * @param density   share of columns planted at the centre of a drift
+     */
+    public record Patches(double cellSize, double minRadius, double maxRadius, double chance, double density) {
+    }
+
+    /**
+     * Shrubs outside hedgerows: lone hawthorns and small groups, hazel
+     * clusters, elderberries near water, blackthorn thickets and wild rose
+     * tangles at the edges of tall-grass stands.
+     *
+     * @param hawthornCell   cell size of hawthorn groups (one to four shrubs)
+     * @param hawthornChance share of cells with a hawthorn group
+     * @param hazelCell      cell size of hazel clusters (three to seven shrubs)
+     * @param hazelChance    share of cells with a hazel cluster, on swell sides and in dips
+     * @param elderCell      cell size of elderberries (one or two)
+     * @param elderChance    share of cells with elderberries, if the cell's spot is near water
+     * @param elderReach     elderberries grow at most this far from water
+     * @param briarChance    share of tall-grass stands with a wild rose tangle on their edge
+     * @param thicketCell    cell size of blackthorn thickets (three to six joined pieces)
+     * @param thicketChance  share of cells with a thicket
+     */
+    public record Shrubs(
+        double hawthornCell,
+        double hawthornChance,
+        double hazelCell,
+        double hazelChance,
+        double elderCell,
+        double elderChance,
+        double elderReach,
+        double briarChance,
+        double thicketCell,
+        double thicketChance
+    ) {
+        public static final Shrubs DEFAULT = new Shrubs(14.0, 0.6, 32.0, 0.8, 18.0, 0.7, 12.0, 0.85, 80.0, 0.15);
+    }
+
+    /**
+     * Hedgerows: gently curving lines along old field boundaries, one per
+     * jittered cell at most, single or meeting at a right angle.
+     *
+     * @param cellSize       cell size
+     * @param chance         share of cells with a hedgerow (or a corner of two)
+     * @param minLength      shortest hedgerow; shorter ones (after stopping short of water) are dropped
+     * @param maxLength      longest hedgerow
+     * @param waterClearance hedgerows stop at least this far from water
+     */
+    public record Hedgerows(double cellSize, double chance, double minLength, double maxLength, double waterClearance) {
+        public static final Hedgerows DEFAULT = new Hedgerows(224.0, 0.6, 30.0, 120.0, 4.0);
+    }
+
+    /**
+     * Meadow grasses, wildflowers and shrubs on open land.
+     *
+     * @param shortGrass           share of the remaining columns covered by ryegrass and fescue
+     * @param shortGrassWavelength wavelength of the ryegrass and fescue patches
+     * @param tallGrass            bluestem and switchgrass stands
+     * @param foxtail              foxtail patches
+     * @param clover               clover carpets (with red clover in and beside them)
+     * @param flowers              wildflower drifts; {@code chance} is the share of cells with a drift in flower meadows
+     * @param flowerRegionWavelength wavelength of the noise that makes some areas flower meadows
+     * @param barrenFlowerChance   share of cells with a drift in the least flowery areas
+     * @param sedgeReach           sedge grows this far from water
+     * @param sedgeDensity         share of columns with sedge right at the water
+     * @param shrubs               shrubs outside hedgerows
+     * @param hedgerows            hedgerows
+     */
+    public record Meadow(
+        double shortGrass,
+        double shortGrassWavelength,
+        Patches tallGrass,
+        Patches foxtail,
+        Patches clover,
+        Patches flowers,
+        double flowerRegionWavelength,
+        double barrenFlowerChance,
+        double sedgeReach,
+        double sedgeDensity,
+        Shrubs shrubs,
+        Hedgerows hedgerows
+    ) {
+        public static final Meadow DEFAULT = new Meadow(
+            0.8, 28.0,
+            new Patches(44.0, 7.5, 20.0, 0.6, 0.85),
+            new Patches(20.0, 2.5, 6.0, 0.9, 0.7),
+            new Patches(20.0, 2.0, 5.0, 0.8, 0.85),
+            new Patches(18.0, 3.0, 10.0, 0.95, 0.65),
+            420.0, 0.05,
+            6.0, 0.65,
+            Shrubs.DEFAULT,
+            Hedgerows.DEFAULT
+        );
+    }
+
     public static final TerrainSettings DEFAULT = new TerrainSettings(
         63,
         -64,
@@ -272,6 +375,7 @@ public record TerrainSettings(
         Channels.CREEKS,
         Oxbows.DEFAULT,
         Ponds.DEFAULT,
-        Shores.DEFAULT
+        Shores.DEFAULT,
+        Meadow.DEFAULT
     );
 }

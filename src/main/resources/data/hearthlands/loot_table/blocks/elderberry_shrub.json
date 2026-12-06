@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthlands:elderberry_shrub"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthlands:elderberries"
+        }
+      ],
+      "rolls": 1,
+      "modifier": [
+        {
+          "type": "minecraft:set_count",
+          "count": {
+            "type": "minecraft:uniform",
+            "min": 1,
+            "max": 3
+          }
+        },
+        {
+          "type": "minecraft:explosion_decay"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthlands:blocks/elderberry_shrub"
+}

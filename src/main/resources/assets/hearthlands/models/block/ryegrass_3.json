@@ -1,0 +1,10 @@
+{
+  "parent": "hearthlands:block/ryegrass_planes",
+  "textures": {
+    "blade0": "hearthlands:block/ryegrass_3",
+    "blade1": "hearthlands:block/ryegrass_3_side",
+    "blade2": "hearthlands:block/ryegrass_3_diagonal",
+    "blade3": "hearthlands:block/ryegrass_3_cross",
+    "particle": "#blade0"
+  }
+}

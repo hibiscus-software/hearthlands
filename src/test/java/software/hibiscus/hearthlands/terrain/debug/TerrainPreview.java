@@ -17,6 +17,8 @@ import javax.imageio.ImageIO;
 
 import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
+import software.hibiscus.hearthlands.terrain.LandPlantKind;
+import software.hibiscus.hearthlands.terrain.LandPlants;
 import software.hibiscus.hearthlands.terrain.PlantKind;
 import software.hibiscus.hearthlands.terrain.ContourMetrics;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
@@ -66,7 +68,7 @@ public final class TerrainPreview {
         byte[] depth = new byte[size * size];
         AtomicLongArray counts = new AtomicLongArray(WaterType.values().length);
         byte[] plant = new byte[size * size];
-        AquaticPlants plants = new AquaticPlants(sampler);
+        LandPlants plants = new LandPlants(new AquaticPlants(sampler));
 
         int tiles = (size + TILE - 1) / TILE;
         IntStream.range(0, tiles * tiles).parallel().forEach(t -> {
@@ -77,7 +79,7 @@ public final class TerrainPreview {
             // Sample the tile at full resolution (area sampling shares neighborhoods) and pick every scale-th column.
             int bw = (w - 1) * scale + 1;
             ColumnSample[] area = sampler.sampleArea(x0 + tx * scale, z0 + tz * scale, bw, (d - 1) * scale + 1);
-            AquaticPlants.Plant[] tilePlants = scale == 1 ? plants.area(x0 + tx, z0 + tz, w, d) : null;
+            LandPlants.Decoration tilePlants = scale == 1 ? plants.decorate(x0 + tx, z0 + tz, w, d) : null;
             for (int dz = 0; dz < d; dz++) {
                 for (int dx = 0; dx < w; dx++) {
                     ColumnSample s = area[dz * scale * bw + dx * scale];
@@ -88,8 +90,9 @@ public final class TerrainPreview {
                     surface[i] = (byte) s.surface().ordinal();
                     depth[i] = (byte) (s.hasWater() ? Math.min(127, s.waterLevel() - s.height()) : 0);
                     counts.incrementAndGet(s.waterType().ordinal());
-                    AquaticPlants.Plant p = tilePlants != null ? tilePlants[dz * w + dx] : null;
-                    plant[i] = (byte) (p == null ? 0 : p.kind().ordinal() + 1);
+                    AquaticPlants.Plant p = tilePlants != null ? tilePlants.aquatic()[dz * w + dx] : null;
+                    LandPlants.Plant l = tilePlants != null ? tilePlants.land()[dz * w + dx] : null;
+                    plant[i] = (byte) (p != null ? p.kind().ordinal() + 1 : l != null ? LAND + l.kind().ordinal() : 0);
                 }
             }
         });
@@ -122,12 +125,12 @@ public final class TerrainPreview {
             withPlants.setData(terrain.getData());
             for (int i = 0; i < size * size; i++) {
                 if (plant[i] != 0) {
-                    withPlants.setRGB(i % size, i / size, PLANT_COLORS[plant[i] - 1]);
+                    withPlants.setRGB(i % size, i / size, plant[i] >= LAND ? LAND_COLORS[plant[i] - LAND] : PLANT_COLORS[plant[i] - 1]);
                 }
             }
             java.awt.Graphics2D g = withPlants.createGraphics();
             g.setColor(new java.awt.Color(255, 255, 255, 220));
-            g.fillRect(4, 4, 170, 14 * PlantKind.values().length + 8);
+            g.fillRect(4, 4, 340, 14 * LandPlantKind.values().length + 8);
             g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 11));
             for (PlantKind kind : PlantKind.values()) {
                 int y = 10 + 14 * kind.ordinal();
@@ -135,6 +138,13 @@ public final class TerrainPreview {
                 g.fillRect(10, y, 10, 10);
                 g.setColor(java.awt.Color.BLACK);
                 g.drawString(kind.name().toLowerCase(java.util.Locale.ROOT), 26, y + 9);
+            }
+            for (LandPlantKind kind : LandPlantKind.values()) {
+                int y = 10 + 14 * kind.ordinal();
+                g.setColor(new java.awt.Color(LAND_COLORS[kind.ordinal()]));
+                g.fillRect(180, y, 10, 10);
+                g.setColor(java.awt.Color.BLACK);
+                g.drawString(kind.name().toLowerCase(java.util.Locale.ROOT), 196, y + 9);
             }
             g.dispose();
             ImageIO.write(withPlants, "png", plantsFile);
@@ -211,6 +221,47 @@ public final class TerrainPreview {
         System.out.println("Wrote " + contoursFile.getAbsolutePath());
         System.out.println("Wrote " + riversFile.getAbsolutePath());
     }
+
+    /** Plant codes from this value on are land plants, in {@link LandPlantKind} order. */
+    private static final int LAND = 64;
+
+    /**
+     * Land plant dot colours, in {@link LandPlantKind} order. Grasses are muted
+     * greens so the flower and shrub colours stand out.
+     */
+    private static final int[] LAND_COLORS = {
+        0x6E9A4A, // ryegrass
+        0x86A85C, // fescue
+        0xB8B070, // foxtail
+        0x4C7A5A, // sedge tuft
+        0x3E8E3E, // clover patch
+        0x5C6FA0, // bluestem
+        0xA88A50, // switchgrass
+        0xF2C200, // tall goldenrod
+        0xF4F0E0, // queen anne's lace
+        0x6F9CFF, // chicory
+        0xD880B0, // milkweed
+        0xFF8AD0, // pink wild lupine
+        0x8040E0, // purple wild lupine
+        0xE03050, // red wild lupine
+        0xE8E8FF, // white wild lupine
+        0xFFB000, // black-eyed susan
+        0xC050C0, // purple coneflower
+        0xD03020, // red coneflower
+        0xA070FF, // aster
+        0xFFFFFF, // white yarrow
+        0xFFF060, // yellow yarrow
+        0xC02060, // red yarrow
+        0xFF4080, // red clover
+        0xFFE600, // buttercup
+        0xFAFAF0, // daisy patch
+        0x202020, // blackthorn
+        0xE05070, // wild rose briar
+        0xFFE0F0, // flowering hawthorn
+        0xA01010, // fruiting hawthorn
+        0x7A5020, // hazel shrub
+        0x3A1050, // elderberry shrub
+    };
 
     /** Plant dot colours, in {@link PlantKind} order. */
     private static final int[] PLANT_COLORS = {

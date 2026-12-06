@@ -1,0 +1,7 @@
+{
+  "parent": "hearthlands:block/milkweed_planes",
+  "textures": {
+    "particle": "#plant",
+    "plant": "hearthlands:block/milkweed_bottom"
+  }
+}

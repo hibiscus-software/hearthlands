@@ -1,0 +1,7 @@
+{
+  "parent": "hearthlands:block/goldenrod_planes",
+  "textures": {
+    "particle": "#plant",
+    "plant": "hearthlands:block/tall_goldenrod_top"
+  }
+}

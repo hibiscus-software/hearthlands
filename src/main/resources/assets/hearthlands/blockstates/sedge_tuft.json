@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/sedge_tuft_1"
+      },
+      {
+        "model": "hearthlands:block/sedge_tuft_2"
+      },
+      {
+        "model": "hearthlands:block/sedge_tuft_3"
+      },
+      {
+        "model": "hearthlands:block/sedge_tuft_4"
+      }
+    ]
+  }
+}

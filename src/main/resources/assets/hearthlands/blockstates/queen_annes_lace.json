@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=upper": {
+      "model": "hearthlands:block/queen_annes_lace_top"
+    },
+    "half=lower": {
+      "model": "hearthlands:block/queen_annes_lace_bottom"
+    }
+  }
+}

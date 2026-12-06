@@ -6,6 +6,8 @@
 
 package software.hibiscus.hearthlands.terrain.debug;
 
+import software.hibiscus.hearthlands.terrain.AquaticPlants;
+import software.hibiscus.hearthlands.terrain.LandPlants;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
 
@@ -13,7 +15,8 @@ import software.hibiscus.hearthlands.terrain.TerrainSettings;
  * Single-thread chunk timing: samples chunks the way the chunk generator
  * does (an 18 x 18 area per chunk, in a spiral like a player loading a
  * world) with one sampler, so its caches warm up as they would in game.
- * Arguments: seed, centerX, centerZ, radius in chunks, rounds.
+ * Arguments: seed, centerX, centerZ, radius in chunks, rounds, and the mode
+ * (terrain, aquatic or all: what decoration is timed on top).
  */
 public final class ChunkTiming {
     private ChunkTiming() {
@@ -25,11 +28,17 @@ public final class ChunkTiming {
         int cz = args.length > 2 ? Integer.parseInt(args[2]) >> 4 : 0;
         int radius = args.length > 3 ? Integer.parseInt(args[3]) : 16;
         int rounds = args.length > 4 ? Integer.parseInt(args[4]) : 3;
+        // terrain: sampling only; aquatic: plus the aquatic plants; all: plus the aquatic and land plants.
+        String mode = args.length > 5 ? args[5] : "terrain";
         for (int round = 0; round < rounds; round++) {
             // A fresh sampler per round, offset so no cache carries over.
             TerrainSampler sampler = new TerrainSampler(seed, TerrainSettings.DEFAULT);
+            AquaticPlants aquatic = new AquaticPlants(sampler);
+            LandPlants land = new LandPlants(aquatic);
             int ox = cx + round * (2 * radius + 8);
             long start = System.nanoTime();
+            long terrain = 0;
+            long wet = 0;
             int chunks = 0;
             for (int r = 0; r <= radius; r++) {
                 for (int dz = -r; dz <= r; dz++) {
@@ -39,13 +48,23 @@ public final class ChunkTiming {
                         }
                         int x0 = (ox + dx) << 4;
                         int z0 = (cz + dz) << 4;
+                        long t0 = System.nanoTime();
                         sampler.sampleArea(x0 - 1, z0 - 1, 18, 18);
+                        long t1 = System.nanoTime();
+                        terrain += t1 - t0;
+                        if (mode.equals("aquatic")) {
+                            aquatic.area(x0, z0, 16, 16);
+                        } else if (mode.equals("all")) {
+                            land.decorate(x0, z0, 16, 16);
+                        }
+                        wet += System.nanoTime() - t1;
                         chunks++;
                     }
                 }
             }
             double ms = (System.nanoTime() - start) / 1.0e6;
-            System.out.printf("round %d: %d chunks, %.0f ms, %.2f ms per chunk%n", round, chunks, ms, ms / chunks);
+            System.out.printf("round %d (%s): %d chunks, %.0f ms, %.2f ms per chunk (terrain %.2f, plants %.2f)%n",
+                round, mode, chunks, ms, ms / chunks, terrain / 1.0e6 / chunks, wet / 1.0e6 / chunks);
         }
     }
 }

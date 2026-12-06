@@ -1,0 +1,10 @@
+{
+  "parent": "hearthlands:block/fescue_planes",
+  "textures": {
+    "blade0": "hearthlands:block/fescue_1",
+    "blade1": "hearthlands:block/fescue_1_side",
+    "blade2": "hearthlands:block/fescue_1_diagonal",
+    "blade3": "hearthlands:block/fescue_1_cross",
+    "particle": "#blade0"
+  }
+}

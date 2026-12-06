@@ -2,6 +2,13 @@
   "values": [
     "hearthlands:eelgrass",
     "hearthlands:hornwort",
-    "hearthlands:waterweed"
+    "hearthlands:waterweed",
+    "hearthlands:bluestem",
+    "hearthlands:switchgrass",
+    "hearthlands:ryegrass",
+    "hearthlands:fescue",
+    "hearthlands:foxtail",
+    "hearthlands:sedge_tuft",
+    "hearthlands:clover_patch"
   ]
 }

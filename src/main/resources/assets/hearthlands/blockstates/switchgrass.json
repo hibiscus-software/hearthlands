@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "half=upper": [
+      {
+        "model": "hearthlands:block/switchgrass_top"
+      },
+      {
+        "model": "hearthlands:block/switchgrass_top_upright"
+      },
+      {
+        "model": "hearthlands:block/switchgrass_top_leaning"
+      },
+      {
+        "model": "hearthlands:block/switchgrass_top_spreading"
+      }
+    ],
+    "half=lower": [
+      {
+        "model": "hearthlands:block/switchgrass_bottom"
+      },
+      {
+        "model": "hearthlands:block/switchgrass_bottom_upright"
+      },
+      {
+        "model": "hearthlands:block/switchgrass_bottom_leaning"
+      },
+      {
+        "model": "hearthlands:block/switchgrass_bottom_spreading"
+      }
+    ]
+  }
+}

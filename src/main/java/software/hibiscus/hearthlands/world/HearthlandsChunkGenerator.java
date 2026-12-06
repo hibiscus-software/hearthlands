@@ -48,6 +48,7 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
+import software.hibiscus.hearthlands.terrain.LandPlants;
 import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
@@ -66,7 +67,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
             .apply(i, i.stable(HearthlandsChunkGenerator::new))
     );
 
-    private record Seeded(TerrainSampler sampler, ColumnPalette palette, AquaticPlants plants) {
+    private record Seeded(TerrainSampler sampler, ColumnPalette palette, LandPlants plants) {
     }
 
     private final TerrainSettings settings;
@@ -102,7 +103,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         Seeded current = this.seeded.get();
         if (current == null || current.sampler().seed() != seed) {
             TerrainSampler sampler = new TerrainSampler(seed, this.settings);
-            current = new Seeded(sampler, new ColumnPalette(seed, this.settings), new AquaticPlants(sampler));
+            current = new Seeded(sampler, new ColumnPalette(seed, this.settings), new LandPlants(new AquaticPlants(sampler)));
             this.seeded.set(current);
         }
         return current;
@@ -206,7 +207,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         }
     }
 
-    /** Vanilla decoration, then the aquatic and waterside plants. */
+    /** Vanilla decoration, then the aquatic, waterside and meadow plants. */
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         super.applyBiomeDecoration(level, chunk, structureManager);

@@ -1,0 +1,10 @@
+{
+  "parent": "hearthlands:block/sedge_tuft_planes",
+  "textures": {
+    "blade0": "hearthlands:block/sedge_tuft_1",
+    "blade1": "hearthlands:block/sedge_tuft_1_side",
+    "blade2": "hearthlands:block/sedge_tuft_1_diagonal",
+    "blade3": "hearthlands:block/sedge_tuft_1_cross",
+    "particle": "#blade0"
+  }
+}

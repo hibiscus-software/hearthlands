@@ -1,0 +1,10 @@
+{
+  "values": [
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:rooted_dirt",
+    "#minecraft:grass_blocks",
+    "hearthlands:sparse_grass",
+    "hearthlands:wet_turf"
+  ]
+}

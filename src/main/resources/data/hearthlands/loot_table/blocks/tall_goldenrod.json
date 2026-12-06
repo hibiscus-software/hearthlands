@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthlands:tall_goldenrod",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "hearthlands:tall_goldenrod",
+            "state": {
+              "half": "lower"
+            }
+          }
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "hearthlands:blocks/tall_goldenrod"
+}

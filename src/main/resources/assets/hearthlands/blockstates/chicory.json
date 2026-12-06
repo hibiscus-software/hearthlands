@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=upper": {
+      "model": "hearthlands:block/chicory_top"
+    },
+    "half=lower": {
+      "model": "hearthlands:block/chicory_bottom"
+    }
+  }
+}

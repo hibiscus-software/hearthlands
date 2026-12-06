@@ -20,6 +20,13 @@ public final class ModBlockTags {
      * dirt-like blocks and the Hearthlands terrain blocks ({@code hearthlands:shore_plant_ground}).
      */
     public static final TagKey<Block> SHORE_PLANT_GROUND = create("shore_plant_ground");
+    /**
+     * Ground that meadow grasses, wildflowers and shrubs stand on: grass blocks, dirt-like blocks,
+     * sparse grass and wet turf ({@code hearthlands:meadow_plant_ground}).
+     */
+    public static final TagKey<Block> MEADOW_PLANT_GROUND = create("meadow_plant_ground");
+    /** Meadow ground plus mud and grassy mud, for sedge ({@code hearthlands:sedge_ground}). */
+    public static final TagKey<Block> SEDGE_GROUND = create("sedge_ground");
 
     private ModBlockTags() {
     }

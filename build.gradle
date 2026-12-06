@@ -97,7 +97,8 @@ tasks.register('timeChunks', JavaExec) {
         providers.gradleProperty('x').orElse('0').get(),
         providers.gradleProperty('z').orElse('0').get(),
         providers.gradleProperty('radius').orElse('16').get(),
-        providers.gradleProperty('rounds').orElse('3').get()
+        providers.gradleProperty('rounds').orElse('3').get(),
+        providers.gradleProperty('mode').orElse('terrain').get()
     )
 }
 

@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "half=upper": [
+      {
+        "model": "hearthlands:block/bluestem_top"
+      },
+      {
+        "model": "hearthlands:block/bluestem_top_upright"
+      },
+      {
+        "model": "hearthlands:block/bluestem_top_leaning"
+      },
+      {
+        "model": "hearthlands:block/bluestem_top_spreading"
+      }
+    ],
+    "half=lower": [
+      {
+        "model": "hearthlands:block/bluestem_bottom"
+      },
+      {
+        "model": "hearthlands:block/bluestem_bottom_upright"
+      },
+      {
+        "model": "hearthlands:block/bluestem_bottom_leaning"
+      },
+      {
+        "model": "hearthlands:block/bluestem_bottom_spreading"
+      }
+    ]
+  }
+}

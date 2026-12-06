@@ -6,22 +6,33 @@
 
 package software.hibiscus.hearthlands.world;
 
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.GrowingPlantHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
+import software.hibiscus.hearthlands.Hearthlands;
+import software.hibiscus.hearthlands.block.HedgeShrubBlock;
 import software.hibiscus.hearthlands.block.MarginPlantBlock;
 import software.hibiscus.hearthlands.block.ModBlocks;
 import software.hibiscus.hearthlands.block.TallMarginPlantBlock;
 import software.hibiscus.hearthlands.block.TriplePart;
 import software.hibiscus.hearthlands.terrain.AquaticPlants;
+import software.hibiscus.hearthlands.terrain.LandPlantKind;
+import software.hibiscus.hearthlands.terrain.LandPlants;
 
 /**
- * Places the plants {@link AquaticPlants} picks for a chunk, in the
- * decoration stage. Each block goes only where the world still holds what
+ * Places the plants {@link AquaticPlants} and {@link LandPlants} pick for a
+ * chunk, in the decoration stage. Each block goes only where the world still holds what
  * the terrain put there (water or air), and only if the plant can survive.
  */
 final class PlantPlacer {
@@ -30,16 +41,58 @@ final class PlantPlacer {
     private PlantPlacer() {
     }
 
-    static void place(WorldGenLevel level, AquaticPlants plants, int x0, int z0) {
-        AquaticPlants.Plant[] area = plants.area(x0, z0, 16, 16);
+    static void place(WorldGenLevel level, LandPlants plants, int x0, int z0) {
+        LandPlants.Decoration decoration = plants.decorate(x0, z0, 16, 16);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int dz = 0; dz < 16; dz++) {
             for (int dx = 0; dx < 16; dx++) {
-                AquaticPlants.Plant plant = area[dz * 16 + dx];
+                AquaticPlants.Plant plant = decoration.aquatic()[dz * 16 + dx];
                 if (plant != null) {
                     place(level, plant, pos.set(x0 + dx, plant.y(), z0 + dz));
                 }
+                LandPlants.Plant land = decoration.land()[dz * 16 + dx];
+                if (land != null) {
+                    placeLand(level, land, pos.set(x0 + dx, land.y(), z0 + dz).immutable());
+                }
             }
+        }
+    }
+
+    /** Blocks of the land plants, by kind: each block has the kind's name. */
+    private static final Map<LandPlantKind, Block> LAND_BLOCKS = new EnumMap<>(LandPlantKind.class);
+
+    private static Block landBlock(LandPlantKind kind) {
+        Block block = LAND_BLOCKS.get(kind);
+        if (block == null) {
+            block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(Hearthlands.MODID, kind.name().toLowerCase(Locale.ROOT)));
+            LAND_BLOCKS.put(kind, block);
+        }
+        return block;
+    }
+
+    /** A land plant goes on the ground the terrain put there, into air, only if it can survive. */
+    private static void placeLand(WorldGenLevel level, LandPlants.Plant plant, BlockPos base) {
+        Block block = landBlock(plant.kind());
+        if (!level.isEmptyBlock(base)) {
+            return;
+        }
+        if (plant.kind().height() == 2) {
+            BlockState lower = block.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER);
+            if (level.isEmptyBlock(base.above()) && lower.canSurvive(level, base)) {
+                DoublePlantBlock.placeAt(level, lower, base, FLAGS);
+            }
+            return;
+        }
+        BlockState state = block instanceof HedgeShrubBlock hedge
+            ? hedge.joined(
+                (plant.joins() & LandPlants.NORTH) != 0,
+                (plant.joins() & LandPlants.EAST) != 0,
+                (plant.joins() & LandPlants.SOUTH) != 0,
+                (plant.joins() & LandPlants.WEST) != 0
+            )
+            : block.defaultBlockState();
+        if (state.canSurvive(level, base)) {
+            level.setBlock(base, state, FLAGS);
         }
     }
 

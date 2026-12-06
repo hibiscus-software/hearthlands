@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/foxtail_1"
+      },
+      {
+        "model": "hearthlands:block/foxtail_2"
+      },
+      {
+        "model": "hearthlands:block/foxtail_3"
+      },
+      {
+        "model": "hearthlands:block/foxtail_4"
+      }
+    ]
+  }
+}

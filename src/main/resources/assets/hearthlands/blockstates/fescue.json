@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/fescue_1"
+      },
+      {
+        "model": "hearthlands:block/fescue_2"
+      },
+      {
+        "model": "hearthlands:block/fescue_3"
+      },
+      {
+        "model": "hearthlands:block/fescue_4"
+      }
+    ]
+  }
+}

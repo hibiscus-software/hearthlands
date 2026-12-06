@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/clover_patch_1"
+      },
+      {
+        "model": "hearthlands:block/clover_patch_2"
+      },
+      {
+        "model": "hearthlands:block/clover_patch_3"
+      },
+      {
+        "model": "hearthlands:block/clover_patch_4"
+      }
+    ]
+  }
+}
