@@ -8,7 +8,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "hearthlands:hazel_shrub_harvested"
+          "name": "hearthlands:hazel_shrub"
         }
       ],
       "rolls": 1

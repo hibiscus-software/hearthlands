@@ -8,7 +8,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "hearthlands:blackthorn_growing"
+          "name": "hearthlands:blackthorn"
         }
       ],
       "rolls": 1

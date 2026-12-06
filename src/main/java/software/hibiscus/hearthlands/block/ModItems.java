@@ -87,20 +87,12 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> BUTTERCUP = blockItem(ModBlocks.BUTTERCUP, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> DAISY_PATCH = blockItem(ModBlocks.DAISY_PATCH, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
 
-    public static final DeferredItem<BlockItem> BLACKTHORN = blockItem(ModBlocks.BLACKTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> BLACKTHORN_HARVESTED = blockItem(ModBlocks.BLACKTHORN_HARVESTED, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> BLACKTHORN_GROWING = blockItem(ModBlocks.BLACKTHORN_GROWING, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> BLACKTHORN = shrub(ModBlocks.BLACKTHORN, ModBlocks.BLACKTHORN_HARVESTED);
     public static final DeferredItem<BlockItem> WILD_ROSE_BRIAR = blockItem(ModBlocks.WILD_ROSE_BRIAR, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> FLOWERING_HAWTHORN = blockItem(ModBlocks.FLOWERING_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> FRUITING_HAWTHORN = blockItem(ModBlocks.FRUITING_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> HARVESTED_HAWTHORN = blockItem(ModBlocks.HARVESTED_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> GROWING_HAWTHORN = blockItem(ModBlocks.GROWING_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> HAZEL_SHRUB = blockItem(ModBlocks.HAZEL_SHRUB, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> HAZEL_SHRUB_HARVESTED = blockItem(ModBlocks.HAZEL_SHRUB_HARVESTED, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> HAZEL_SHRUB_GROWING = blockItem(ModBlocks.HAZEL_SHRUB_GROWING, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB = blockItem(ModBlocks.ELDERBERRY_SHRUB, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB_HARVESTED = blockItem(ModBlocks.ELDERBERRY_SHRUB_HARVESTED, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
-    public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB_GROWING = blockItem(ModBlocks.ELDERBERRY_SHRUB_GROWING, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> FRUITING_HAWTHORN = shrub(ModBlocks.FRUITING_HAWTHORN, ModBlocks.HARVESTED_HAWTHORN);
+    public static final DeferredItem<BlockItem> HAZEL_SHRUB = shrub(ModBlocks.HAZEL_SHRUB, ModBlocks.HAZEL_SHRUB_HARVESTED);
+    public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB = shrub(ModBlocks.ELDERBERRY_SHRUB, ModBlocks.ELDERBERRY_SHRUB_HARVESTED);
 
     // Shrub fruit: simple foods, not plantable. Sweet berries are 2 nutrition at a 0.1 saturation modifier;
     // these keep the nutrition but restore less saturation, hazelnuts a little more than the berries.
@@ -120,6 +112,19 @@ public final class ModItems {
     private static DeferredItem<Item> food(String name, int nutrition, float saturationModifier) {
         FoodProperties food = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturationModifier).build();
         return ITEMS.registerItem(name, Item::new, () -> new Item.Properties().food(food).compostable(ContextIntProviders.COMPOSTABLE_LOW));
+    }
+
+    /**
+     * A fruiting shrub's one item, named after the ripe shrub: it plants the
+     * bare (harvested) stage, which grows back to ripe over time. Every stage
+     * drops it when broken.
+     */
+    private static DeferredItem<BlockItem> shrub(DeferredBlock<? extends Block> ripe, DeferredBlock<? extends Block> planted) {
+        return ITEMS.registerItem(
+            ripe.getId().getPath(),
+            properties -> new BlockItem(planted.get(), properties),
+            () -> new Item.Properties().useBlockDescriptionPrefix().compostable(ContextIntProviders.COMPOSTABLE_MEDIUM)
+        );
     }
 
     private static DeferredItem<BlockItem> blockItem(

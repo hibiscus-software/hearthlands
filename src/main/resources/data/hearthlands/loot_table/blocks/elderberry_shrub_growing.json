@@ -8,7 +8,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "hearthlands:elderberry_shrub_growing"
+          "name": "hearthlands:elderberry_shrub"
         }
       ],
       "rolls": 1

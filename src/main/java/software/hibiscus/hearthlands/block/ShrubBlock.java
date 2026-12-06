@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -46,7 +47,8 @@ import net.neoforged.neoforge.common.CommonHooks;
  * ripe shrub is picked like a sweet berry bush, dropping its harvest loot
  * table and turning into the harvested shrub. Harvested and growing shrubs
  * grow on to the next stage on random ticks, at a sweet berry bush's pace,
- * or with bone meal.
+ * or with bone meal. The three share one item, which plants the harvested
+ * stage.
  */
 public class ShrubBlock extends VegetationBlock implements BonemealableBlock {
     /** The sweet berry bush's slow-down. */
@@ -123,6 +125,20 @@ public class ShrubBlock extends VegetationBlock implements BonemealableBlock {
             server.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, picked));
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** Pick-block gives the shrub's one item, whichever stage it is in. */
+    @Override
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        Block stage = this;
+        for (int i = 0; i < 3 && stage instanceof ShrubBlock shrub && shrub.next != null; i++) {
+            ItemStack stack = new ItemStack(stage);
+            if (!stack.isEmpty()) {
+                return stack;
+            }
+            stage = shrub.next.get();
+        }
+        return super.getCloneItemStack(level, pos, state, includeData);
     }
 
     @Override
