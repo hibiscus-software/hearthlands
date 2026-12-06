@@ -861,7 +861,7 @@ public final class TerrainSampler {
         ChannelField.Probe p = field.probe(x, z);
         return "foot " + Math.round(foot[0]) + "," + Math.round(foot[1]) + " d=" + String.format("%.1f", foot[2]) + " level " + l
             + " junction " + this.junctionLevel(foot[0], foot[1]) + " rim " + String.format("%.2f", this.rimAlong(field, foot[0], foot[1]))
-            + " half " + String.format("%.2f", p.halfWidth()) + " " + steps.debugSegment(x, z) + " WALK " + steps.debugWalk(x, z, 300);
+            + " half " + String.format("%.2f", p.halfWidth()) + " " + steps.debugSegment(x, z) + " REASONS " + steps.debugReasons(x, z, 160) + " WALK " + steps.debugWalk(x, z, 300);
     }
 
     /** Why step sites were rejected so far, for debugging. */

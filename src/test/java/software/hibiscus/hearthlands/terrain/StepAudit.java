@@ -20,15 +20,19 @@ import java.util.stream.IntStream;
  * above a drop (so higher water would reach more than one row past the step);</li>
  * <li>{@code spacing}: steps closer than 24 blocks along a river or 12 along a creek;</li>
  * <li>{@code arms}: channel arms at different levels within 12 blocks of each other that are not
- * joined through a step;</li>
+ * joined through a step (puddles of fewer than {@link #ARM_MIN} columns at a drying creek head
+ * are not arms);</li>
  * <li>{@code junction}: creek steps within 16 blocks of river water;</li>
- * <li>{@code still}: steps within 8 blocks of an oxbow or a pond.</li>
+ * <li>{@code still}: steps within 8 blocks of an oxbow or a pond;</li>
+ * <li>{@code far arms}: like {@code arms}, but three or more levels apart: mostly separate
+ * channels on different ground rather than arms of one channel.</li>
  * </ul>
  * Rules are checked for columns at least {@link #MARGIN} blocks inside the area.
  */
 public final class StepAudit {
     public static final int MARGIN = 40;
-    static final String[] RULES = {"pairs", "spacing", "arms", "junction", "still"};
+    static final int ARM_MIN = 12;
+    static final String[] RULES = {"pairs", "spacing", "arms", "junction", "still", "far arms"};
 
     private final ColumnSample[] area;
     private final int width;
@@ -169,16 +173,44 @@ public final class StepAudit {
                 if (!flowing(n) || n.waterType() != c.waterType() || n.waterLevel() == c.waterLevel()) {
                     continue;
                 }
+                if (this.puddle(x, z) || this.puddle(x + dx, z + dz)) {
+                    continue;
+                }
                 double e = Math.sqrt(d2);
                 int tx = x + dx;
                 int tz = z + dz;
                 double path = this.pathTo(x, z, 2.0 * e + 10.0, c.waterType(), null, tx, tz);
                 if (Double.isInfinite(path)) {
-                    this.fail(2, x, z, c + " vs " + n + " at " + (this.x0 + tx) + "," + (this.z0 + tz));
+                    this.fail(Math.abs(n.waterLevel() - c.waterLevel()) > 2 ? 5 : 2, x, z, c + " vs " + n + " at " + (this.x0 + tx) + "," + (this.z0 + tz));
                     return;
                 }
             }
         }
+    }
+
+    /** Whether a water column belongs to a patch of fewer than {@link #ARM_MIN} connected columns. */
+    private boolean puddle(int x, int z) {
+        WaterType type = this.at(x, z).waterType();
+        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        queue.add(new int[] {x, z});
+        seen.add(((long) x << 32) | (z & 0xFFFFFFFFL));
+        while (!queue.isEmpty() && seen.size() < ARM_MIN) {
+            int[] p = queue.poll();
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int nx = p[0] + dx;
+                    int nz = p[1] + dz;
+                    if (nx < 0 || nz < 0 || nx >= this.width || nz >= this.depth || this.at(nx, nz).waterType() != type) {
+                        continue;
+                    }
+                    if (seen.add(((long) nx << 32) | (nz & 0xFFFFFFFFL))) {
+                        queue.add(new int[] {nx, nz});
+                    }
+                }
+            }
+        }
+        return seen.size() < ARM_MIN;
     }
 
     private double pathTo(int x, int z, double limit, WaterType type, java.util.function.Predicate<ColumnSample> goal) {

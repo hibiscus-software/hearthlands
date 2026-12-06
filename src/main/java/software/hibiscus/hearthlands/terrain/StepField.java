@@ -57,6 +57,18 @@ final class StepField {
     private static final double MAX_GAP = 900.0;
     /** Belt walking step. */
     private static final double WALK = 2.0;
+    /** Gaps between clean sites longer than this many spacings get forced steps. */
+    private static final double FORCE_GAP = 4.0;
+    /** Distance from a centerline within which the channel counts as touching a line. */
+    private static final double NEAR_CENTER = 2.0;
+    /** Channel values this far from zero are never near a centerline (gradients stay well below 0.1). */
+    private static final double NEAR_VALUE = 0.2;
+    /** A belt walk that moves less than this over {@link #STUCK_ARC} of arc has run into a fork. */
+    private static final double STUCK_MOVE = 12.0;
+    private static final double STUCK_ARC = 48.0;
+    /** Forks share a level per cell of this size; the level is read around the cell's center. */
+    private static final double FORK_CELL = 32.0;
+    private static final double FORK_RADIUS = 24.0;
 
     /** Pure lookups the field needs from outside: other water it must keep clear of. */
     interface Surroundings {
@@ -86,7 +98,7 @@ final class StepField {
     }
 
     /** Neighbouring good sites of a good site along the belt: {prevLine, prevAt, nextLine, nextAt}, or null ends. */
-    private record Links(Site prev, double prevArc, Site next, double nextArc) {
+    private record Links(Site prev, double prevArc, Site next, double nextArc, int prevFork, int nextFork) {
     }
 
     /**
@@ -118,6 +130,9 @@ final class StepField {
     private final CellCache<double[]> segments;
     private final CellCache<int[]> levels;
     private final CellCache<Site> nearest;
+    private final CellCache<int[]> forks;
+    /** Fork level for belt cells with no site in reach. */
+    private final CellCache<int[]> siteless;
 
     StepField(long seed, ChannelField field, boolean creeks, double minLevelHeight, Surroundings around) {
         this.seed = Hashing.derive(seed, creeks ? "steps/creeks" : "steps/rivers");
@@ -136,6 +151,11 @@ final class StepField {
         this.segments = new CellCache<>(4096, (line, at) -> this.computeSegment(this.sites.get(line, at)));
         this.levels = new CellCache<>(4096, (line, at) -> this.computeLevel(this.sites.get(line, at)));
         this.nearest = new CellCache<>(8192, (i, j) -> this.findNearestGood(i * 4.0, j * 4.0));
+        this.forks = new CellCache<>(256, this::computeFork);
+        this.siteless = new CellCache<>(2048, (i, j) -> {
+            int fork = this.forkLevel(i * 4.0, j * 4.0, 1);
+            return new int[] {fork != NO_LEVEL ? fork : this.forkLevel(i * 4.0, j * 4.0, -1)};
+        });
     }
 
     double reach() {
@@ -220,8 +240,22 @@ final class StepField {
         if (site.good || !site.valid) {
             return site;
         }
+        // Where clean sites are too far apart, the water would sink far below its floodplain between
+        // them: force a step about every half gap, counted from the clean site before.
         Found[] f = this.firstSites(site.bx, site.bz, MAX_GAP * 0.5, 1, site);
-        if (f[0] != null && f[1] != null) {
+        double before = f[0] == null ? MAX_GAP * 0.5 : -f[0].arc;
+        double after = f[1] == null ? MAX_GAP * 0.5 : f[1].arc;
+        double gap = this.spacing * FORCE_GAP;
+        if (before + after <= gap || before % (gap * 0.5) >= this.spacing || before < this.spacing || after < this.spacing) {
+            return site;
+        }
+        // Even a forced step keeps clear of junctions and still water.
+        double[] c = this.singleCrossing(site.bx, site.bz, site.tz, -site.tx);
+        double cx = c != null ? c[0] : site.bx;
+        double cz = c != null ? c[1] : site.bz;
+        double half = this.field.probe(cx, cz).halfWidth();
+        if (half >= 0.6 && (this.around.stillWater(cx, cz) < half + STILL_WATER_CLEARANCE + 3.0
+            || this.around.otherWater(cx, cz) < half + JUNCTION_RUN + (this.creeks ? 3.0 : 12.0))) {
             return site;
         }
         return new Site(line, at, site.bx, site.bz, site.tx, site.tz, true, true, site.bx, site.bz, site.tx, site.tz, 0.0);
@@ -335,10 +369,20 @@ final class StepField {
     private double[] singleCrossing(double x, double z, double nx, double nz) {
         double step = 1.0;
         int count = 0;
+        int wetRuns = 0;
+        boolean wasWet = false;
         double[] found = null;
+        double[] f = new double[9];
         double prev = this.field.value(x - nx * this.reach, z - nz * this.reach);
         for (double s = -this.reach + step; s <= this.reach + 1.0e-9; s += step) {
             double v = this.field.value(x + nx * s, z + nz * s);
+            // The channel can also come within a block or two of a line without crossing it (where the
+            // field only dips toward zero): that is water too, so count separate wet runs as well.
+            boolean wet = (v >= 0.0) != (prev >= 0.0) || Math.abs(v) < NEAR_VALUE && this.nearCenter(x + nx * s, z + nz * s, f);
+            if (wet && !wasWet && ++wetRuns > 1) {
+                return null;
+            }
+            wasWet = wet;
             if ((v >= 0.0) != (prev >= 0.0)) {
                 count++;
                 if (count > 1) {
@@ -385,21 +429,49 @@ final class StepField {
         return out;
     }
 
-    /** How many times the channel cuts a circle. */
+    /** Within a couple of blocks of the channel's centerline. */
+    private boolean nearCenter(double x, double z, double[] f) {
+        this.field.fieldAt(x, z, f);
+        return Math.abs(f[0]) < NEAR_CENTER * Math.sqrt(f[1] * f[1] + f[2] * f[2]);
+    }
+
+    /**
+     * How many times the channel cuts a circle: sign changes, plus wet runs
+     * where it only comes near the circle without crossing it (counted twice).
+     */
     private int circleCrossings(double x, double z, double r) {
         int n = Math.max(24, (int) Math.ceil(2.0 * Math.PI * r / 1.5));
+        double[] f = new double[9];
         double first = this.field.value(x + r, z);
         double prev = first;
         int count = 0;
+        int touches = 0;
+        boolean run = false;
+        boolean crossed = false;
         for (int i = 1; i <= n; i++) {
             double a = 2.0 * Math.PI * i / n;
-            double v = i == n ? first : this.field.value(x + Math.cos(a) * r, z + Math.sin(a) * r);
-            if ((v >= 0.0) != (prev >= 0.0)) {
+            double px = x + Math.cos(a) * r;
+            double pz = z + Math.sin(a) * r;
+            double v = i == n ? first : this.field.value(px, pz);
+            boolean cross = (v >= 0.0) != (prev >= 0.0);
+            if (cross) {
                 count++;
+            }
+            boolean near = cross || Math.abs(v) < NEAR_VALUE && this.nearCenter(px, pz, f);
+            if (near) {
+                crossed |= cross;
+                run = true;
+            } else if (run) {
+                touches += crossed ? 0 : 1;
+                run = false;
+                crossed = false;
             }
             prev = v;
         }
-        return count;
+        if (run && !crossed) {
+            touches++;
+        }
+        return count + 2 * touches;
     }
 
     /** A site met on a belt walk, at {@code arc} blocks along the belt from the start. */
@@ -437,11 +509,23 @@ final class StepField {
             double px = x;
             double pz = z;
             double arc = 0.0;
+            double ax = x;
+            double az = z;
+            double anchor = 0.0;
             while (arc < limit && !(firstOnly && out.size() > found)) {
                 double[] q = this.field.beltWalk(px, pz, dir * WALK);
                 double len = Math.hypot(q[0] - px, q[1] - pz);
                 if (len < 1.0e-6) {
                     break;
+                }
+                if (arc - anchor >= STUCK_ARC) {
+                    // Run into a fork, where the walk only jitters about: nothing more along this way.
+                    if (Math.hypot(px - ax, pz - az) < STUCK_MOVE) {
+                        break;
+                    }
+                    ax = px;
+                    az = pz;
+                    anchor = arc;
                 }
                 this.collectCrossings(px, pz, q[0], q[1], dir, arc, len, limit, tier, skip, out);
                 arc += len;
@@ -482,7 +566,63 @@ final class StepField {
 
     private Links computeLinks(Site site) {
         Found[] f = this.firstSites(site.bx, site.bz, MAX_GAP, 2, site);
-        return new Links(f[0] == null ? null : f[0].site, f[0] == null ? 0.0 : -f[0].arc, f[1] == null ? null : f[1].site, f[1] == null ? 0.0 : f[1].arc);
+        int prevFork = f[0] == null ? this.forkLevel(site.bx, site.bz, -1) : NO_LEVEL;
+        int nextFork = f[1] == null ? this.forkLevel(site.bx, site.bz, 1) : NO_LEVEL;
+        return new Links(f[0] == null ? null : f[0].site, f[0] == null ? 0.0 : -f[0].arc, f[1] == null ? null : f[1].site, f[1] == null ? 0.0 : f[1].arc,
+            prevFork, nextFork);
+    }
+
+    /**
+     * Where a belt walk from a point runs into a fork, the fork's level;
+     * {@link #NO_LEVEL} if it runs on for {@link #MAX_GAP} instead.
+     */
+    private int forkLevel(double x, double z, int dir) {
+        double[] p = this.stuckPoint(x, z, dir);
+        return p == null ? NO_LEVEL : this.forks.get((int) Math.floor(p[0] / FORK_CELL), (int) Math.floor(p[1] / FORK_CELL))[0];
+    }
+
+    /** The point where a belt walk gets stuck at a fork, or null. */
+    private double[] stuckPoint(double x, double z, int dir) {
+        double px = x;
+        double pz = z;
+        double ax = x;
+        double az = z;
+        double anchor = 0.0;
+        for (double arc = 0.0; arc < MAX_GAP; arc += WALK) {
+            double[] q = this.field.beltWalk(px, pz, dir * WALK);
+            if (Math.hypot(q[0] - px, q[1] - pz) < 1.0e-6) {
+                return new double[] {px, pz};
+            }
+            px = q[0];
+            pz = q[1];
+            if (arc - anchor >= STUCK_ARC) {
+                if (Math.hypot(px - ax, pz - az) < STUCK_MOVE) {
+                    return new double[] {0.5 * (px + ax), 0.5 * (pz + az)};
+                }
+                ax = px;
+                az = pz;
+                anchor = arc;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The level every arm meeting at a fork in this cell shares: the lowest
+     * floodplain height around the cell's center, less one.
+     */
+    private int[] computeFork(int i, int j) {
+        double cx = (i + 0.5) * FORK_CELL;
+        double cz = (j + 0.5) * FORK_CELL;
+        double min = Double.POSITIVE_INFINITY;
+        for (double dz = -FORK_RADIUS; dz <= FORK_RADIUS; dz += 8.0) {
+            for (double dx = -FORK_RADIUS; dx <= FORK_RADIUS; dx += 8.0) {
+                if (dx * dx + dz * dz <= FORK_RADIUS * FORK_RADIUS) {
+                    min = Math.min(min, this.around.rim(cx + dx, cz + dz));
+                }
+            }
+        }
+        return new int[] {TerrainMath.floor(min) - 1};
     }
 
     /**
@@ -519,6 +659,10 @@ final class StepField {
             if (arc >= length) {
                 break;
             }
+            if (l.next == null && arc >= 160.0) {
+                // Past the last site the belt runs on into a fork or far away; its own floodplain counts.
+                break;
+            }
             double step = Math.min(4.0, length - arc);
             double[] q = this.field.beltWalk(px, pz, step);
             double len = Math.hypot(q[0] - px, q[1] - pz);
@@ -530,7 +674,16 @@ final class StepField {
             pz = q[1];
         }
         int raw = TerrainMath.floor(min) - 1;
-        return new double[] {pin == NO_LEVEL ? raw : Math.min(raw, pin), pin, length};
+        // A segment that runs into a fork (or is the last one before it) takes the fork's level exactly.
+        int fork = l.next == null ? l.nextFork : NO_LEVEL;
+        if (l.prev == null && l.prevFork != NO_LEVEL) {
+            fork = fork == NO_LEVEL ? l.prevFork : Math.min(fork, l.prevFork);
+        }
+        if (fork != NO_LEVEL) {
+            return new double[] {fork, fork, length};
+        }
+        // A creek that meets the river runs at the river's level there, and its neighbours step from that.
+        return new double[] {pin == NO_LEVEL ? raw : pin, pin, length};
     }
 
     /**
@@ -599,22 +752,33 @@ final class StepField {
         double[] foot = this.field.beltFoot(x, z);
         Site g = this.nearest.get((int) Math.round(foot[0] / 4.0), (int) Math.round(foot[1] / 4.0));
         if (g == null) {
-            return null;
+            // Around a fork no walk gets anywhere: the arms meeting there share the fork's level.
+            int fork = this.siteless.get((int) Math.round(foot[0] / 4.0), (int) Math.round(foot[1] / 4.0))[0];
+            return fork == NO_LEVEL ? null : new Level(fork, 0.0, rim, Double.POSITIVE_INFINITY);
         }
-        // Find the segment whose bounding steps the column lies between.
+        // Find the segment whose bounding steps the column lies between. Only steps near the column
+        // along the belt can cut it: a far step's line, extended this far, says nothing.
         Site start = g;
+        double limit = this.reach + this.spacing;
+        double back = 0.0;
+        double ahead = 0.0;
         for (int i = 0; i < 6; i++) {
+            Links l = this.links.get(start.line, start.at);
             if (this.side(start, x, z) < 0.0) {
-                Site prev = this.links.get(start.line, start.at).prev;
-                if (prev == null) {
+                if (l.prev == null) {
                     break;
                 }
-                start = prev;
+                back += l.prevArc;
+                start = l.prev;
+                if (back > limit) {
+                    // Behind this step, and the one before is too far along to cut the column.
+                    break;
+                }
                 continue;
             }
-            Site next = this.links.get(start.line, start.at).next;
-            if (next != null && this.side(next, x, z) >= 0.0) {
-                start = next;
+            if (l.next != null && ahead + l.nextArc <= limit && this.side(l.next, x, z) >= 0.0) {
+                ahead += l.nextArc;
+                start = l.next;
                 continue;
             }
             break;
@@ -645,6 +809,70 @@ final class StepField {
             }
         }
         return new Level(water, lift, rim, stepDistance);
+    }
+
+    /** Sites along the belt near a point with their rejection reasons, for debugging. */
+    String debugReasons(double x, double z, double range) {
+        double[] foot = this.field.beltFoot(x, z);
+        StringBuilder b = new StringBuilder();
+        for (Found f : this.walkSites(foot[0], foot[1], -range, range, 0)) {
+            Site c = this.clean.get(f.site.line, f.site.at);
+            Site g = this.sites.get(f.site.line, f.site.at);
+            String why = this.rejections.get(((long) f.site.line << 32) ^ (f.site.at & 0xFFFFFFFFL));
+            b.append(String.format(" [%.0f,%.0f arc %.0f %s]", f.site.bx, f.site.bz, f.arc, g.good ? (c.good ? "good" : "forced") : c.valid ? "rejected:" + why : "deduped"));
+        }
+        return b.toString();
+    }
+
+    /** The segment chain levelAt walks for a column, for debugging. */
+    String debugChain(double x, double z) {
+        double[] foot = this.field.beltFoot(x, z);
+        Site g = this.nearest.get((int) Math.round(foot[0] / 4.0), (int) Math.round(foot[1] / 4.0));
+        if (g == null) {
+            return "no g";
+        }
+        StringBuilder b = new StringBuilder("g " + fmt(g));
+        Site start = g;
+        for (int i = 0; i < 6; i++) {
+            Links l = this.links.get(start.line, start.at);
+            b.append(String.format(" | at %s side %.2f", fmt(start), this.side(start, x, z)));
+            if (l.next != null) {
+                b.append(String.format(" next %s side %.2f", fmt(l.next), this.side(l.next, x, z)));
+            }
+            if (this.side(start, x, z) < 0.0) {
+                if (l.prev == null) {
+                    break;
+                }
+                start = l.prev;
+                continue;
+            }
+            if (l.next != null && this.side(l.next, x, z) >= 0.0) {
+                start = l.next;
+                continue;
+            }
+            break;
+        }
+        return b.toString();
+    }
+
+    /** Channel crossings along the normal of the site nearest a point, for debugging. */
+    String debugCrossings(double x, double z) {
+        Site g = this.findNearestGood(x, z);
+        if (g == null) {
+            return "no site";
+        }
+        Site raw = this.clean.get(g.line, g.at);
+        StringBuilder b = new StringBuilder("site " + fmt(g) + " clean=" + raw.good + " reach " + this.reach + " t=" + g.tx + "," + g.tz + ":");
+        for (double[] c : this.crossings(g.bx, g.bz, this.reach)) {
+            b.append(String.format(" (%.1f,%.1f)", c[0], c[1]));
+        }
+        for (double sv = -this.reach; sv <= this.reach; sv += 2.0) {
+            double px = g.bx + g.tz * sv;
+            double pz = g.bz - g.tx * sv;
+            ChannelField.Probe p = this.field.probe(px, pz);
+            b.append(String.format(" [%.0f,%.0f v=%.3f d=%.1f]", px, pz, this.field.value(px, pz), p.distance()));
+        }
+        return b.toString();
     }
 
     /** Traces a belt walk from a column, for debugging. */
@@ -692,6 +920,20 @@ final class StepField {
         if (l.prev != null) {
             double[] ps = this.segments.get(l.prev.line, l.prev.at);
             b.append(String.format(" prevseg raw %d pin %d len %.0f level %d", (int) ps[0], (int) ps[1], ps[2], this.segmentLevel(l.prev)));
+        }
+        for (int dir = -1; dir <= 1; dir += 2) {
+            b.append(dir < 0 ? " BACK" : " FWD");
+            Site s = g;
+            for (int d = 1; d < 12 && s != null; d++) {
+                Links k = this.links.get(s.line, s.at);
+                s = dir < 0 ? k.prev : k.next;
+                if (s != null) {
+                    double[] q = this.segments.get(s.line, s.at);
+                    b.append(String.format(" %s raw %d pin %d", fmt(s), (int) q[0], (int) q[1]));
+                } else {
+                    b.append(" end fork " + (dir < 0 ? k.prevFork : k.nextFork));
+                }
+            }
         }
         return b.toString();
     }

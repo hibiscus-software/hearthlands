@@ -51,7 +51,7 @@ public final class AreaDump {
         for (int i = 5; i + 1 < args.length; i += 2) {
             int px = Integer.parseInt(args[i]);
             int pz = Integer.parseInt(args[i + 1]);
-            System.out.println(px + "," + pz + ": " + sampler.debugRaw(px, pz) + " | " + sampler.debugLevel(true, px, pz));
+            System.out.println(px + "," + pz + ": " + sampler.debugRaw(px, pz) + " | " + sampler.debugLevel(Boolean.getBoolean("river"), px, pz));
         }
         for (double[] s : sampler.debugSteps(x0 + w / 2, z0 + d / 2)) {
             System.out.printf("step at %.1f %.1f dir %.2f %.2f levels %d/%d%n", s[0], s[1], s[2], s[3], (int) s[4], (int) s[5]);
