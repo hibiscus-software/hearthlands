@@ -9,15 +9,13 @@ package software.hibiscus.hearthlands.terrain;
 /**
  * A water column's part in a step between two water levels.
  *
- * <p>The last row of the upper reach is the {@link #SILL}: its bed is raised
- * so the water is one block deep. The first row of the lower reach is the
- * {@link #DROP}: its bed sits a block below every lower neighbour's, it holds
- * falling (not source) water, and on top of it, at the upper level, lies the
- * thin overflow from the sill. Water above non-source water neither spreads
- * sideways nor turns into a source, so the overflow stays in that one row.
+ * <p>The upper reach ends in a {@link #RAMP}: over its last seven rows the
+ * top water block is flowing water, its amount falling by one per row from
+ * 7 down to 1 next to the lower reach. That is exactly how vanilla water
+ * settles, so it stays put, and the surface slopes down over the rows
+ * instead of standing a block above the lower water.
  */
 public enum StepRole {
     NONE,
-    SILL,
-    DROP
+    RAMP
 }

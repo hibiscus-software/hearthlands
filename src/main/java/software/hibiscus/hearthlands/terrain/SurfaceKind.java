@@ -23,7 +23,7 @@ public enum SurfaceKind {
     COARSE_DIRT,
     /** Steep outer bank of one of the tightest bends: rooted and coarse dirt and bits of granite. */
     CUT_BANK,
-    /** A small cluster of granite in a fast bed or a step sill. */
+    /** A small cluster of granite in a fast bed or under a step's ramp. */
     GRANITE,
     /** Gravel bed: narrow, fast water. */
     GRAVEL,

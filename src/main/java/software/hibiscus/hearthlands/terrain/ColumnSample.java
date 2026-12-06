@@ -14,14 +14,16 @@ package software.hibiscus.hearthlands.terrain;
  * @param waterType  water body type, {@link WaterType#NONE} on land
  * @param surface    surface material
  * @param step       the column's part in a level step, if any
- * @param upper      for a {@link StepRole#DROP} column, the level of the higher water it takes the overflow of;
- *                   else the water level
+ * @param flow       amount of the top water block: {@link #SOURCE} for a source, 1 to 7 for the flowing
+ *                   water of a {@link StepRole#RAMP}
  */
-public record ColumnSample(int height, int waterLevel, WaterType waterType, SurfaceKind surface, StepRole step, int upper) {
+public record ColumnSample(int height, int waterLevel, WaterType waterType, SurfaceKind surface, StepRole step, int flow) {
     public static final int NO_WATER = Integer.MIN_VALUE;
+    /** Fluid amount of a source block. */
+    public static final int SOURCE = 8;
 
     public ColumnSample(int height, int waterLevel, WaterType waterType, SurfaceKind surface) {
-        this(height, waterLevel, waterType, surface, StepRole.NONE, waterLevel);
+        this(height, waterLevel, waterType, surface, StepRole.NONE, SOURCE);
     }
 
     public boolean hasWater() {
@@ -30,6 +32,6 @@ public record ColumnSample(int height, int waterLevel, WaterType waterType, Surf
 
     /** Y of the topmost solid-or-water block. */
     public int surfaceY() {
-        return this.hasWater() ? Math.max(this.waterLevel, this.upper) : this.height;
+        return this.hasWater() ? this.waterLevel : this.height;
     }
 }

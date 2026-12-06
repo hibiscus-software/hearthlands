@@ -19,7 +19,7 @@ import software.hibiscus.hearthlands.terrain.TerrainSettings;
 /**
  * Writes what the sampler expects for an area, for comparing against a
  * generated world: per column (row by row) five big-endian ints: height,
- * water level, water type, step role, upper level.
+ * water level, water type, step role, top water amount (8 for a source, 1 to 7 on a ramp).
  * Arguments: seed, x0, z0, width, depth, output file.
  */
 public final class ExpectDump {
@@ -51,7 +51,7 @@ public final class ExpectDump {
                 out.writeInt(c.waterLevel());
                 out.writeInt(c.waterType().ordinal());
                 out.writeInt(c.step().ordinal());
-                out.writeInt(c.upper());
+                out.writeInt(c.flow());
             }
         }
     }

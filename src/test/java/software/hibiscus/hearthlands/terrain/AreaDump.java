@@ -8,7 +8,7 @@ package software.hibiscus.hearthlands.terrain;
 
 /**
  * Prints a small area as text: land heights (last two digits), water as
- * its level with a type letter, sills as '^' and drops as 'v'.
+ * its level with a type letter, ramp columns as their flowing water amount (1 to 7).
  * Arguments: seed x z width depth.
  */
 public final class AreaDump {
@@ -40,7 +40,7 @@ public final class AreaDump {
                         case POND -> 'p';
                         default -> '?';
                     };
-                    char m = c.step() == StepRole.SILL ? '^' : c.step() == StepRole.DROP ? 'v' : t;
+                    char m = c.step() == StepRole.RAMP ? (char) ('0' + c.flow()) : t;
                     row.append(String.format(" %c%02d", m, c.waterLevel() % 100));
                 } else {
                     row.append(String.format("  %02d", c.height() % 100));

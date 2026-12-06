@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import software.hibiscus.hearthlands.block.ModBlocks;
 import software.hibiscus.hearthlands.terrain.Clusters;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
-import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
@@ -38,10 +37,14 @@ final class ColumnPalette {
     private static final BlockState ROOTED_DIRT = Blocks.ROOTED_DIRT.defaultBlockState();
     private static final BlockState GRANITE = Blocks.GRANITE.defaultBlockState();
     static final BlockState WATER = Blocks.WATER.defaultBlockState();
-    /** Falling water (not a source), as it settles in a step's drop row. */
-    static final BlockState FALLING_WATER = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8);
-    /** The thin overflow from a sill, one below a source in height, on top of the drop row. */
-    static final BlockState OVERFLOW = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1);
+    /** Flowing water by amount (index 1 to 7), as it settles on a step's ramp. */
+    private static final BlockState[] FLOWING = new BlockState[ColumnSample.SOURCE];
+
+    static {
+        for (int amount = 1; amount < ColumnSample.SOURCE; amount++) {
+            FLOWING[amount] = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, ColumnSample.SOURCE - amount);
+        }
+    }
 
     /** Bedrock rises at most this far above the floor, thinning out like vanilla's. */
     private static final int BEDROCK_LAYERS = 5;
@@ -78,8 +81,8 @@ final class ColumnPalette {
             if (!column.hasWater()) {
                 return AIR;
             }
-            if (column.step() == StepRole.DROP) {
-                return y < column.upper() ? FALLING_WATER : y == column.upper() ? OVERFLOW : AIR;
+            if (y == column.waterLevel() && column.flow() < ColumnSample.SOURCE) {
+                return FLOWING[column.flow()];
             }
             return y <= column.waterLevel() ? WATER : AIR;
         }

@@ -362,9 +362,10 @@ class TerrainSamplerTest {
 
     /**
      * Water-level steps follow the step rules (see {@link StepAudit}): water
-     * side by side at different levels is always a sill one block above a
-     * drop, steps keep their spacing, arms closer than 12 blocks share a
-     * level, and steps keep clear of junctions and still water.
+     * side by side at different levels is always the end of a ramp one
+     * block above the lower water, ramps hold as vanilla water would settle,
+     * steps keep their spacing, arms closer than 12 blocks share a level,
+     * and steps keep clear of junctions and still water.
      */
     @Test
     void stepsFollowTheRules() {

@@ -48,7 +48,7 @@ final class StepField {
     /** Bends tighter than this many channel widths (radius), or {@link #MIN_BEND_BLOCKS}, never get a step. */
     private static final double MIN_BEND_RADIUS = 1.5;
     private static final double MIN_BEND_BLOCKS = 12.0;
-    /** Steps keep this far from oxbows and ponds, past the sill and drop rows. */
+    /** Steps keep this far from oxbows and ponds, past the step line. */
     static final double STILL_WATER_CLEARANCE = 8.0;
     /** Creeks run at the river's level for this far before they join it. */
     static final double JUNCTION_RUN = 16.0;
@@ -273,7 +273,7 @@ final class StepField {
     /**
      * The world axis direction nearest to a direction, with its sign. Step
      * lines are square to it, so they run straight along x or z and their
-     * sill and drop rows are straight rows of blocks.
+     * ramp rows are straight rows of blocks.
      */
     private static double[] axisOf(double ux, double uz) {
         return Math.abs(ux) >= Math.abs(uz) ? new double[] {Math.signum(ux), 0.0} : new double[] {0.0, Math.signum(uz)};
@@ -328,7 +328,7 @@ final class StepField {
             uz = -uz;
         }
         if (half >= 0.6 && Math.max(Math.abs(ux), Math.abs(uz)) < AXIS_COS) {
-            // A step line across a diagonal channel would be a staircase of one-block sills and drops,
+            // A step line across a diagonal channel would be a staircase of one-block ramp ends,
             // which renders as a sawtooth wall of falling water.
             return this.reject("diagonal");
         }

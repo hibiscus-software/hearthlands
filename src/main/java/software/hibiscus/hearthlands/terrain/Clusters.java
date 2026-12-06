@@ -14,7 +14,7 @@ import software.hibiscus.hearthlands.terrain.noise.Hashing;
  * never grow into sheets. A pure function of the seed and position.
  */
 public final class Clusters {
-    /** Salt for the granite clusters, shared by the sampler's beds and sills and the palette's cut banks. */
+    /** Salt for the granite clusters, shared by the sampler's beds and ramps and the palette's cut banks. */
     public static final long GRANITE_SALT = 0x6A2A11EL;
     /** Cell size in blocks. */
     private static final int CELL = 5;

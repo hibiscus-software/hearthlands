@@ -16,8 +16,12 @@ import java.util.stream.IntStream;
 /**
  * Checks the water-level step rules on a sampled area:
  * <ul>
- * <li>{@code pairs}: water columns side by side at different levels that are not a sill one block
- * above a drop (so higher water would reach more than one row past the step);</li>
+ * <li>{@code pairs}: water columns side by side at different levels that are not the end of a
+ * ramp (flowing water of amount 1) one block above the lower water, or where the higher
+ * column's water reaches down beside a lower ramp block;</li>
+ * <li>{@code ramp}: ramp blocks not fed by exactly one more from the row behind (a source
+ * behind amount 7), or beside two sources (vanilla would make them a source), so vanilla
+ * water would not stay as placed;</li>
  * <li>{@code spacing}: steps closer than 24 blocks along a river or 12 along a creek;</li>
  * <li>{@code arms}: channel arms at different levels within 12 blocks of each other that are not
  * joined through a step (puddles of fewer than {@link #ARM_MIN} columns at a drying creek head
@@ -32,7 +36,7 @@ import java.util.stream.IntStream;
 public final class StepAudit {
     public static final int MARGIN = 40;
     static final int ARM_MIN = 12;
-    static final String[] RULES = {"pairs", "spacing", "arms", "junction", "still", "far arms"};
+    static final String[] RULES = {"pairs", "spacing", "arms", "junction", "still", "far arms", "ramp"};
 
     private final ColumnSample[] area;
     private final int width;
@@ -92,7 +96,12 @@ public final class StepAudit {
                 if (!c.hasWater()) {
                     continue;
                 }
-                boolean step = c.step() != StepRole.NONE;
+                // A ramp's end, beside the lower water, is where the step is.
+                boolean step = false;
+                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    ColumnSample n = this.at(x + d[0], z + d[1]);
+                    step |= n.hasWater() && n.waterLevel() < c.waterLevel();
+                }
                 if (step) {
                     this.steps++;
                 }
@@ -104,9 +113,13 @@ public final class StepAudit {
                     }
                     ColumnSample hi = n.waterLevel() > c.waterLevel() ? n : c;
                     ColumnSample lo = hi == n ? c : n;
-                    if (hi.waterLevel() != lo.waterLevel() + 1 || hi.step() != StepRole.SILL || lo.step() != StepRole.DROP || lo.upper() != hi.waterLevel()) {
+                    boolean lowFlowing = lo.flow() < ColumnSample.SOURCE && hi.height() < lo.waterLevel();
+                    if (hi.waterLevel() != lo.waterLevel() + 1 || hi.flow() != 1 || lowFlowing) {
                         this.fail(0, x, z, c + " beside " + n);
                     }
+                }
+                if (c.step() == StepRole.RAMP) {
+                    this.checkRamp(x, z, c);
                 }
                 if (!flowing(c)) {
                     continue;
@@ -114,11 +127,33 @@ public final class StepAudit {
                 if (step) {
                     this.checkStepClearance(x, z, c);
                 }
-                if (c.step() == StepRole.SILL) {
+                if (step) {
                     this.checkSpacing(x, z, c);
                 }
                 this.checkArms(x, z, c);
             }
+        }
+    }
+
+    /**
+     * A ramp block's amount is what vanilla would give it: one less than the
+     * most its neighbours at the same level hold (a source holds 8).
+     */
+    private void checkRamp(int x, int z, ColumnSample c) {
+        int most = 0;
+        int sources = 0;
+        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            ColumnSample n = this.at(x + d[0], z + d[1]);
+            if (n.hasWater() && n.waterLevel() == c.waterLevel()) {
+                most = Math.max(most, n.flow());
+                sources += n.flow() == ColumnSample.SOURCE ? 1 : 0;
+            } else if (n.hasWater() && n.waterLevel() > c.waterLevel() && n.height() < c.waterLevel()) {
+                most = ColumnSample.SOURCE;
+                sources++;
+            }
+        }
+        if (most - 1 != c.flow() || sources >= 2) {
+            this.fail(6, x, z, c + " fed by " + most + ", " + sources + " sources beside it");
         }
     }
 
@@ -146,12 +181,12 @@ public final class StepAudit {
     }
 
     /**
-     * From a sill, the nearest sill of another level of the same water
+     * From a ramp's end, the nearest ramp end of another level of the same water
      * family, measured along the water.
      */
     private void checkSpacing(int x, int z, ColumnSample c) {
         int min = c.waterType() == WaterType.RIVER ? 24 : 12;
-        double found = this.pathTo(x, z, min, c.waterType(), n -> n.step() == StepRole.SILL && n.waterLevel() != c.waterLevel());
+        double found = this.pathTo(x, z, min, c.waterType(), n -> n.flow() == 1 && n.waterLevel() != c.waterLevel());
         if (found < min - 1.5) {
             this.fail(1, x, z, c + " next step " + String.format("%.1f", found));
         }
