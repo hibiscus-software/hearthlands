@@ -1,102 +1,58 @@
 {
   "variants": {
-    "": [
-      {
-        "model": "hearthlands:block/grassy_mud",
-        "y": 0
-      },
-      {
-        "model": "hearthlands:block/grassy_mud",
-        "y": 90
-      },
-      {
-        "model": "hearthlands:block/grassy_mud",
-        "y": 180
-      },
-      {
-        "model": "hearthlands:block/grassy_mud",
-        "y": 270
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_2",
-        "y": 0
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_2",
-        "y": 90
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_2",
-        "y": 180
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_2",
-        "y": 270
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_3",
-        "y": 0
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_3",
-        "y": 90
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_3",
-        "y": 180
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_3",
-        "y": 270
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_4",
-        "y": 0
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_4",
-        "y": 90
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_4",
-        "y": 180
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_4",
-        "y": 270
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_5",
-        "y": 0
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_5",
-        "y": 90
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_5",
-        "y": 180
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_5",
-        "y": 270
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_6",
-        "y": 0
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_6",
-        "y": 90
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_6",
-        "y": 180
-      },
-      {
-        "model": "hearthlands:block/grassy_mud_6",
-        "y": 270
-      }
-    ]
+    "": {
+      "type": "hearthlands:tiled",
+      "size": 4,
+      "models": [
+        {
+          "model": "hearthlands:block/grassy_mud_tile_0"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_1"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_2"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_3"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_4"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_5"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_6"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_7"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_8"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_9"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_10"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_11"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_12"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_13"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_14"
+        },
+        {
+          "model": "hearthlands:block/grassy_mud_tile_15"
+        }
+      ]
+    }
   }
 }
