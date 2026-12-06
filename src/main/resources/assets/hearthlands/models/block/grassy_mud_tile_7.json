@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "up": "hearthlands:block/grassy_mud_tiled_up",
+    "up": "hearthlands:block/grassy_mud_down",
     "down": "hearthlands:block/grassy_mud_down",
     "north": "hearthlands:block/grassy_mud_north",
     "south": "hearthlands:block/grassy_mud_south",
@@ -29,10 +29,10 @@
       "faces": {
         "up": {
           "uv": [
-            12,
-            4,
+            0,
+            0,
             16,
-            8
+            16
           ],
           "texture": "#up",
           "cullface": "up"
