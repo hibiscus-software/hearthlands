@@ -48,6 +48,7 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
+import software.hibiscus.hearthlands.terrain.Erratics;
 import software.hibiscus.hearthlands.terrain.LandPlants;
 import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
@@ -155,6 +156,12 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         }, Util.backgroundExecutor().forName("buildTerrain"));
     }
 
+    /** Erratic blocks by {@link Erratics.Material} ordinal. */
+    private static final BlockState[] ERRATIC_BLOCKS = {
+        Blocks.STONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), Blocks.ANDESITE.defaultBlockState(),
+        Blocks.MOSSY_COBBLESTONE.defaultBlockState()
+    };
+
     private void fill(ChunkAccess chunk, Seeded s) {
         ChunkPos pos = chunk.getPos();
         int x0 = pos.getMinBlockX();
@@ -167,6 +174,20 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         int top = minY;
         for (ColumnSample c : area) {
             top = Math.max(top, ColumnPalette.topY(c));
+        }
+        // Erratics: the parts of every boulder that overlaps this chunk, cut to the chunk.
+        List<int[]> boulders = new ArrayList<>();
+        Erratics erratics = s.sampler().features().erratics();
+        for (Erratics.Erratic e : erratics.in(x0, z0, x0 + 15, z0 + 15)) {
+            erratics.blocks(e, (x, z) -> x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16
+                ? area[(z - z0) * 16 + x - x0].height() : s.sampler().sample(x, z).height(), (x, y, z, m) -> {
+                if (x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16 && y >= minY && y < maxY) {
+                    boulders.add(new int[] {x - x0, y, z - z0, m.ordinal()});
+                }
+            });
+        }
+        for (int[] b : boulders) {
+            top = Math.max(top, b[1]);
         }
         top = Math.min(top, maxY);
 
@@ -199,6 +220,12 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
                         this.markStep(chunk, column, mutable.set(x, 0, z));
                     }
                 }
+            }
+            for (int[] b : boulders) {
+                BlockState state = ERRATIC_BLOCKS[b[3]];
+                chunk.getSection(chunk.getSectionIndex(b[1])).setBlockState(b[0], SectionPos.sectionRelative(b[1]), b[2], state, false);
+                oceanFloor.update(b[0], b[1], b[2], state);
+                worldSurface.update(b[0], b[1], b[2], state);
             }
         } finally {
             for (LevelChunkSection section : sections) {

@@ -26,7 +26,8 @@ public record TerrainSettings(
     Oxbows oxbows,
     Ponds ponds,
     Shores shores,
-    Meadow meadow
+    Meadow meadow,
+    Features features
 ) {
     /**
      * Very smooth layer that sets the overall elevation and all river water
@@ -363,6 +364,112 @@ public record TerrainSettings(
         );
     }
 
+    /**
+     * A jittered grid of things, one per cell at most.
+     *
+     * @param cellSize   cell size
+     * @param chance     share of cells with one (before terrain preferences)
+     * @param minSpacing never two closer than this (0 = no limit beyond the grid)
+     */
+    public record Grid(double cellSize, double chance, double minSpacing) {
+    }
+
+    /**
+     * White oak copses: a few trees whose crowns touch, young oaks around
+     * the edge, sometimes a huge oak in the middle, a snag or a fallen oak.
+     *
+     * @param cellSize      cell size
+     * @param chance        share of cells with a copse
+     * @param minTrees      fewest copse oaks
+     * @param maxTrees      most copse oaks
+     * @param hugeChance    share of large copses (five or more) with a huge oak in the middle
+     * @param snagChance    share of copses with a snag at the edge
+     * @param fallenChance  share of copses with a fallen oak beside them
+     */
+    public record Copses(double cellSize, double chance, int minTrees, int maxTrees, double hugeChance, double snagChance, double fallenChance) {
+        public static final Copses DEFAULT = new Copses(250.0, 0.85, 3, 6, 0.3, 0.15, 0.2);
+    }
+
+    /**
+     * Trees on open land.
+     *
+     * @param fieldOaks           lone big and huge field oaks
+     * @param burOaks             bur oaks on drier slopes and crests
+     * @param loneYoungOaks       young oaks beside shrubs
+     * @param snags               dead oaks in open grassland
+     * @param copses              white oak copses
+     * @param burOakPairChance    share of bur oaks with a second one beside them
+     * @param hedgerowYoungShare  share of a hedgerow's free columns that get a young oak
+     * @param waterClearance      trees keep at least this far from water
+     * @param largeWaterClearance big and huge trees keep at least this far from water
+     * @param maxTrunkSlope       steepest ground (rise per block) under a trunk
+     */
+    public record Trees(
+        Grid fieldOaks,
+        Grid burOaks,
+        Grid loneYoungOaks,
+        Grid snags,
+        Copses copses,
+        double burOakPairChance,
+        double hedgerowYoungShare,
+        double waterClearance,
+        double largeWaterClearance,
+        double maxTrunkSlope
+    ) {
+        public static final Trees DEFAULT = new Trees(
+            new Grid(320.0, 0.75, 80.0), new Grid(200.0, 0.7, 24.0), new Grid(80.0, 0.35, 0.0), new Grid(480.0, 0.4, 0.0),
+            Copses.DEFAULT, 0.35, 0.5, 6.0, 10.0, 0.5
+        );
+    }
+
+    /**
+     * Glacial erratics: lone boulders, sometimes small groups.
+     *
+     * @param cellSize       cell size (one erratic or group per cell at most)
+     * @param chance         share of cells with one
+     * @param groupChance    share that are a group of two to four
+     * @param smallShare     share of small erratics
+     * @param mediumShare    share of medium erratics (the rest are large)
+     * @param patchChance    share of erratics with a rock patch around them
+     * @param waterClearance erratics keep at least this far from water
+     */
+    public record Erratics(double cellSize, double chance, double groupChance, double smallShare, double mediumShare, double patchChance,
+                           double waterClearance) {
+        public static final Erratics DEFAULT = new Erratics(200.0, 0.85, 0.3, 0.6, 0.3, 0.5, 6.0);
+    }
+
+    /**
+     * Patches of rock showing through the grass, flush with the surface.
+     *
+     * @param cellSize       cell size of stand-alone patches
+     * @param chance         share of cells with a stand-alone patch (raised on crests and steeper ground)
+     * @param minRadius      smallest patch radius
+     * @param maxRadius      largest patch radius
+     * @param waterClearance patches keep at least this far from water
+     */
+    public record RockPatches(double cellSize, double chance, double minRadius, double maxRadius, double waterClearance) {
+        public static final RockPatches DEFAULT = new RockPatches(150.0, 0.6, 1.5, 5.0, 4.0);
+    }
+
+    /**
+     * Animal trails: narrow worn paths that wind toward water.
+     *
+     * @param cellSize   cell size (one trail per cell at most)
+     * @param chance     share of cells with a trail
+     * @param minLength  shortest trail
+     * @param maxLength  longest trail
+     * @param forkChance share of trails with a fork
+     * @param maxSlope   steepest rise per block a trail prefers
+     */
+    public record Trails(double cellSize, double chance, double minLength, double maxLength, double forkChance, double maxSlope) {
+        public static final Trails DEFAULT = new Trails(300.0, 0.7, 60.0, 300.0, 0.3, 0.25);
+    }
+
+    /** Trees, erratics, rock patches and trails. */
+    public record Features(Trees trees, Erratics erratics, RockPatches rockPatches, Trails trails) {
+        public static final Features DEFAULT = new Features(Trees.DEFAULT, Erratics.DEFAULT, RockPatches.DEFAULT, Trails.DEFAULT);
+    }
+
     public static final TerrainSettings DEFAULT = new TerrainSettings(
         63,
         -64,
@@ -376,6 +483,7 @@ public record TerrainSettings(
         Oxbows.DEFAULT,
         Ponds.DEFAULT,
         Shores.DEFAULT,
-        Meadow.DEFAULT
+        Meadow.DEFAULT,
+        Features.DEFAULT
     );
 }

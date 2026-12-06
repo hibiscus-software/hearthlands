@@ -224,6 +224,8 @@ public final class TerrainSampler {
     public record ChannelInfo(double value, double distance, double curvature, double width, boolean outside, double gradX, double gradZ, double strength) {
     }
 
+    private final GroundFeatures features;
+
     public TerrainSampler(long seed, TerrainSettings settings) {
         this.seed = seed;
         this.settings = settings;
@@ -290,6 +292,12 @@ public final class TerrainSampler {
         this.beds = new SimplexNoise(Hashing.derive(seed, "surface/beds"));
         this.shoreWobble = new SimplexNoise(Hashing.derive(seed, "shores/wobble"));
         this.lattice = new CellCache<>(4096, (i, j) -> this.raw(i * LATTICE, j * LATTICE).land());
+        this.features = new GroundFeatures(this);
+    }
+
+    /** Trails, rock patches and erratics. */
+    public GroundFeatures features() {
+        return this.features;
     }
 
     public long seed() {
@@ -343,6 +351,7 @@ public final class TerrainSampler {
                 this.creeks.endPatch(creeks);
             }
         }
+        this.features.overlay(x0, z0, width, depth, out);
         return out;
     }
 

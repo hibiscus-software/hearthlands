@@ -36,6 +36,9 @@ final class ColumnPalette {
     private static final BlockState COARSE_DIRT = Blocks.COARSE_DIRT.defaultBlockState();
     private static final BlockState ROOTED_DIRT = Blocks.ROOTED_DIRT.defaultBlockState();
     private static final BlockState GRANITE = Blocks.GRANITE.defaultBlockState();
+    private static final BlockState COBBLESTONE = Blocks.COBBLESTONE.defaultBlockState();
+    private static final BlockState ANDESITE = Blocks.ANDESITE.defaultBlockState();
+    private static final BlockState MOSSY_COBBLESTONE = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
     static final BlockState WATER = Blocks.WATER.defaultBlockState();
     /** Flowing water by amount (index 1 to 7), as it settles on a step's ramp. */
     private static final BlockState[] FLOWING = new BlockState[ColumnSample.SOURCE];
@@ -136,6 +139,15 @@ final class ColumnPalette {
             case SILT -> depth < 2 ? this.silt : depth <= soil ? DIRT : null;
             case MUD -> depth < 2 ? MUD : depth <= soil ? DIRT : null;
             case CLAY -> depth < 2 ? CLAY : depth <= soil ? DIRT : null;
+            // Trails and rock patches replace the top block only.
+            case TRAIL_COARSE_DIRT -> depth == 0 ? COARSE_DIRT : depth <= soil ? DIRT : null;
+            case TRAIL_ROOTED_DIRT -> depth == 0 ? ROOTED_DIRT : depth <= soil ? DIRT : null;
+            case TRAIL_GRANITE -> depth == 0 ? GRANITE : depth <= soil ? DIRT : null;
+            case TRAIL_EDGE, PATCH_SPARSE_GRASS -> depth == 0 ? this.sparseGrass : depth <= soil ? DIRT : null;
+            case PATCH_GRASS -> depth == 0 ? GRASS : depth <= soil ? DIRT : null;
+            case ROCK_COBBLESTONE -> depth == 0 ? COBBLESTONE : depth <= soil ? DIRT : null;
+            case ROCK_ANDESITE -> depth == 0 ? ANDESITE : depth <= soil ? DIRT : null;
+            case ROCK_MOSSY_COBBLESTONE -> depth == 0 ? MOSSY_COBBLESTONE : depth <= soil ? DIRT : null;
         };
     }
 

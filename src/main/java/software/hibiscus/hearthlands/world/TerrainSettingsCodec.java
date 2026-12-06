@@ -230,6 +230,89 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.Meadow::new);
     });
 
+    private static Codec<TerrainSettings.Grid> grid(TerrainSettings.Grid d) {
+        return RecordCodecBuilder.create(i -> i.group(
+            number("cell_size", d.cellSize()).forGetter(TerrainSettings.Grid::cellSize),
+            number("chance", d.chance()).forGetter(TerrainSettings.Grid::chance),
+            number("min_spacing", d.minSpacing()).forGetter(TerrainSettings.Grid::minSpacing)
+        ).apply(i, TerrainSettings.Grid::new));
+    }
+
+    public static final Codec<TerrainSettings.Copses> COPSES = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Copses d = TerrainSettings.Copses.DEFAULT;
+        return i.group(
+            number("cell_size", d.cellSize()).forGetter(TerrainSettings.Copses::cellSize),
+            number("chance", d.chance()).forGetter(TerrainSettings.Copses::chance),
+            integer("min_trees", d.minTrees()).forGetter(TerrainSettings.Copses::minTrees),
+            integer("max_trees", d.maxTrees()).forGetter(TerrainSettings.Copses::maxTrees),
+            number("huge_chance", d.hugeChance()).forGetter(TerrainSettings.Copses::hugeChance),
+            number("snag_chance", d.snagChance()).forGetter(TerrainSettings.Copses::snagChance),
+            number("fallen_chance", d.fallenChance()).forGetter(TerrainSettings.Copses::fallenChance)
+        ).apply(i, TerrainSettings.Copses::new);
+    });
+
+    public static final Codec<TerrainSettings.Trees> TREES = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Trees d = TerrainSettings.Trees.DEFAULT;
+        return i.group(
+            field(grid(d.fieldOaks()), "field_oaks", d.fieldOaks()).forGetter(TerrainSettings.Trees::fieldOaks),
+            field(grid(d.burOaks()), "bur_oaks", d.burOaks()).forGetter(TerrainSettings.Trees::burOaks),
+            field(grid(d.loneYoungOaks()), "lone_young_oaks", d.loneYoungOaks()).forGetter(TerrainSettings.Trees::loneYoungOaks),
+            field(grid(d.snags()), "snags", d.snags()).forGetter(TerrainSettings.Trees::snags),
+            field(COPSES, "copses", d.copses()).forGetter(TerrainSettings.Trees::copses),
+            number("bur_oak_pair_chance", d.burOakPairChance()).forGetter(TerrainSettings.Trees::burOakPairChance),
+            number("hedgerow_young_share", d.hedgerowYoungShare()).forGetter(TerrainSettings.Trees::hedgerowYoungShare),
+            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.Trees::waterClearance),
+            number("large_water_clearance", d.largeWaterClearance()).forGetter(TerrainSettings.Trees::largeWaterClearance),
+            number("max_trunk_slope", d.maxTrunkSlope()).forGetter(TerrainSettings.Trees::maxTrunkSlope)
+        ).apply(i, TerrainSettings.Trees::new);
+    });
+
+    public static final Codec<TerrainSettings.Erratics> ERRATICS = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Erratics d = TerrainSettings.Erratics.DEFAULT;
+        return i.group(
+            number("cell_size", d.cellSize()).forGetter(TerrainSettings.Erratics::cellSize),
+            number("chance", d.chance()).forGetter(TerrainSettings.Erratics::chance),
+            number("group_chance", d.groupChance()).forGetter(TerrainSettings.Erratics::groupChance),
+            number("small_share", d.smallShare()).forGetter(TerrainSettings.Erratics::smallShare),
+            number("medium_share", d.mediumShare()).forGetter(TerrainSettings.Erratics::mediumShare),
+            number("patch_chance", d.patchChance()).forGetter(TerrainSettings.Erratics::patchChance),
+            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.Erratics::waterClearance)
+        ).apply(i, TerrainSettings.Erratics::new);
+    });
+
+    public static final Codec<TerrainSettings.RockPatches> ROCK_PATCHES = RecordCodecBuilder.create(i -> {
+        TerrainSettings.RockPatches d = TerrainSettings.RockPatches.DEFAULT;
+        return i.group(
+            number("cell_size", d.cellSize()).forGetter(TerrainSettings.RockPatches::cellSize),
+            number("chance", d.chance()).forGetter(TerrainSettings.RockPatches::chance),
+            number("min_radius", d.minRadius()).forGetter(TerrainSettings.RockPatches::minRadius),
+            number("max_radius", d.maxRadius()).forGetter(TerrainSettings.RockPatches::maxRadius),
+            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.RockPatches::waterClearance)
+        ).apply(i, TerrainSettings.RockPatches::new);
+    });
+
+    public static final Codec<TerrainSettings.Trails> TRAILS = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Trails d = TerrainSettings.Trails.DEFAULT;
+        return i.group(
+            number("cell_size", d.cellSize()).forGetter(TerrainSettings.Trails::cellSize),
+            number("chance", d.chance()).forGetter(TerrainSettings.Trails::chance),
+            number("min_length", d.minLength()).forGetter(TerrainSettings.Trails::minLength),
+            number("max_length", d.maxLength()).forGetter(TerrainSettings.Trails::maxLength),
+            number("fork_chance", d.forkChance()).forGetter(TerrainSettings.Trails::forkChance),
+            number("max_slope", d.maxSlope()).forGetter(TerrainSettings.Trails::maxSlope)
+        ).apply(i, TerrainSettings.Trails::new);
+    });
+
+    public static final Codec<TerrainSettings.Features> FEATURES = RecordCodecBuilder.create(i -> {
+        TerrainSettings.Features d = TerrainSettings.Features.DEFAULT;
+        return i.group(
+            field(TREES, "trees", d.trees()).forGetter(TerrainSettings.Features::trees),
+            field(ERRATICS, "erratics", d.erratics()).forGetter(TerrainSettings.Features::erratics),
+            field(ROCK_PATCHES, "rock_patches", d.rockPatches()).forGetter(TerrainSettings.Features::rockPatches),
+            field(TRAILS, "trails", d.trails()).forGetter(TerrainSettings.Features::trails)
+        ).apply(i, TerrainSettings.Features::new);
+    });
+
     public static final Codec<TerrainSettings> CODEC = RecordCodecBuilder.create(i -> {
         TerrainSettings d = TerrainSettings.DEFAULT;
         return i.group(
@@ -245,7 +328,8 @@ public final class TerrainSettingsCodec {
             field(OXBOWS, "oxbows", d.oxbows()).forGetter(TerrainSettings::oxbows),
             field(PONDS, "ponds", d.ponds()).forGetter(TerrainSettings::ponds),
             field(SHORES, "shores", d.shores()).forGetter(TerrainSettings::shores),
-            field(MEADOW, "meadow", d.meadow()).forGetter(TerrainSettings::meadow)
+            field(MEADOW, "meadow", d.meadow()).forGetter(TerrainSettings::meadow),
+            field(FEATURES, "features", d.features()).forGetter(TerrainSettings::features)
         ).apply(i, TerrainSettings::new);
     });
 }

@@ -44,12 +44,31 @@ public enum SurfaceKind {
     /** Sand point bar on the inside of a bend, flush with the water. */
     SAND_BAR,
     /** Gravel point bar on the inside of a bend, flush with the water. */
-    GRAVEL_BAR;
+    GRAVEL_BAR,
+    /** Animal trail centre: coarse dirt. Nothing grows on a trail centre. */
+    TRAIL_COARSE_DIRT,
+    /** Animal trail centre: rooted dirt. */
+    TRAIL_ROOTED_DIRT,
+    /** Animal trail centre: granite, the least common. */
+    TRAIL_GRANITE,
+    /** Animal trail edge: sparse grass, short grasses only. */
+    TRAIL_EDGE,
+    /** Rock patch: cobblestone. Nothing grows on rock. */
+    ROCK_COBBLESTONE,
+    /** Rock patch: andesite. */
+    ROCK_ANDESITE,
+    /** Rock patch: mossy cobblestone, mostly toward the edges. */
+    ROCK_MOSSY_COBBLESTONE,
+    /** Grass block inside a rock patch: short grasses and low flowers only. */
+    PATCH_GRASS,
+    /** Sparse grass inside a rock patch: short grasses and low flowers only. */
+    PATCH_SPARSE_GRASS;
 
     /** The material a column shows under water: land-only cover turns into a bed. */
     public SurfaceKind underWater() {
         return switch (this) {
-            case GRASS, SPARSE_GRASS, WET_TURF, COARSE_DIRT, CUT_BANK -> GRAVEL;
+            case GRASS, SPARSE_GRASS, WET_TURF, COARSE_DIRT, CUT_BANK, TRAIL_COARSE_DIRT, TRAIL_ROOTED_DIRT, TRAIL_GRANITE, TRAIL_EDGE,
+                 ROCK_COBBLESTONE, ROCK_ANDESITE, ROCK_MOSSY_COBBLESTONE, PATCH_GRASS, PATCH_SPARSE_GRASS -> GRAVEL;
             case SAND_BAR -> WET_SAND;
             case GRAVEL_BAR -> RIVER_PEBBLES;
             case GRASSY_MUD -> MUD;
@@ -65,6 +84,26 @@ public enum SurfaceKind {
     /** River pebbles or gravel on top. */
     public boolean isGravelly() {
         return this == GRAVEL || this == RIVER_PEBBLES || this == GRAVEL_BAR;
+    }
+
+    /** Bare trail centre. */
+    public boolean isTrailCentre() {
+        return this == TRAIL_COARSE_DIRT || this == TRAIL_ROOTED_DIRT || this == TRAIL_GRANITE;
+    }
+
+    /** Any part of a trail. */
+    public boolean isTrail() {
+        return this.isTrailCentre() || this == TRAIL_EDGE;
+    }
+
+    /** Rock of a rock patch. */
+    public boolean isRock() {
+        return this == ROCK_COBBLESTONE || this == ROCK_ANDESITE || this == ROCK_MOSSY_COBBLESTONE;
+    }
+
+    /** Grass inside a rock patch. */
+    public boolean isPatchGrass() {
+        return this == PATCH_GRASS || this == PATCH_SPARSE_GRASS;
     }
 
     /** Grass-like land cover, which turns into the waterline strip where it touches water. */
