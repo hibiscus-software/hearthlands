@@ -462,7 +462,7 @@ public record TerrainSettings(
      * @param maxSlope   steepest rise per block a trail prefers
      */
     public record Trails(double cellSize, double chance, double minLength, double maxLength, double forkChance, double maxSlope) {
-        public static final Trails DEFAULT = new Trails(300.0, 0.7, 60.0, 300.0, 0.3, 0.25);
+        public static final Trails DEFAULT = new Trails(260.0, 0.85, 60.0, 300.0, 0.3, 0.25);
     }
 
     /** Trees, erratics, rock patches and trails. */
