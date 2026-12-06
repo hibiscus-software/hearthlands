@@ -28,8 +28,15 @@ public final class HearthlandsClient {
         modEventBus.addListener(HearthlandsClient::registerBlockTints);
     }
 
-    /** Sparse grass, wet turf and grassy mud take the biome grass colour on tint index 0, like the grass block. */
+    /**
+     * Sparse grass, wet turf and grassy mud take the biome grass colour on tint index 0, like the grass block.
+     * Ryegrass, fescue, sedge and clover take it like short grass.
+     */
     private static void registerBlockTints(RegisterColorHandlersEvent.BlockTintSources event) {
         event.register(List.of(BlockTintSources.grassBlock()), ModBlocks.SPARSE_GRASS.get(), ModBlocks.WET_TURF.get(), ModBlocks.GRASSY_MUD.get());
+        event.register(
+            List.of(BlockTintSources.grass()),
+            ModBlocks.RYEGRASS.get(), ModBlocks.FESCUE.get(), ModBlocks.SEDGE_TUFT.get(), ModBlocks.CLOVER_PATCH.get()
+        );
     }
 }

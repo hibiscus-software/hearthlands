@@ -26,7 +26,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "south": {
           "texture": "#stem",
@@ -35,7 +36,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "east": {
           "texture": "#stem",
@@ -44,7 +46,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "west": {
           "texture": "#stem",
@@ -53,7 +56,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         }
       }
     },
@@ -76,7 +80,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "south": {
           "texture": "#stem",
@@ -85,7 +90,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "east": {
           "texture": "#stem",
@@ -94,7 +100,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "west": {
           "texture": "#stem",
@@ -103,7 +110,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         }
       }
     },
@@ -126,7 +134,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "south": {
           "texture": "#stem",
@@ -135,7 +144,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "east": {
           "texture": "#stem",
@@ -144,7 +154,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "west": {
           "texture": "#stem",
@@ -153,7 +164,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         }
       }
     },
@@ -176,7 +188,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "south": {
           "texture": "#stem",
@@ -185,7 +198,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "east": {
           "texture": "#stem",
@@ -194,7 +208,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "west": {
           "texture": "#stem",
@@ -203,7 +218,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         }
       }
     },
@@ -226,7 +242,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "south": {
           "texture": "#stem",
@@ -235,7 +252,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "east": {
           "texture": "#stem",
@@ -244,7 +262,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "west": {
           "texture": "#stem",
@@ -253,7 +272,8 @@
             0,
             1,
             16
-          ]
+          ],
+          "tintindex": 0
         }
       }
     },
@@ -276,7 +296,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "down": {
           "texture": "#low",
@@ -285,7 +306,8 @@
             16,
             16,
             0
-          ]
+          ],
+          "tintindex": 0
         }
       }
     },
@@ -308,7 +330,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "tintindex": 0
         },
         "down": {
           "texture": "#high",
@@ -317,7 +340,8 @@
             16,
             16,
             0
-          ]
+          ],
+          "tintindex": 0
         }
       }
     }

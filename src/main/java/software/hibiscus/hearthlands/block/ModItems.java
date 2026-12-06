@@ -88,11 +88,19 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DAISY_PATCH = blockItem(ModBlocks.DAISY_PATCH, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
 
     public static final DeferredItem<BlockItem> BLACKTHORN = blockItem(ModBlocks.BLACKTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> BLACKTHORN_HARVESTED = blockItem(ModBlocks.BLACKTHORN_HARVESTED, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> BLACKTHORN_GROWING = blockItem(ModBlocks.BLACKTHORN_GROWING, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> WILD_ROSE_BRIAR = blockItem(ModBlocks.WILD_ROSE_BRIAR, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> FLOWERING_HAWTHORN = blockItem(ModBlocks.FLOWERING_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> FRUITING_HAWTHORN = blockItem(ModBlocks.FRUITING_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> HARVESTED_HAWTHORN = blockItem(ModBlocks.HARVESTED_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> GROWING_HAWTHORN = blockItem(ModBlocks.GROWING_HAWTHORN, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> HAZEL_SHRUB = blockItem(ModBlocks.HAZEL_SHRUB, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> HAZEL_SHRUB_HARVESTED = blockItem(ModBlocks.HAZEL_SHRUB_HARVESTED, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> HAZEL_SHRUB_GROWING = blockItem(ModBlocks.HAZEL_SHRUB_GROWING, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
     public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB = blockItem(ModBlocks.ELDERBERRY_SHRUB, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB_HARVESTED = blockItem(ModBlocks.ELDERBERRY_SHRUB_HARVESTED, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+    public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB_GROWING = blockItem(ModBlocks.ELDERBERRY_SHRUB_GROWING, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
 
     // Shrub fruit: simple foods, not plantable. Sweet berries are 2 nutrition at a 0.1 saturation modifier;
     // these keep the nutrition but restore less saturation, hazelnuts a little more than the berries.

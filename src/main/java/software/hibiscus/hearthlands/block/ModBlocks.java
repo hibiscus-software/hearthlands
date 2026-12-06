@@ -7,7 +7,11 @@
 package software.hibiscus.hearthlands.block;
 
 import java.util.List;
+import java.util.function.Supplier;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -15,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -34,6 +39,10 @@ public final class ModBlocks {
     private static final VoxelShape MEDIUM_FLOWER = Block.column(8.0, 0.0, 14.0);
     /** Outline of a low flower, half a block tall. */
     private static final VoxelShape LOW_FLOWER = Block.column(12.0, 0.0, 8.0);
+    /** Hawthorn shrubs. */
+    private static final VoxelShape HAWTHORN = Block.column(14.0, 0.0, 16.0);
+    /** Hazel and elderberry: full-width bushes. */
+    private static final VoxelShape BUSHY = Block.column(16.0, 0.0, 16.0);
     /** Outline of a one-block grass, like vanilla short grass. */
     private static final VoxelShape GRASS = Block.column(12.0, 0.0, 13.0);
 
@@ -150,16 +159,25 @@ public final class ModBlocks {
     public static final DeferredBlock<LandPlantBlock> BUTTERCUP = flower("buttercup", LOW_FLOWER);
     public static final DeferredBlock<LandPlantBlock> DAISY_PATCH = flower("daisy_patch", LOW_FLOWER);
 
-    // Shrubs: no collision, break like leaves. Blackthorn joins its neighbours like a fence.
+    // Shrubs: no collision, break like leaves. Blackthorn joins its neighbours like a fence. Fruiting shrubs are
+    // picked when ripe and grow back through a harvested and a growing stage.
 
-    public static final DeferredBlock<HedgeShrubBlock> BLACKTHORN = BLOCKS.registerBlock(
-        "blackthorn", HedgeShrubBlock::new, () -> shrub(SoundType.SWEET_BERRY_BUSH)
-    );
+    public static final DeferredBlock<HedgeShrubBlock> BLACKTHORN = hedge("blackthorn", () -> ModBlocks.BLACKTHORN_HARVESTED.get(), true);
+    public static final DeferredBlock<HedgeShrubBlock> BLACKTHORN_HARVESTED = hedge("blackthorn_harvested", () -> ModBlocks.BLACKTHORN_GROWING.get(), false);
+    public static final DeferredBlock<HedgeShrubBlock> BLACKTHORN_GROWING = hedge("blackthorn_growing", () -> ModBlocks.BLACKTHORN.get(), false);
     public static final DeferredBlock<ShrubBlock> WILD_ROSE_BRIAR = shrub("wild_rose_briar", Block.column(14.0, 0.0, 12.0), true, SoundType.SWEET_BERRY_BUSH);
-    public static final DeferredBlock<ShrubBlock> FLOWERING_HAWTHORN = shrub("flowering_hawthorn", Block.column(14.0, 0.0, 16.0), false, SoundType.GRASS);
-    public static final DeferredBlock<ShrubBlock> FRUITING_HAWTHORN = shrub("fruiting_hawthorn", Block.column(14.0, 0.0, 16.0), false, SoundType.GRASS);
-    public static final DeferredBlock<ShrubBlock> HAZEL_SHRUB = shrub("hazel_shrub", Block.column(16.0, 0.0, 16.0), false, SoundType.GRASS);
-    public static final DeferredBlock<ShrubBlock> ELDERBERRY_SHRUB = shrub("elderberry_shrub", Block.column(16.0, 0.0, 16.0), false, SoundType.GRASS);
+    public static final DeferredBlock<ShrubBlock> FLOWERING_HAWTHORN = shrub("flowering_hawthorn", HAWTHORN, false, SoundType.GRASS);
+    public static final DeferredBlock<ShrubBlock> FRUITING_HAWTHORN = fruiting("fruiting_hawthorn", HAWTHORN, () -> ModBlocks.HARVESTED_HAWTHORN.get(), true);
+    public static final DeferredBlock<ShrubBlock> HARVESTED_HAWTHORN = fruiting("harvested_hawthorn", HAWTHORN, () -> ModBlocks.GROWING_HAWTHORN.get(), false);
+    public static final DeferredBlock<ShrubBlock> GROWING_HAWTHORN = fruiting("growing_hawthorn", HAWTHORN, () -> ModBlocks.FRUITING_HAWTHORN.get(), false);
+    public static final DeferredBlock<ShrubBlock> HAZEL_SHRUB = fruiting("hazel_shrub", BUSHY, () -> ModBlocks.HAZEL_SHRUB_HARVESTED.get(), true);
+    public static final DeferredBlock<ShrubBlock> HAZEL_SHRUB_HARVESTED = fruiting("hazel_shrub_harvested", BUSHY, () -> ModBlocks.HAZEL_SHRUB_GROWING.get(), false);
+    public static final DeferredBlock<ShrubBlock> HAZEL_SHRUB_GROWING = fruiting("hazel_shrub_growing", BUSHY, () -> ModBlocks.HAZEL_SHRUB.get(), false);
+    public static final DeferredBlock<ShrubBlock> ELDERBERRY_SHRUB = fruiting("elderberry_shrub", BUSHY, () -> ModBlocks.ELDERBERRY_SHRUB_HARVESTED.get(), true);
+    public static final DeferredBlock<ShrubBlock> ELDERBERRY_SHRUB_HARVESTED = fruiting(
+        "elderberry_shrub_harvested", BUSHY, () -> ModBlocks.ELDERBERRY_SHRUB_GROWING.get(), false
+    );
+    public static final DeferredBlock<ShrubBlock> ELDERBERRY_SHRUB_GROWING = fruiting("elderberry_shrub_growing", BUSHY, () -> ModBlocks.ELDERBERRY_SHRUB.get(), false);
 
     /** The seven terrain blocks. */
     public static final List<DeferredBlock<Block>> TERRAIN_BLOCKS = List.of(SPARSE_GRASS, WET_TURF, SILT, RIVER_PEBBLES, WET_SAND, PEBBLY_SAND, GRASSY_MUD);
@@ -230,6 +248,21 @@ public final class ModBlocks {
             .sound(sound)
             .ignitedByLava()
             .pushReaction(PushReaction.POPPED);
+    }
+
+    /** A blackthorn hedge piece at one stage; the ripe one is picked for its harvest loot table. */
+    private static DeferredBlock<HedgeShrubBlock> hedge(String name, Supplier<? extends Block> next, boolean ripe) {
+        return BLOCKS.registerBlock(name, p -> new HedgeShrubBlock(next, ripe ? harvest(name) : null, p), () -> shrub(SoundType.SWEET_BERRY_BUSH));
+    }
+
+    /** A fruiting shrub at one stage; the ripe one is picked for its harvest loot table. */
+    private static DeferredBlock<ShrubBlock> fruiting(String name, VoxelShape shape, Supplier<? extends Block> next, boolean ripe) {
+        return BLOCKS.registerBlock(name, p -> new ShrubBlock(shape, false, next, ripe ? harvest(name) : null, p), () -> shrub(SoundType.GRASS));
+    }
+
+    /** The loot table a ripe shrub drops when picked: {@code hearthlands:harvest/<name>}. */
+    private static ResourceKey<LootTable> harvest(String name) {
+        return ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(Hearthlands.MODID, "harvest/" + name));
     }
 
     private static DeferredBlock<ShrubBlock> shrub(String name, VoxelShape shape, boolean thorny, SoundType sound) {

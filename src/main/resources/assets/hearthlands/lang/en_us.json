@@ -62,5 +62,13 @@
   "item.hearthlands.elderberries": "Elderberries",
   "item.hearthlands.hawthorn_berries": "Hawthorn Berries",
   "item.hearthlands.hazelnuts": "Hazelnuts",
-  "item.hearthlands.sloe_berries": "Sloe Berries"
+  "item.hearthlands.sloe_berries": "Sloe Berries",
+  "block.hearthlands.blackthorn_growing": "Growing Blackthorn",
+  "block.hearthlands.blackthorn_harvested": "Harvested Blackthorn",
+  "block.hearthlands.elderberry_shrub_growing": "Growing Elderberry Shrub",
+  "block.hearthlands.elderberry_shrub_harvested": "Harvested Elderberry Shrub",
+  "block.hearthlands.growing_hawthorn": "Growing Hawthorn",
+  "block.hearthlands.harvested_hawthorn": "Harvested Hawthorn",
+  "block.hearthlands.hazel_shrub_growing": "Growing Hazel Shrub",
+  "block.hearthlands.hazel_shrub_harvested": "Harvested Hazel Shrub"
 }

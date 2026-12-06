@@ -8,9 +8,13 @@ package software.hibiscus.hearthlands.block;
 
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
+
+import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -21,14 +25,16 @@ import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A hedge piece (blackthorn). Each side joins a neighbouring piece of the
- * same hedge, the way a fence joins fences, and the joins update when a
- * neighbour comes or goes. Thorny: it slows anything walking through it.
+ * same hedge, ripe, harvested or growing, the way a fence joins fences, and
+ * the joins update when a neighbour comes or goes. Thorny: it slows
+ * anything walking through it.
  */
 public class HedgeShrubBlock extends ShrubBlock {
     public static final BooleanProperty NORTH = PipeBlock.NORTH;
@@ -49,8 +55,8 @@ public class HedgeShrubBlock extends ShrubBlock {
 
     private final Function<BlockState, VoxelShape> shapes;
 
-    public HedgeShrubBlock(Properties properties) {
-        super(CENTER, true, properties);
+    public HedgeShrubBlock(@Nullable Supplier<? extends Block> next, @Nullable ResourceKey<LootTable> harvest, Properties properties) {
+        super(CENTER, true, next, harvest, properties);
         this.registerDefaultState(
             this.stateDefinition.any().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false)
         );
@@ -80,7 +86,7 @@ public class HedgeShrubBlock extends ShrubBlock {
         BlockState state = this.defaultBlockState();
         for (Map.Entry<Direction, BooleanProperty> side : SIDES.entrySet()) {
             BlockPos neighbour = context.getClickedPos().relative(side.getKey());
-            state = state.setValue(side.getValue(), context.getLevel().getBlockState(neighbour).is(this));
+            state = state.setValue(side.getValue(), joins(context.getLevel().getBlockState(neighbour)));
         }
         return state;
     }
@@ -98,9 +104,14 @@ public class HedgeShrubBlock extends ShrubBlock {
     ) {
         BlockState updated = super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
         if (updated.is(this) && directionToNeighbour.getAxis().isHorizontal()) {
-            return updated.setValue(SIDES.get(directionToNeighbour), neighbourState.is(this));
+            return updated.setValue(SIDES.get(directionToNeighbour), joins(neighbourState));
         }
         return updated;
+    }
+
+    /** Hedge pieces join any other hedge piece, whatever its stage. */
+    private static boolean joins(BlockState neighbour) {
+        return neighbour.getBlock() instanceof HedgeShrubBlock;
     }
 
     @Override
