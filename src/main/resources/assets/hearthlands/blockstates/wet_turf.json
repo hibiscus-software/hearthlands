@@ -1,0 +1,102 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/wet_turf",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/wet_turf",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/wet_turf",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/wet_turf",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/wet_turf_2",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/wet_turf_2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/wet_turf_2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/wet_turf_2",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/wet_turf_3",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/wet_turf_3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/wet_turf_3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/wet_turf_3",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/wet_turf_4",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/wet_turf_4",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/wet_turf_4",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/wet_turf_4",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/wet_turf_5",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/wet_turf_5",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/wet_turf_5",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/wet_turf_5",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/wet_turf_6",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/wet_turf_6",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/wet_turf_6",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/wet_turf_6",
+        "y": 270
+      }
+    ]
+  }
+}

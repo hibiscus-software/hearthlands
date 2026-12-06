@@ -1,0 +1,102 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/sparse_grass",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/sparse_grass",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/sparse_grass",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/sparse_grass",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_2",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_2",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_3",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_3",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_4",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_4",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_4",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_4",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_5",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_5",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_5",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_5",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_6",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_6",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_6",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/sparse_grass_6",
+        "y": 270
+      }
+    ]
+  }
+}

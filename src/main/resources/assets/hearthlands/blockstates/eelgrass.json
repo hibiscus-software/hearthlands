@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/eelgrass_fan"
+      },
+      {
+        "model": "hearthlands:block/eelgrass_upright"
+      },
+      {
+        "model": "hearthlands:block/eelgrass_swept"
+      },
+      {
+        "model": "hearthlands:block/eelgrass_split"
+      }
+    ]
+  }
+}

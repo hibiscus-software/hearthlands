@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "hearthlands:block/watercress_base"
+    },
+    "half=upper": [
+      {
+        "model": "hearthlands:block/watercress_open"
+      },
+      {
+        "model": "hearthlands:block/watercress_upright"
+      },
+      {
+        "model": "hearthlands:block/watercress_swept"
+      },
+      {
+        "model": "hearthlands:block/watercress_full"
+      }
+    ]
+  }
+}

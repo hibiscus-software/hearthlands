@@ -1,0 +1,86 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/duckweed_scattered",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/duckweed_scattered",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/duckweed_scattered",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/duckweed_scattered",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/duckweed_split",
+        "y": 0,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_split",
+        "y": 90,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_split",
+        "y": 180,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_split",
+        "y": 270,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_drift",
+        "y": 0,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_drift",
+        "y": 90,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_drift",
+        "y": 180,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_drift",
+        "y": 270,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/duckweed_mat",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/duckweed_mat",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/duckweed_mat",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/duckweed_mat",
+        "y": 270,
+        "weight": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:grass_blocks",
+    "#minecraft:mud",
+    "#minecraft:sand",
+    "minecraft:clay",
+    "minecraft:gravel",
+    "hearthlands:sparse_grass",
+    "hearthlands:wet_turf",
+    "hearthlands:silt",
+    "hearthlands:river_pebbles",
+    "hearthlands:wet_sand"
+  ]
+}

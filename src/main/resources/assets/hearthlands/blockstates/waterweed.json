@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/waterweed_upright"
+      },
+      {
+        "model": "hearthlands:block/waterweed_fork"
+      },
+      {
+        "model": "hearthlands:block/waterweed_swept"
+      },
+      {
+        "model": "hearthlands:block/waterweed_mixed"
+      }
+    ]
+  }
+}

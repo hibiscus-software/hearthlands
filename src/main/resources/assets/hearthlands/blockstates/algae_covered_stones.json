@@ -1,0 +1,70 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/algae_covered_stones_cobbles",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_cobbles",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_cobbles",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_cobbles",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_flats",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_flats",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_flats",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_flats",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_mixed",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_mixed",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_mixed",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_mixed",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_scatter",
+        "y": 0
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_scatter",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_scatter",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/algae_covered_stones_scatter",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "hearthlands:block/arrowhead_base"
+    },
+    "half=upper": [
+      {
+        "model": "hearthlands:block/arrowhead_open"
+      },
+      {
+        "model": "hearthlands:block/arrowhead_upright"
+      },
+      {
+        "model": "hearthlands:block/arrowhead_swept"
+      },
+      {
+        "model": "hearthlands:block/arrowhead_full"
+      }
+    ]
+  }
+}

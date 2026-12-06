@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/pink_water_lily_bloom",
+        "y": 0,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/pink_water_lily_bloom",
+        "y": 90,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/pink_water_lily_bloom",
+        "y": 180,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/pink_water_lily_bloom",
+        "y": 270,
+        "weight": 2
+      },
+      {
+        "model": "hearthlands:block/pink_water_lily_bud",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/pink_water_lily_bud",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/pink_water_lily_bud",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/pink_water_lily_bud",
+        "y": 270,
+        "weight": 1
+      }
+    ]
+  }
+}

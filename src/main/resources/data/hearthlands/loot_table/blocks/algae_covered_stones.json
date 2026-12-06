@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthlands:algae_covered_stones"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "hearthlands:blocks/algae_covered_stones"
+}

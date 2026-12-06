@@ -1,0 +1,166 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig",
+        "y": 0,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig",
+        "y": 90,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig",
+        "y": 180,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig",
+        "y": 270,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig_flowering",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig_flowering",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig_flowering",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_sprig_flowering",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail",
+        "y": 0,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail",
+        "y": 90,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail",
+        "y": 180,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail",
+        "y": 270,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail_flowering",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail_flowering",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail_flowering",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_trail_flowering",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft",
+        "y": 0,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft",
+        "y": 90,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft",
+        "y": 180,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft",
+        "y": 270,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft_flowering",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft_flowering",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft_flowering",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_raft_flowering",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed",
+        "y": 0,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed",
+        "y": 90,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed",
+        "y": 180,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed",
+        "y": 270,
+        "weight": 4
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed_flowering",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed_flowering",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed_flowering",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "hearthlands:block/floating_pondweed_bronzed_flowering",
+        "y": 270,
+        "weight": 1
+      }
+    ]
+  }
+}

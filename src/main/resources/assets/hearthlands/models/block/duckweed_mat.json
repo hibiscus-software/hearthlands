@@ -1,0 +1,404 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#fronds",
+    "fronds": "hearthlands:block/duckweed_mat",
+    "underside": "hearthlands:block/duckweed_mat_underside",
+    "root": "hearthlands:block/duckweed_root"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        -1.61778,
+        0
+      ],
+      "to": [
+        16,
+        -1.61778,
+        16
+      ],
+      "shade_direction_override": "up",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#fronds"
+        },
+        "down": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": "#underside"
+        }
+      }
+    },
+    {
+      "from": [
+        12.3,
+        -4.17778,
+        8.32
+      ],
+      "to": [
+        12.7,
+        -1.61778,
+        8.68
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "texture": "#root"
+        }
+      },
+      "shade_direction_override": "up"
+    },
+    {
+      "from": [
+        3.35,
+        -3.17778,
+        14.32
+      ],
+      "to": [
+        3.65,
+        -1.61778,
+        14.68
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "south": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "east": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "west": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "texture": "#root"
+        }
+      },
+      "shade_direction_override": "up"
+    },
+    {
+      "from": [
+        1.3,
+        -3.92778,
+        4.32
+      ],
+      "to": [
+        1.7,
+        -1.61778,
+        4.68
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "texture": "#root"
+        }
+      },
+      "shade_direction_override": "up"
+    },
+    {
+      "from": [
+        8.35,
+        -3.57778,
+        4.32
+      ],
+      "to": [
+        8.65,
+        -1.61778,
+        4.68
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "south": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "east": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "west": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "texture": "#root"
+        }
+      },
+      "shade_direction_override": "up"
+    },
+    {
+      "from": [
+        14.3,
+        -4.17778,
+        5.32
+      ],
+      "to": [
+        14.7,
+        -1.61778,
+        5.68
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ],
+          "texture": "#root"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "texture": "#root"
+        }
+      },
+      "shade_direction_override": "up"
+    },
+    {
+      "from": [
+        1.35,
+        -3.17778,
+        8.32
+      ],
+      "to": [
+        1.65,
+        -1.61778,
+        8.68
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "south": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "east": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "west": {
+          "uv": [
+            1,
+            0,
+            2,
+            3
+          ],
+          "texture": "#root"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            1,
+            3
+          ],
+          "texture": "#root"
+        }
+      },
+      "shade_direction_override": "up"
+    }
+  ]
+}

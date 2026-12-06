@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "hearthlands:block/marsh_marigold_base"
+    },
+    "half=upper": [
+      {
+        "model": "hearthlands:block/marsh_marigold_open"
+      },
+      {
+        "model": "hearthlands:block/marsh_marigold_upright"
+      },
+      {
+        "model": "hearthlands:block/marsh_marigold_swept"
+      },
+      {
+        "model": "hearthlands:block/marsh_marigold_full"
+      }
+    ]
+  }
+}

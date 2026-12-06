@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/freshwater_kelp_stalk_a"
+      },
+      {
+        "model": "hearthlands:block/freshwater_kelp_stalk_b"
+      }
+    ]
+  }
+}

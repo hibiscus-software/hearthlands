@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/hornwort_plume"
+      },
+      {
+        "model": "hearthlands:block/hornwort_fork"
+      },
+      {
+        "model": "hearthlands:block/hornwort_swept"
+      },
+      {
+        "model": "hearthlands:block/hornwort_clump"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "hearthlands:block/pickerelweed_base"
+    },
+    "half=upper": [
+      {
+        "model": "hearthlands:block/pickerelweed_open"
+      },
+      {
+        "model": "hearthlands:block/pickerelweed_upright"
+      },
+      {
+        "model": "hearthlands:block/pickerelweed_swept"
+      },
+      {
+        "model": "hearthlands:block/pickerelweed_full"
+      }
+    ]
+  }
+}

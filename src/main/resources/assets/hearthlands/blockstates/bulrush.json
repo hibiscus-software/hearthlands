@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "hearthlands:block/bulrush_base"
+    },
+    "half=upper": [
+      {
+        "model": "hearthlands:block/bulrush_open"
+      },
+      {
+        "model": "hearthlands:block/bulrush_upright"
+      },
+      {
+        "model": "hearthlands:block/bulrush_swept"
+      },
+      {
+        "model": "hearthlands:block/bulrush_full"
+      }
+    ]
+  }
+}

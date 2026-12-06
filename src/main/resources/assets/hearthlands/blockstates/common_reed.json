@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "part=lower": {
+      "model": "hearthlands:block/common_reed_lower"
+    },
+    "part=middle": {
+      "model": "hearthlands:block/common_reed_middle"
+    },
+    "part=upper": [
+      {
+        "model": "hearthlands:block/common_reed_open"
+      },
+      {
+        "model": "hearthlands:block/common_reed_upright"
+      },
+      {
+        "model": "hearthlands:block/common_reed_leaning"
+      },
+      {
+        "model": "hearthlands:block/common_reed_full"
+      }
+    ]
+  }
+}

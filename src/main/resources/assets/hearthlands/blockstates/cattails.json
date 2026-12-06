@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "hearthlands:block/cattails_base"
+    },
+    "half=upper": [
+      {
+        "model": "hearthlands:block/cattails_open"
+      },
+      {
+        "model": "hearthlands:block/cattails_upright"
+      },
+      {
+        "model": "hearthlands:block/cattails_swept"
+      },
+      {
+        "model": "hearthlands:block/cattails_full"
+      }
+    ]
+  }
+}
