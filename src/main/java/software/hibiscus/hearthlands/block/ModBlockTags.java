@@ -27,6 +27,8 @@ public final class ModBlockTags {
     public static final TagKey<Block> MEADOW_PLANT_GROUND = create("meadow_plant_ground");
     /** Meadow ground plus mud and grassy mud, for sedge ({@code hearthlands:sedge_ground}). */
     public static final TagKey<Block> SEDGE_GROUND = create("sedge_ground");
+    /** Oak logs, all-bark wood and branches, which oak branches join ({@code hearthlands:branch_connectable}). */
+    public static final TagKey<Block> BRANCH_CONNECTABLE = create("branch_connectable");
 
     private ModBlockTags() {
     }

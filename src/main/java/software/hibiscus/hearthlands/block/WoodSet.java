@@ -30,7 +30,6 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
-import net.minecraft.world.level.block.TintedParticleLeavesBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.WallHangingSignBlock;
 import net.minecraft.world.level.block.WallSignBlock;
@@ -50,7 +49,8 @@ import software.hibiscus.hearthlands.Hearthlands;
 
 /**
  * One wood's blocks, made like vanilla oak's: logs and wood (plain and
- * stripped), planks and what is made of them, signs, a shelf and leaves.
+ * stripped), thick and thin branches, planks and what is made of them,
+ * signs, a shelf and leaves.
  * No sapling or boats yet. The wall signs share their standing sign's name
  * and loot, as in vanilla.
  */
@@ -87,7 +87,9 @@ public final class WoodSet {
     public final DeferredBlock<CeilingHangingSignBlock> hangingSign;
     public final DeferredBlock<WallHangingSignBlock> wallHangingSign;
     public final DeferredBlock<ShelfBlock> shelf;
-    public final DeferredBlock<TintedParticleLeavesBlock> leaves;
+    public final DeferredBlock<OakBranchBlock> thickBranch;
+    public final DeferredBlock<OakBranchBlock> thinBranch;
+    public final DeferredBlock<FixedColorLeavesBlock> leaves;
 
     /** Building items in vanilla's creative order; filled by {@link #registerItems}. */
     private List<DeferredItem<? extends Item>> buildingItems = List.of();
@@ -97,8 +99,9 @@ public final class WoodSet {
      * @param name   the wood's name, such as {@code field_oak}
      * @param planks map color of planks and stripped wood
      * @param bark   map color of bark
+     * @param leafColor RGB of falling leaf particles (the leaves themselves are not tinted)
      */
-    public WoodSet(DeferredRegister.Blocks blocks, String name, MapColor planks, MapColor bark) {
+    public WoodSet(DeferredRegister.Blocks blocks, String name, MapColor planks, MapColor bark, int leafColor) {
         this.name = name;
         this.setType = BlockSetType.register(new BlockSetType(Hearthlands.MODID + ":" + name));
         this.woodType = WoodType.register(new WoodType(Hearthlands.MODID + ":" + name, this.setType));
@@ -140,7 +143,9 @@ public final class WoodSet {
                 .mapColor(bark).forceSolidOn().instrument(NoteBlockInstrument.BASS).noCollision().strength(1.0F).ignitedByLava());
         this.shelf = blocks.registerBlock(name + "_shelf", ShelfBlock::new, () -> BlockBehaviour.Properties.of()
             .mapColor(planks).instrument(NoteBlockInstrument.BASS).sound(SoundType.SHELF).ignitedByLava().strength(2.0F, 3.0F));
-        this.leaves = blocks.registerBlock(name + "_leaves", p -> new TintedParticleLeavesBlock(0.01F, p), () -> BlockBehaviour.Properties.of()
+        this.thickBranch = blocks.registerBlock(name + "_thick_branch", p -> new OakBranchBlock(8, p), () -> branchProperties(bark));
+        this.thinBranch = blocks.registerBlock(name + "_thin_branch", p -> new OakBranchBlock(4, p), () -> branchProperties(bark));
+        this.leaves = blocks.registerBlock(name + "_leaves", p -> new FixedColorLeavesBlock(0.01F, leafColor, p), () -> BlockBehaviour.Properties.of()
             .mapColor(MapColor.PLANT)
             .strength(0.2F)
             .randomTicks()
@@ -166,6 +171,11 @@ public final class WoodSet {
         return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASS).strength(2.0F).sound(SoundType.WOOD).ignitedByLava();
     }
 
+    /** Like wood, but it lets light and the view through around the bar. */
+    private static BlockBehaviour.Properties branchProperties(MapColor color) {
+        return woodProperties(color).noOcclusion().isViewBlocking((s, l, pos, nearPlane) -> false).isSuffocating((s, l, pos) -> false);
+    }
+
     /** A wall sign shares its standing sign's name and loot. */
     private static BlockBehaviour.Properties wallVariant(Block standing) {
         return BlockBehaviour.Properties.of().overrideLootTable(standing.getLootTable()).overrideDescription(standing.getDescriptionId());
@@ -178,6 +188,8 @@ public final class WoodSet {
             block(items, this.wood, BlockItem::new, wood()),
             block(items, this.strippedLog, BlockItem::new, wood()),
             block(items, this.strippedWood, BlockItem::new, wood()),
+            block(items, this.thickBranch, BlockItem::new, wood()),
+            block(items, this.thinBranch, BlockItem::new, wood()),
             block(items, this.planks, BlockItem::new, wood()),
             block(items, this.stairs, BlockItem::new, wood()),
             block(items, this.slab, BlockItem::new, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_SLABS)),

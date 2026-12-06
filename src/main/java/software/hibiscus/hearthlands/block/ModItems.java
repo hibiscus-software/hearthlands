@@ -14,6 +14,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.PlaceOnWaterBlockItem;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
@@ -26,8 +27,8 @@ import software.hibiscus.hearthlands.Hearthlands;
 
 /**
  * Block items for every Hearthlands block except the kelp stalk, which (like vanilla kelp) has no
- * item of its own, the stages of fruiting shrubs and wall signs; and the shrub fruit. Registration
- * order is the order within each creative tab (see {@link ModCreativeTabs}).
+ * item of its own, the stages of fruiting shrubs and wall signs; and the shrub fruit and acorns.
+ * Registration order is the order within each creative tab (see {@link ModCreativeTabs}).
  */
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Hearthlands.MODID);
@@ -108,6 +109,11 @@ public final class ModItems {
     public static final DeferredItem<Item> HAWTHORN_BERRIES = food("hawthorn_berries", 2, 0.05F);
     public static final DeferredItem<Item> HAZELNUTS = food("hazelnuts", 2, 0.08F);
     public static final DeferredItem<Item> ELDERBERRIES = food("elderberries", 2, 0.05F);
+
+    /** Dropped by oak leaves like apples: a light snack, eaten as quickly as dried kelp. */
+    public static final DeferredItem<Item> ACORN = ITEMS.registerItem("acorn", Item::new, () -> new Item.Properties()
+        .food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.2F).build(), Consumables.defaultFood().consumeSeconds(0.8F).build())
+        .compostable(ContextIntProviders.COMPOSTABLE_LOW));
 
     static {
         for (WoodSet set : ModBlocks.WOOD_SETS) {

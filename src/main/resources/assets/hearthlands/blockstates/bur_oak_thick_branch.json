@@ -1,0 +1,57 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "hearthlands:block/bur_oak_thick_branch_core"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "hearthlands:block/bur_oak_thick_branch_east"
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "hearthlands:block/bur_oak_thick_branch_west"
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "hearthlands:block/bur_oak_thick_branch_up"
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "hearthlands:block/bur_oak_thick_branch_down"
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "hearthlands:block/bur_oak_thick_branch_south"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "hearthlands:block/bur_oak_thick_branch_north"
+      }
+    }
+  ]
+}

@@ -1,12 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "hearthlands:block/bur_oak_leaves",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": -12937197
-      }
-    ]
+    "model": "hearthlands:block/bur_oak_leaves"
   }
 }

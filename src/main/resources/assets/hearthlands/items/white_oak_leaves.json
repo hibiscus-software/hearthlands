@@ -1,12 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "hearthlands:block/white_oak_leaves",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": -12405478
-      }
-    ]
+    "model": "hearthlands:block/white_oak_leaves"
   }
 }

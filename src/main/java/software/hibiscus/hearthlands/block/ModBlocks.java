@@ -195,11 +195,11 @@ public final class ModBlocks {
     /** The three one-tall submerged plants. */
     public static final List<DeferredBlock<SubmergedPlantBlock>> SUBMERGED_PLANTS = List.of(EELGRASS, HORNWORT, WATERWEED);
 
-    // Oak woods: logs, planks and what is made of them, signs, shelves and leaves.
+    // Oak woods: logs, branches, planks and what is made of them, signs, shelves and leaves.
 
-    public static final WoodSet FIELD_OAK = new WoodSet(BLOCKS, "field_oak", MapColor.WOOD, MapColor.PODZOL);
-    public static final WoodSet WHITE_OAK = new WoodSet(BLOCKS, "white_oak", MapColor.TERRACOTTA_WHITE, MapColor.TERRACOTTA_LIGHT_GRAY);
-    public static final WoodSet BUR_OAK = new WoodSet(BLOCKS, "bur_oak", MapColor.DIRT, MapColor.COLOR_BROWN);
+    public static final WoodSet FIELD_OAK = new WoodSet(BLOCKS, "field_oak", MapColor.WOOD, MapColor.PODZOL, 0x607231);
+    public static final WoodSet WHITE_OAK = new WoodSet(BLOCKS, "white_oak", MapColor.TERRACOTTA_WHITE, MapColor.TERRACOTTA_LIGHT_GRAY, 0x5B7145);
+    public static final WoodSet BUR_OAK = new WoodSet(BLOCKS, "bur_oak", MapColor.DIRT, MapColor.COLOR_BROWN, 0x466038);
     public static final List<WoodSet> WOOD_SETS = List.of(FIELD_OAK, WHITE_OAK, BUR_OAK);
 
     private ModBlocks() {

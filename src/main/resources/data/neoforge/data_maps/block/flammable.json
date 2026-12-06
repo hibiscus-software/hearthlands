@@ -1,0 +1,88 @@
+{
+  "values": {
+    "hearthlands:field_oak_log": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:field_oak_wood": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:stripped_field_oak_log": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:stripped_field_oak_wood": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:field_oak_thick_branch": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:field_oak_thin_branch": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:field_oak_leaves": {
+      "ignite_odds": 30,
+      "burn_odds": 60
+    },
+    "hearthlands:white_oak_log": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:white_oak_wood": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:stripped_white_oak_log": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:stripped_white_oak_wood": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:white_oak_thick_branch": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:white_oak_thin_branch": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:white_oak_leaves": {
+      "ignite_odds": 30,
+      "burn_odds": 60
+    },
+    "hearthlands:bur_oak_log": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:bur_oak_wood": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:stripped_bur_oak_log": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:stripped_bur_oak_wood": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:bur_oak_thick_branch": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:bur_oak_thin_branch": {
+      "ignite_odds": 5,
+      "burn_odds": 5
+    },
+    "hearthlands:bur_oak_leaves": {
+      "ignite_odds": 30,
+      "burn_odds": 60
+    }
+  }
+}
