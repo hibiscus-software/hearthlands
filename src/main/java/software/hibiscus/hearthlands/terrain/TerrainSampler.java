@@ -81,6 +81,8 @@ public final class TerrainSampler {
     private static final int RAMP_LATERAL = 6;
     /** Rounds of agreeing on surfaces between neighbouring dry pockets. */
     private static final int POCKET_ROUNDS = 3;
+    /** Exponent of a river's U-shaped bed: higher is flatter in the middle and steeper at the banks. */
+    private static final double RIVER_U = 2.2;
     /** Blocks of creek per block of level difference at a creek mouth the step field missed. */
     private static final double MOUTH_RUN = 3.0;
     private static final double STEP_EASE = 4.0;
@@ -365,6 +367,7 @@ public final class TerrainSampler {
         private final Raw[] raws;
         private final Raw[] waters;
         private final byte[] lowers;
+        private final byte[] highers;
         private final byte[] flows;
         private final byte[] rows;
         private final byte[][] straights;
@@ -383,6 +386,7 @@ public final class TerrainSampler {
             this.raws = new Raw[width * depth];
             this.waters = new Raw[width * depth];
             this.lowers = new byte[width * depth];
+            this.highers = new byte[width * depth];
             this.flows = new byte[width * depth];
             this.rows = new byte[width * depth];
             this.straights = new byte[SIDES.length][width * depth];
@@ -449,12 +453,26 @@ public final class TerrainSampler {
         int lower(int gx, int gz) {
             int i = gz * this.width + gx;
             if (this.lowers[i] == 0) {
-                this.lowers[i] = (byte) this.searchLower(gx, gz);
+                this.lowers[i] = (byte) this.search(gx, gz, -1);
             }
             return this.lowers[i];
         }
 
-        private int searchLower(int gx, int gz) {
+        /**
+         * Steps from a water column, through water at its own level, to the
+         * nearest column beside higher water, plus one; {@link
+         * ColumnSample#SOURCE} if that is more than {@link #RAMP_ROWS}.
+         */
+        int higher(int gx, int gz) {
+            int i = gz * this.width + gx;
+            if (this.highers[i] == 0) {
+                this.highers[i] = (byte) this.search(gx, gz, 1);
+            }
+            return this.highers[i];
+        }
+
+        /** Steps to the nearest column beside water below (sign -1) or above (sign 1) this column's level, plus one. */
+        private int search(int gx, int gz, int sign) {
             int level = this.water(gx, gz).waterLevel();
             int span = 2 * RAMP_ROWS + 1;
             int mid = span / 2;
@@ -472,7 +490,7 @@ public final class TerrainSampler {
                     int lz = cell / span;
                     for (int[] side : SIDES) {
                         Raw n = this.water(gx + lx - mid + side[0], gz + lz - mid + side[1]);
-                        if (n.isWater() && n.waterLevel() < level) {
+                        if (n.isWater() && Integer.signum(n.waterLevel() - level) == sign) {
                             return ring + 1;
                         }
                     }
@@ -1195,7 +1213,8 @@ public final class TerrainSampler {
      * row behind it, falling to 1 beside the lower water where the ramp is a
      * plain run. That is exactly the state vanilla water settles in. The row
      * beside the lower water is one block deep, so the water under it never
-     * feeds the lower water's top block. A column no flowing water reaches
+     * feeds the lower water's top block, and the bed slopes down from it one
+     * block a row on both sides. A column no flowing water reaches
      * at all runs dry (see {@link #pocket}).
      */
     private ColumnSample resolveWater(Grid grid, int gx, int gz, Raw raw, SurfaceKind surface) {
@@ -1212,8 +1231,15 @@ public final class TerrainSampler {
                 bed = Math.max(bed, level - 1);
             }
         }
-        if (grid.lower(gx, gz) == 1) {
-            bed = Math.max(bed, level - 1);
+        // Under a step the bed climbs one block a row on both sides, up to
+        // the 1-deep row beside the lower water, instead of standing as a wall.
+        int lower = grid.lower(gx, gz);
+        int higher = grid.higher(gx, gz);
+        if (lower < ColumnSample.SOURCE) {
+            bed = Math.max(bed, level - lower);
+        }
+        if (higher < ColumnSample.SOURCE) {
+            bed = Math.max(bed, level - higher);
         }
         if (flow < ColumnSample.SOURCE) {
             return new ColumnSample(bed, level, center.waterType(), this.waterSurface(grid, gx, gz), StepRole.RAMP, flow);
@@ -1540,7 +1566,7 @@ public final class TerrainSampler {
             // Inside a bend a shallow shelf (at most a quarter of the width) runs beside the point bar,
             // then the bed drops to the same flat floor.
             double shelf = outside ? 0.0 : Math.max(0.0, 0.5 * riverHalf * bend - 1.0);
-            int depth = e < shelf + 1.0 ? 1 : waterDepth(river.depth(), e - shelf, 2.0 * riverHalf);
+            int depth = e < shelf + 1.0 ? 1 : riverDepth(river.depth(), e - shelf, riverHalf - shelf);
             TerrainSettings.Channels s = this.rivers.settings();
             double wide = s.maxWidth() > s.minWidth() ? TerrainMath.clamp01((river.width() - s.minWidth()) / (s.maxWidth() - s.minWidth())) : 0.0;
             // Slow water (wide reaches, insides of bends) drops sand and clay; fast water leaves gravel.
@@ -1819,6 +1845,20 @@ public final class TerrainSampler {
     /** Maximum of two weights in [0, 1] without a crease where they cross. */
     private static double softMax(double a, double b) {
         return TerrainMath.clamp01(-smoothMin(-a, -b, 0.1));
+    }
+
+    /**
+     * Depth under a river column {@code e} blocks in from the edge (past any
+     * shelf), across a bed {@code half} blocks to the deepest line: a U that
+     * drops steeply at the banks and keeps deepening, more gently, to the
+     * middle.
+     */
+    private static int riverDepth(double fullDepth, double e, double half) {
+        if (e < 1.0) {
+            return 1;
+        }
+        double u = TerrainMath.clamp01(1.0 - e / Math.max(1.0, half));
+        return Math.max(1, (int) Math.round(fullDepth * (1.0 - Math.pow(u, RIVER_U))));
     }
 
     /** Depth under a water column {@code e} blocks in from the edge: 1 at the edge, full after the ramp. */

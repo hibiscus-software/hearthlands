@@ -379,11 +379,12 @@ class TerrainSamplerTest {
     }
 
     /**
-     * River cross-sections are a shallow U: the first water column is 1
-     * deep and the next at least 2 where the full depth is 3 or more (after
-     * a shelf of at most a quarter of the width inside bends), about 70% of
-     * the full depth is reached within 3 blocks of the edge, and across the
-     * central 55% of the width the depth is within 1 block of the full depth.
+     * River cross-sections are a U: 1 deep at the edge (after a shelf of at
+     * most a quarter of the width inside bends), deepening steadily (never
+     * more than a block shallower than the column before) to the deepest
+     * line, a quarter of the way across between 40% of the full depth and
+     * less than all of it where that is 4 or more, and within a block of the
+     * full depth in the middle.
      */
     @Test
     void riverbedsAreU() {
@@ -442,17 +443,20 @@ class TerrainSamplerTest {
                         }
                         if (shelf > Math.max(1, w / 4 + 1)) {
                             why = "shelf " + shelf;
-                        } else if (full >= 3 && shelf < w && d[shelf] < 2) {
-                            why = "second " + d[shelf];
-                        } else if (shelf + 1 < w && d[Math.min(w - 1, shelf + 1)] < Math.floor(0.7 * full)) {
-                            why = "third " + d[shelf + 1];
+                        } else {
+                            for (int k = 0; k + 1 < w / 2 && why == null; k++) {
+                                if (d[k + 1] < d[k] - 1) {
+                                    why = "dip at " + (k + 1);
+                                }
+                            }
+                            int quarter = d[w / 4];
+                            if (why == null && full >= 4 && (quarter >= full || quarter < Math.ceil(0.4 * full))) {
+                                why = "quarter " + quarter;
+                            }
                         }
                     }
-                    int from = (int) Math.ceil(w * 0.225);
-                    for (int k = from; k < w - from && why == null; k++) {
-                        if (depths.get(k) < full - 1) {
-                            why = "middle " + depths.get(k);
-                        }
+                    if (why == null && depths.get(w / 2) < full - 1) {
+                        why = "middle " + depths.get(w / 2);
                     }
                     if (why != null) {
                         failures.add((o[0] + x) + "," + (o[1] + z) + " " + why + " " + depths);

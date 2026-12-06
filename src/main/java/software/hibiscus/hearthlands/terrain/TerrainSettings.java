@@ -117,9 +117,9 @@ public record TerrainSettings(
          * with the channel's size up to {@code sizes.meanderScale()} times that.
          */
         public static final Channels RIVERS = new Channels(
-            650.0, 240.0, 50.0, 96.0, 21.0, 7.0, 29.0, 2.0, 7.0, 900.0, 2.2, 24.0, 0.4, 0.1, 0.0, 0.0,
+            650.0, 240.0, 50.0, 96.0, 21.0, 7.0, 29.0, 2.0, 12.0, 900.0, 2.2, 24.0, 0.4, 0.1, 0.0, 0.0,
             new Sizes(5000.0, List.of(new SizeClass(0.35, 7.0, 10.0), new SizeClass(0.45, 11.0, 16.0), new SizeClass(0.2, 17.0, 26.0)),
-                0.15, 0.15, 0.3, 1.8)
+                0.15, 0.15, 0.45, 1.8)
         );
         public static final Channels CREEKS = new Channels(
             240.0, 120.0, 25.0, 48.0, 10.0, 2.0, 6.5, 1.0, 3.0, 200.0, 3.0, 12.0, 0.4, 0.2, 500.0, -0.1,
@@ -317,7 +317,7 @@ public record TerrainSettings(
      * @param waterClearance hedgerows stop at least this far from water
      */
     public record Hedgerows(double cellSize, double chance, double minLength, double maxLength, double waterClearance) {
-        public static final Hedgerows DEFAULT = new Hedgerows(224.0, 0.6, 30.0, 120.0, 4.0);
+        public static final Hedgerows DEFAULT = new Hedgerows(224.0, 0.6, 12.0, 40.0, 4.0);
     }
 
     /**
@@ -352,10 +352,10 @@ public record TerrainSettings(
     ) {
         public static final Meadow DEFAULT = new Meadow(
             0.8, 28.0,
-            new Patches(36.0, 5.0, 14.0, 0.6, 0.4),
+            new Patches(44.0, 6.0, 16.0, 0.4, 0.18),
             new Patches(20.0, 2.5, 6.0, 0.9, 0.7),
             new Patches(20.0, 2.0, 5.0, 0.8, 0.85),
-            new Patches(14.0, 2.5, 7.0, 0.95, 0.3),
+            new Patches(18.0, 3.0, 9.0, 0.75, 0.12),
             420.0, 0.05,
             6.0, 0.65,
             Shrubs.DEFAULT,

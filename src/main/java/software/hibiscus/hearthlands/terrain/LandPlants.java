@@ -81,7 +81,7 @@ public final class LandPlants {
     }
 
     private record Hedge(int x, int z, int axis, int dir, int length, double slope, double amp, double wave, double phase,
-                         LandPlantKind[] parts, int wideFrom, int wideTo) {
+                         LandPlantKind[] parts) {
         /** Offset across the line at {@code t} along it. */
         int minor(int t) {
             return (int) Math.round(this.slope * t + this.amp * (Math.sin(2.0 * Math.PI * t / this.wave + this.phase) - Math.sin(this.phase)));
@@ -281,13 +281,13 @@ public final class LandPlants {
             return new Plant(LandPlantKind.WILD_ROSE_BRIAR, y, 0);
         }
 
-        // Beside a hedgerow: a strip of taller grass and a few flowers.
-        if (side[0] == 1 || side[0] == 2) {
+        // Right beside a hedgerow: a thin fringe of taller grass and a few flowers.
+        if (side[0] == 1) {
             double u = this.unit(0x51DEL, x, z);
-            if (u < 0.07) {
-                return new Plant(u < 0.04 ? LandPlantKind.QUEEN_ANNES_LACE : LandPlantKind.RED_CLOVER, y, 0);
+            if (u < 0.05) {
+                return new Plant(u < 0.03 ? LandPlantKind.QUEEN_ANNES_LACE : LandPlantKind.RED_CLOVER, y, 0);
             }
-            if (u < 0.25) {
+            if (u < 0.15) {
                 return new Plant(this.unit(0x51DFL, x >> 4, z >> 4) < 0.5 ? LandPlantKind.BLUESTEM : LandPlantKind.SWITCHGRASS, y, 0);
             }
         }
@@ -670,9 +670,6 @@ public final class LandPlants {
                         lo = Math.min(a, b);
                         hi = Math.max(a, b);
                     }
-                    if (t >= h.wideFrom() && t < h.wideTo()) {
-                        hi++;
-                    }
                     int v = minor - (h.axis() == 0 ? h.z() : h.x());
                     int d = v < lo ? lo - v : v > hi ? v - hi : 0;
                     if (d == 0) {
@@ -718,7 +715,7 @@ public final class LandPlants {
         double amp = 1.5 + 2.5 * Hashing.unit(Hashing.mix(h ^ 2L));
         double wave = 50.0 + 70.0 * Hashing.unit(Hashing.mix(h ^ 3L));
         double phase = 2.0 * Math.PI * Hashing.unit(Hashing.mix(h ^ 4L));
-        Hedge probe = new Hedge(x, z, axis, dir, length, slope, amp, wave, phase, null, 0, 0);
+        Hedge probe = new Hedge(x, z, axis, dir, length, slope, amp, wave, phase, null);
         // Stop short of water: the hedgerow ends before the first place along it that comes near water.
         int end = length;
         for (int t = 0; t <= length; t++) {
@@ -776,15 +773,8 @@ public final class LandPlants {
             parts[t] = species;
             run--;
         }
-        int wideFrom = 0;
-        int wideTo = 0;
-        bits = Hashing.mix(bits);
-        if (Hashing.unit(bits) < 0.4) {
-            // Occasionally two blocks wide for a stretch.
-            wideFrom = (int) Long.remainderUnsigned(bits >>> 16, Math.max(1, end - 15));
-            wideTo = wideFrom + 6 + (int) Long.remainderUnsigned(bits >>> 40, 10);
-        }
-        return new Hedge(x, z, axis, dir, end, slope, amp, wave, phase, parts, wideFrom, wideTo);
+        // One block wide throughout (two only where the line steps sideways, to stay joined).
+        return new Hedge(x, z, axis, dir, end, slope, amp, wave, phase, parts);
     }
 
     /** Hedgerows that start in the cells overlapping a rectangle, for tests and the preview. */
@@ -814,9 +804,6 @@ public final class LandPlants {
                 if (t > 0) {
                     lo = Math.min(a, h.minor(t - 1));
                     hi = Math.max(a, h.minor(t - 1));
-                }
-                if (t >= h.wideFrom() && t < h.wideTo()) {
-                    hi++;
                 }
                 return new int[] {lo, hi};
             }

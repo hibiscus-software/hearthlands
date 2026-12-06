@@ -139,7 +139,8 @@ class SizeVariationTest {
                     if (c.waterType() != WaterType.RIVER || c.step() != StepRole.NONE) {
                         continue;
                     }
-                    int expected = (int) Math.round(TerrainMath.clamp(0.3 * r.width(), 2.0, 7.0));
+                    TerrainSettings.Channels rs = TerrainSettings.DEFAULT.rivers();
+                    int expected = (int) Math.round(TerrainMath.clamp(rs.sizes().depthRatio() * r.width(), rs.minDepth(), rs.maxDepth()));
                     int depth = c.waterLevel() - c.height();
                     checked++;
                     if (Math.abs(depth - expected) > 1) {

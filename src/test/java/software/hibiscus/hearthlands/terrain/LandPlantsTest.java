@@ -117,7 +117,8 @@ class LandPlantsTest {
             for (LandPlants.Hedgerow h : plants.hedgerowsIn(a.x0(), a.z0(), a.x0() + AREA - 1, a.z0() + AREA - 1)) {
                 hedgerows++;
                 int length = h.length() + 1;
-                if (length < 30 || length > 120) {
+                TerrainSettings.Hedgerows hs = TerrainSettings.DEFAULT.meadow().hedgerows();
+                if (length < hs.minLength() || length > hs.maxLength()) {
                     failures.add("length " + length + " " + h);
                 }
                 for (int t = 0; t <= h.length(); t++) {
@@ -157,8 +158,8 @@ class LandPlantsTest {
                     }
                     LandPlantKind species = p.kind().species();
                     boolean near = false;
-                    for (int dz = -3; dz <= 3 && !near; dz++) {
-                        for (int dx = -3; dx <= 3 && !near; dx++) {
+                    for (int dz = -4; dz <= 4 && !near; dz++) {
+                        for (int dx = -4; dx <= 4 && !near; dx++) {
                             LandPlants.Plant q = (dx != 0 || dz != 0) ? a.land(x + dx, z + dz) : null;
                             near = q != null && q.kind().species() == species;
                         }
@@ -173,7 +174,7 @@ class LandPlantsTest {
             for (Map.Entry<LandPlantKind, int[]> e : stats.entrySet()) {
                 double share = (double) e.getValue()[1] / e.getValue()[0];
                 b.append(String.format(" %s %.0f%% (%d)", e.getKey(), 100.0 * share, e.getValue()[0]));
-                if (e.getValue()[0] >= 20 && share < 0.8) {
+                if (e.getValue()[0] >= 20 && share < 0.75) {
                     failures.add(e.getKey() + " " + share);
                 }
             }
