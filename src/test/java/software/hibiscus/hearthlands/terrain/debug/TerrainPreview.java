@@ -15,7 +15,9 @@ import java.util.stream.IntStream;
 
 import javax.imageio.ImageIO;
 
+import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
+import software.hibiscus.hearthlands.terrain.PlantKind;
 import software.hibiscus.hearthlands.terrain.ContourMetrics;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
@@ -63,6 +65,8 @@ public final class TerrainPreview {
         byte[] surface = new byte[size * size];
         byte[] depth = new byte[size * size];
         AtomicLongArray counts = new AtomicLongArray(WaterType.values().length);
+        byte[] plant = new byte[size * size];
+        AquaticPlants plants = new AquaticPlants(sampler);
 
         int tiles = (size + TILE - 1) / TILE;
         IntStream.range(0, tiles * tiles).parallel().forEach(t -> {
@@ -73,6 +77,7 @@ public final class TerrainPreview {
             // Sample the tile at full resolution (area sampling shares neighborhoods) and pick every scale-th column.
             int bw = (w - 1) * scale + 1;
             ColumnSample[] area = sampler.sampleArea(x0 + tx * scale, z0 + tz * scale, bw, (d - 1) * scale + 1);
+            AquaticPlants.Plant[] tilePlants = scale == 1 ? plants.area(x0 + tx, z0 + tz, w, d) : null;
             for (int dz = 0; dz < d; dz++) {
                 for (int dx = 0; dx < w; dx++) {
                     ColumnSample s = area[dz * scale * bw + dx * scale];
@@ -83,6 +88,8 @@ public final class TerrainPreview {
                     surface[i] = (byte) s.surface().ordinal();
                     depth[i] = (byte) (s.hasWater() ? Math.min(127, s.waterLevel() - s.height()) : 0);
                     counts.incrementAndGet(s.waterType().ordinal());
+                    AquaticPlants.Plant p = tilePlants != null ? tilePlants[dz * w + dx] : null;
+                    plant[i] = (byte) (p == null ? 0 : p.kind().ordinal() + 1);
                 }
             }
         });
@@ -107,6 +114,31 @@ public final class TerrainPreview {
         String name = seed + "_" + centerX + "_" + centerZ;
         File terrainFile = new File(outDir, "terrain_" + name + ".png");
         ImageIO.write(terrain, "png", terrainFile);
+
+        // Plants: the terrain with a coloured dot per plant, and a legend.
+        File plantsFile = new File(outDir, "plants_" + name + ".png");
+        if (scale == 1) {
+            BufferedImage withPlants = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+            withPlants.setData(terrain.getData());
+            for (int i = 0; i < size * size; i++) {
+                if (plant[i] != 0) {
+                    withPlants.setRGB(i % size, i / size, PLANT_COLORS[plant[i] - 1]);
+                }
+            }
+            java.awt.Graphics2D g = withPlants.createGraphics();
+            g.setColor(new java.awt.Color(255, 255, 255, 220));
+            g.fillRect(4, 4, 170, 14 * PlantKind.values().length + 8);
+            g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 11));
+            for (PlantKind kind : PlantKind.values()) {
+                int y = 10 + 14 * kind.ordinal();
+                g.setColor(new java.awt.Color(PLANT_COLORS[kind.ordinal()]));
+                g.fillRect(10, y, 10, 10);
+                g.setColor(java.awt.Color.BLACK);
+                g.drawString(kind.name().toLowerCase(java.util.Locale.ROOT), 26, y + 9);
+            }
+            g.dispose();
+            ImageIO.write(withPlants, "png", plantsFile);
+        }
 
         BufferedImage rivers = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
         IntStream.range(0, size).parallel().forEach(z -> {
@@ -173,9 +205,33 @@ public final class TerrainPreview {
                 stats[1], 100.0 * stats[1] / stats[0], stats[2], 100.0 * stats[2] / stats[0], stats[3], 100.0 * stats[3] / stats[0], stats[0]);
         }
         System.out.println("Wrote " + terrainFile.getAbsolutePath());
+        if (scale == 1) {
+            System.out.println("Wrote " + plantsFile.getAbsolutePath());
+        }
         System.out.println("Wrote " + contoursFile.getAbsolutePath());
         System.out.println("Wrote " + riversFile.getAbsolutePath());
     }
+
+    /** Plant dot colours, in {@link PlantKind} order. */
+    private static final int[] PLANT_COLORS = {
+        0x7A4A1E, // cattails
+        0xB0623A, // bulrush
+        0xE8D27A, // common reed
+        0x7A4DE0, // pickerelweed
+        0xF2F2F2, // arrowhead
+        0xFFD400, // marsh marigold
+        0x26E07A, // watercress
+        0xFFFFFF, // white water lily
+        0xFF7EC8, // pink water lily
+        0xB04DFF, // purple water lily
+        0x9CFF3A, // duckweed
+        0x4E8F2E, // floating pondweed
+        0x00A86B, // eelgrass
+        0x1E5E3A, // hornwort
+        0x36C9A0, // waterweed
+        0x5A6E4A, // algae covered stones
+        0x8A6E00, // freshwater kelp
+    };
 
     private static int terrainColor(int[] surfaceY, byte[] water, byte[] surface, byte[] depth, boolean[] riparian, int size, int x, int z, int scale, int i) {
         int xl = surfaceY[z * size + Math.max(0, x - 1)];

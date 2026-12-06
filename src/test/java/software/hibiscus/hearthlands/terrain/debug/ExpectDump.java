@@ -11,6 +11,7 @@ import java.io.DataOutputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
+import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
@@ -31,7 +32,19 @@ public final class ExpectDump {
         int z0 = Integer.parseInt(args[2]);
         int w = Integer.parseInt(args[3]);
         int d = Integer.parseInt(args[4]);
-        ColumnSample[] area = new TerrainSampler(seed, TerrainSettings.DEFAULT).sampleArea(x0, z0, w, d);
+        TerrainSampler sampler = new TerrainSampler(seed, TerrainSettings.DEFAULT);
+        ColumnSample[] area = sampler.sampleArea(x0, z0, w, d);
+        if (args.length > 6) {
+            // Plants: kind + 1 (0 for none), lowest Y and size per column.
+            AquaticPlants.Plant[] plants = new AquaticPlants(sampler).area(x0, z0, w, d);
+            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(args[6])))) {
+                for (AquaticPlants.Plant p : plants) {
+                    out.writeInt(p == null ? 0 : p.kind().ordinal() + 1);
+                    out.writeInt(p == null ? 0 : p.y());
+                    out.writeInt(p == null ? 0 : p.size());
+                }
+            }
+        }
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(args[5])))) {
             for (ColumnSample c : area) {
                 out.writeInt(c.height());

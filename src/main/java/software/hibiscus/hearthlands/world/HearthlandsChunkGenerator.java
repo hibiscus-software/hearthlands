@@ -29,6 +29,7 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
+import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
 import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
@@ -64,7 +66,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
             .apply(i, i.stable(HearthlandsChunkGenerator::new))
     );
 
-    private record Seeded(TerrainSampler sampler, ColumnPalette palette) {
+    private record Seeded(TerrainSampler sampler, ColumnPalette palette, AquaticPlants plants) {
     }
 
     private final TerrainSettings settings;
@@ -93,10 +95,14 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
 
     @SuppressWarnings("deprecation")
     private Seeded seeded(RandomState randomState) {
-        long seed = randomState.seed();
+        return this.seeded(randomState.seed());
+    }
+
+    private Seeded seeded(long seed) {
         Seeded current = this.seeded.get();
         if (current == null || current.sampler().seed() != seed) {
-            current = new Seeded(new TerrainSampler(seed, this.settings), new ColumnPalette(seed, this.settings));
+            TerrainSampler sampler = new TerrainSampler(seed, this.settings);
+            current = new Seeded(sampler, new ColumnPalette(seed, this.settings), new AquaticPlants(sampler));
             this.seeded.set(current);
         }
         return current;
@@ -198,6 +204,14 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
                 section.release();
             }
         }
+    }
+
+    /** Vanilla decoration, then the aquatic and waterside plants. */
+    @Override
+    public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+        super.applyBiomeDecoration(level, chunk, structureManager);
+        ChunkPos pos = chunk.getPos();
+        PlantPlacer.place(level, this.seeded(level.getSeed()).plants(), pos.getMinBlockX(), pos.getMinBlockZ());
     }
 
     /**
