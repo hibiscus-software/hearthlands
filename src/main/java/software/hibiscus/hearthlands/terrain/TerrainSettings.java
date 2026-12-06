@@ -30,7 +30,7 @@ public record TerrainSettings(
      * levels.
      */
     public record Base(double minHeight, double maxHeight, double wavelength) {
-        public static final Base DEFAULT = new Base(66.0, 82.0, 1400.0);
+        public static final Base DEFAULT = new Base(66.0, 86.0, 900.0);
     }
 
     /**
@@ -56,7 +56,7 @@ public record TerrainSettings(
         double lacunarity,
         double gain
     ) {
-        public static final Swells DEFAULT = new Swells(6.0, 14.0, 220.0, 40.0, 900.0, 2, 2.0, 0.25);
+        public static final Swells DEFAULT = new Swells(5.0, 12.0, 160.0, 30.0, 600.0, 2, 2.0, 0.25);
     }
 
     /**
@@ -108,10 +108,10 @@ public record TerrainSettings(
         double fadeThreshold
     ) {
         public static final Channels RIVERS = new Channels(
-            1000.0, 360.0, 70.0, 100.0, 22.0, 9.0, 18.0, 3.0, 5.0, 500.0, 2.2, 24.0, 0.4, 0.1, 0.0, 0.0
+            650.0, 240.0, 50.0, 100.0, 22.0, 9.0, 18.0, 3.0, 5.0, 500.0, 2.2, 24.0, 0.4, 0.1, 0.0, 0.0
         );
         public static final Channels CREEKS = new Channels(
-            350.0, 180.0, 35.0, 48.0, 10.0, 3.0, 6.0, 1.0, 3.0, 200.0, 3.0, 12.0, 0.4, 0.2, 500.0, -0.1
+            240.0, 120.0, 25.0, 48.0, 10.0, 3.0, 6.0, 1.0, 3.0, 200.0, 3.0, 12.0, 0.4, 0.2, 500.0, -0.1
         );
     }
 
@@ -162,7 +162,7 @@ public record TerrainSettings(
         double riverClearance,
         double wobble
     ) {
-        public static final Ponds DEFAULT = new Ponds(128.0, 0.35, 4.0, 12.0, 2, 4, 24.0, 0.25);
+        public static final Ponds DEFAULT = new Ponds(96.0, 0.35, 4.0, 12.0, 2, 4, 24.0, 0.25);
     }
 
     /**
@@ -192,7 +192,7 @@ public record TerrainSettings(
         double cutBankHeight,
         double cutBankThreshold
     ) {
-        public static final Shores DEFAULT = new Shores(2.5, 1.5, 1.0, 0.35, 0.02, 4.0, 8.0, 2.0, 0.85);
+        public static final Shores DEFAULT = new Shores(2.5, 1.5, 1.0, 0.45, 0.02, 4.0, 8.0, 2.0, 0.85);
     }
 
     public static final TerrainSettings DEFAULT = new TerrainSettings(

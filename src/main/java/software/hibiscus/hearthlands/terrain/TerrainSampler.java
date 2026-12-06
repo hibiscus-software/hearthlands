@@ -69,6 +69,10 @@ public final class TerrainSampler {
      * river at a different level, the same is done around the junction.
      */
     private static final double STEP_HOLD = 1.5;
+    /** Radius of the water cone in the resolve pass (it must fit in the grid border). */
+    private static final int WATER_CONE = 5;
+    /** Blocks of creek per block of level difference at a creek mouth the step field missed. */
+    private static final double MOUTH_RUN = 3.0;
     private static final double STEP_EASE = 4.0;
     /**
      * Creek water rises at most this much per block away from the river
@@ -137,7 +141,7 @@ public final class TerrainSampler {
     private static final double SMOOTH_FAR = 4.5;
 
     /** Reach of the resolve pass's slope limiter, in blocks (Manhattan distance). */
-    private static final int SLOPE_REACH = 4;
+    private static final int SLOPE_REACH = 6;
     /** Border of raw columns kept around an area: the limiter plus the despeckle and material cleanup. */
     private static final int BORDER = SLOPE_REACH + 1;
 
@@ -347,6 +351,39 @@ public final class TerrainSampler {
             this.surfaces = new SurfaceKind[width * depth];
             this.shifts = new int[width * depth];
             Arrays.fill(this.shifts, Integer.MIN_VALUE);
+        }
+
+        /**
+         * A column's raw sample with its water level held within
+         * {@link #coneLevel} of the water around it: where two waters the
+         * step field did not relate meet, the higher one cascades down in
+         * single steps instead of standing several blocks above the other.
+         */
+        Raw water(int gx, int gz) {
+            Raw raw = this.raw(gx, gz);
+            if (!raw.isWater()) {
+                return raw;
+            }
+            int level = raw.waterLevel();
+            int cap = level;
+            for (int dz = -WATER_CONE; dz <= WATER_CONE; dz++) {
+                for (int dx = -WATER_CONE; dx <= WATER_CONE; dx++) {
+                    int d2 = dx * dx + dz * dz;
+                    if (d2 == 0 || d2 > WATER_CONE * WATER_CONE) {
+                        continue;
+                    }
+                    Raw n = this.raw(gx + dx, gz + dz);
+                    if (n.isWater() && n.waterLevel() < cap - 1) {
+                        double d = Math.sqrt(d2);
+                        cap = Math.min(cap, n.waterLevel() + (int) Math.floor(d));
+                    }
+                }
+            }
+            if (cap >= level) {
+                return raw;
+            }
+            int drop = level - cap;
+            return new Raw(raw.land(), raw.smooth(), raw.height() - drop, cap, raw.waterType(), raw.surface(), raw.strip());
         }
 
         Raw raw(int gx, int gz) {
@@ -790,12 +827,13 @@ public final class TerrainSampler {
      * bottom no source block touches it and its falling water can never turn
      * into a source.
      */
-    private ColumnSample resolveWater(Grid grid, int gx, int gz, Raw center, SurfaceKind surface) {
+    private ColumnSample resolveWater(Grid grid, int gx, int gz, Raw raw, SurfaceKind surface) {
+        Raw center = grid.water(gx, gz);
         int level = center.waterLevel();
         int upper = level;
         boolean lower = false;
         for (int[] side : SIDES) {
-            Raw n = grid.raw(gx + side[0], gz + side[1]);
+            Raw n = grid.water(gx + side[0], gz + side[1]);
             if (n.isWater()) {
                 upper = Math.max(upper, n.waterLevel());
                 lower |= n.waterLevel() < level;
@@ -806,7 +844,7 @@ public final class TerrainSampler {
             for (int[] side : SIDES) {
                 int nx = gx + side[0];
                 int nz = gz + side[1];
-                Raw n = grid.raw(nx, nz);
+                Raw n = grid.water(nx, nz);
                 if (n.isWater() && n.waterLevel() <= level && !this.isDrop(grid, nx, nz, n)) {
                     bed = Math.min(bed, n.height() - 1);
                 }
@@ -816,12 +854,19 @@ public final class TerrainSampler {
         if (lower) {
             return new ColumnSample(level - 1, level, center.waterType(), SurfaceKind.GRAVEL, StepRole.SILL, level);
         }
-        return new ColumnSample(center.height(), level, center.waterType(), surface);
+        // The water beside land is always 1 deep, so every bank drops in a single block first.
+        int bed = center.height();
+        for (int[] side : SIDES) {
+            if (!grid.raw(gx + side[0], gz + side[1]).isWater()) {
+                bed = Math.max(bed, level - 1);
+            }
+        }
+        return new ColumnSample(bed, level, center.waterType(), surface);
     }
 
     private boolean isDrop(Grid grid, int gx, int gz, Raw raw) {
         for (int[] side : SIDES) {
-            Raw n = grid.raw(gx + side[0], gz + side[1]);
+            Raw n = grid.water(gx + side[0], gz + side[1]);
             if (n.isWater() && n.waterLevel() > raw.waterLevel()) {
                 return true;
             }
@@ -973,6 +1018,18 @@ public final class TerrainSampler {
         double creekTrust = 1.0 - TerrainMath.smoothstep(2.0, 8.0, creekDist - creekD);
         StepField.Level creekLevel = hasCreek && creekEdge < CREEK_REACH ? this.channelLevel(this.creekSteps, this.creeks, x, z) : null;
 
+        // Safety net at a creek mouth the step field missed: near the river the creek's level is held
+        // within one block per MOUTH_RUN blocks of the river's, so the two never meet more than a
+        // block apart and the creek cascades down to it in single steps.
+        if (riverLevel != null && creekLevel != null && creekWater) {
+            int slack = (int) Math.floor(Math.max(0.0, riverEdge) / MOUTH_RUN);
+            int mouth = riverLevel.water();
+            int clamped = Math.max(mouth - slack, Math.min(mouth + slack, creekLevel.water()));
+            if (clamped != creekLevel.water()) {
+                creekLevel = new StepField.Level(clamped, 0.0, creekLevel.rim(), 0.0);
+            }
+        }
+
         // Where a creek meets a river at a different level, the higher one pours over the lower one:
         // the lower one's banks near the junction stand at the higher level. That counts the other's own
         // banks too, which are raised where it steps down just upstream.
@@ -1050,8 +1107,10 @@ public final class TerrainSampler {
         // Water, by priority: river, creek, oxbow, pond. Depth eases in from the edge.
         if (riverLevel != null && riverD < riverHalf) {
             double e = riverHalf - riverD;
-            double r = outside ? ramp * TerrainMath.lerp(1.0, 0.5, bend) : TerrainMath.lerp(ramp, Math.max(ramp, riverHalf * 1.1), bend);
-            int depth = waterDepth(river.depth(), e, r);
+            // Inside a bend a shallow shelf (at most a quarter of the width) runs beside the point bar,
+            // then the bed drops to the same flat floor.
+            double shelf = outside ? 0.0 : Math.max(0.0, 0.5 * riverHalf * bend - 1.0);
+            int depth = e < shelf + 1.0 ? 1 : waterDepth(river.depth(), e - shelf, 2.0 * riverHalf);
             TerrainSettings.Channels s = this.rivers.settings();
             double wide = s.maxWidth() > s.minWidth() ? TerrainMath.clamp01((river.width() - s.minWidth()) / (s.maxWidth() - s.minWidth())) : 0.0;
             // Slow water (wide reaches, insides of bends) drops sand and clay; fast water leaves gravel.
@@ -1061,19 +1120,19 @@ public final class TerrainSampler {
         }
         if (creekWater && creekLevel != null && creekD < creekHalf) {
             double e = creekHalf - creekD;
-            int depth = waterDepth(creek.depth() * creek.strength(), e, Math.max(1.0, creekHalf));
+            int depth = waterDepth(creek.depth() * creek.strength(), e, 2.0 * creekHalf);
             int level = creekLevel.water();
             return new Raw(h, 0.0, level - depth, level, WaterType.CREEK, this.bedSurface(e, 0.6 * beds - 0.45, patch, patch2, false), null);
         }
         if (oxbow != null && oxbowEdge < 0.0 && riverD >= riverHalf + OxbowField.RIVER_GAP) {
             double e = -oxbowEdge;
-            int depth = waterDepth(oxbow.depth(), e, ramp);
+            int depth = waterDepth(oxbow.depth(), e, 2.0 * oxbow.halfWidth());
             int level = this.oxbowLevel(oxbow);
             return new Raw(h, 0.0, level - depth, level, WaterType.OXBOW, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
         }
         if (pond != null && pondEdge < 0.0) {
             double e = -pondEdge;
-            int depth = waterDepth(pond.depth(), e, ramp);
+            int depth = waterDepth(pond.depth(), e, 2.0 * pond.radius());
             return new Raw(h, 0.0, pond.waterLevel() - depth, pond.waterLevel(), WaterType.POND, this.bedSurface(e, 0.6 * beds, patch, patch2, true), null);
         }
 
@@ -1329,11 +1388,15 @@ public final class TerrainSampler {
     }
 
     /** Depth under a water column {@code e} blocks in from the edge: 1 at the edge, full after the ramp. */
-    private static int waterDepth(double fullDepth, double e, double ramp) {
+    private static int waterDepth(double fullDepth, double e, double width) {
         if (e < 1.0) {
             return 1;
         }
-        return Math.max(1, (int) Math.round(fullDepth * TerrainMath.smoothstep(0.0, ramp, e)));
+        // A shallow U: the bank drops fast (half the full depth one block in, all of it within a few
+        // blocks), and the middle is a flat bed.
+        double ramp = TerrainMath.clamp(0.2 * width + 1.0, 2.0, 4.0);
+        double f = Math.min(1.0, 0.5 + 0.5 * (e - 1.0) / (ramp - 1.0));
+        return Math.max(1, (int) Math.round(fullDepth * f));
     }
 
     /**

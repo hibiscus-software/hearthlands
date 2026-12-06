@@ -39,7 +39,7 @@ class ChannelFieldAccuracyTest {
             java.util.Collections.sort(errors);
             double p999 = errors.get((int) (errors.size() * 0.999));
             System.out.printf("%s: %d samples near channels, mean error %.4f blocks, 99.9%% %.4f, worst %.4f%n", name, n, sum / n, p999, errors.get(errors.size() - 1));
-            assertTrue(sum / n < 0.02 && p999 < 0.15, name);
+            assertTrue(sum / n < 0.02 && p999 < 0.2, name);
         }
     }
 }

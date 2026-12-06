@@ -14,7 +14,7 @@ public final class SmoothReport {
     public static void main(String[] args) {
         int area = 768;
         int big = 1024;
-        for (long seed : new long[] {12345L, -7L, 0x5EED_CAFEL}) {
+        for (long seed : (args.length > 0 && args[0].equals("quick")) ? new long[] {12345L} : new long[] {12345L, -7L, 0x5EED_CAFEL}) {
             TerrainSampler sampler = new TerrainSampler(seed, TerrainSettings.DEFAULT);
             int[] o = {-area / 2, -area / 2};
             search:
@@ -32,7 +32,7 @@ public final class SmoothReport {
             int[] h = ContourMetrics.heights(sampler.sampleArea(x0, z0, big, big));
             System.out.printf("seed %d at %d,%d: %s; %s; roughness %.4f%n", seed, x0, z0, ContourMetrics.smallPatches(h, big, big, 40),
                 ContourMetrics.raggedness(h, big, big), ContourMetrics.roughness(h, big, big));
-            if (args.length > 0) {
+            if (args.length > 0 && !args[0].equals("quick")) {
                 // Small same-height patches, as centroid and size, to find where they come from.
                 int[] label = new int[h.length];
                 int shown = 0;

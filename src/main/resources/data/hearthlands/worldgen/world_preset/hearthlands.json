@@ -17,15 +17,15 @@
           "deepslate_level": 0,
           "base": {
             "min_height": 66.0,
-            "max_height": 82.0,
-            "wavelength": 1400.0
+            "max_height": 86.0,
+            "wavelength": 900.0
           },
           "swells": {
-            "min_amplitude": 6.0,
-            "max_amplitude": 14.0,
-            "wavelength": 220.0,
-            "warp": 40.0,
-            "amplitude_wavelength": 900.0,
+            "min_amplitude": 5.0,
+            "max_amplitude": 12.0,
+            "wavelength": 160.0,
+            "warp": 30.0,
+            "amplitude_wavelength": 600.0,
             "octaves": 2,
             "lacunarity": 2.0,
             "gain": 0.25
@@ -35,9 +35,9 @@
             "threshold": 0.2
           },
           "rivers": {
-            "spacing": 1000.0,
-            "wander_wavelength": 360.0,
-            "wander_amplitude": 70.0,
+            "spacing": 650.0,
+            "wander_wavelength": 240.0,
+            "wander_amplitude": 50.0,
             "meander_wavelength": 100.0,
             "meander_amplitude": 22.0,
             "min_width": 9.0,
@@ -53,9 +53,9 @@
             "fade_threshold": 0.0
           },
           "creeks": {
-            "spacing": 350.0,
-            "wander_wavelength": 180.0,
-            "wander_amplitude": 35.0,
+            "spacing": 240.0,
+            "wander_wavelength": 120.0,
+            "wander_amplitude": 25.0,
             "meander_wavelength": 48.0,
             "meander_amplitude": 10.0,
             "min_width": 3.0,
@@ -81,7 +81,7 @@
             "arc_degrees": 110.0
           },
           "ponds": {
-            "cell_size": 128.0,
+            "cell_size": 96.0,
             "occupancy": 0.35,
             "min_radius": 4.0,
             "max_radius": 12.0,
@@ -94,7 +94,7 @@
             "river_flat": 2.5,
             "creek_flat": 1.5,
             "pond_flat": 1.0,
-            "slope": 0.35,
+            "slope": 0.45,
             "steepening": 0.02,
             "depth_ramp": 4.0,
             "point_bar_width": 8.0,
