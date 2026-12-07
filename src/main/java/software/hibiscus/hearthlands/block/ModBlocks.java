@@ -81,9 +81,11 @@ public final class ModBlocks {
         () -> BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).strength(0.5F).sound(SoundType.MUD)
     );
 
-    // Margin plants, two tall (HALF lower/upper, WATERLOGGED).
+    // Margin plants, two tall (HALF lower/upper, WATERLOGGED; cattails also GROWTH).
 
-    public static final DeferredBlock<MarginPlantBlock> CATTAILS = marginPlant("cattails");
+    public static final DeferredBlock<CattailsBlock> CATTAILS = BLOCKS.registerBlock(
+        "cattails", CattailsBlock::new, () -> plant(MapColor.PLANT, SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ)
+    );
     public static final DeferredBlock<MarginPlantBlock> BULRUSH = marginPlant("bulrush");
     public static final DeferredBlock<MarginPlantBlock> ARROWHEAD = marginPlant("arrowhead");
     public static final DeferredBlock<MarginPlantBlock> PICKERELWEED = marginPlant("pickerelweed");
@@ -93,7 +95,7 @@ public final class ModBlocks {
         "watercress", MarginPlantBlock::new, () -> plant(MapColor.PLANT, SoundType.GRASS)
     );
 
-    // Margin plant, three tall (PART lower/middle/upper, WATERLOGGED).
+    // Margin plant, two to four tall (HEIGHT, SEGMENT, GROWTH, WATERLOGGED).
 
     public static final DeferredBlock<TallMarginPlantBlock> COMMON_REED = BLOCKS.registerBlock(
         "common_reed", TallMarginPlantBlock::new, () -> plant(MapColor.PLANT, SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ)
@@ -219,7 +221,7 @@ public final class ModBlocks {
     /** The seven terrain blocks. */
     public static final List<DeferredBlock<Block>> TERRAIN_BLOCKS = List.of(SPARSE_GRASS, WET_TURF, SILT, RIVER_PEBBLES, WET_SAND, PEBBLY_SAND, GRASSY_MUD);
     /** The six two-tall margin plants. */
-    public static final List<DeferredBlock<MarginPlantBlock>> MARGIN_PLANTS = List.of(CATTAILS, BULRUSH, ARROWHEAD, PICKERELWEED, MARSH_MARIGOLD, WATERCRESS);
+    public static final List<DeferredBlock<? extends MarginPlantBlock>> MARGIN_PLANTS = List.of(CATTAILS, BULRUSH, ARROWHEAD, PICKERELWEED, MARSH_MARIGOLD, WATERCRESS);
     /** The five surface plants. */
     public static final List<DeferredBlock<FloatingPlantBlock>> FLOATING_PLANTS = List.of(
         WHITE_WATER_LILY, PINK_WATER_LILY, PURPLE_WATER_LILY, DUCKWEED, FLOATING_PONDWEED

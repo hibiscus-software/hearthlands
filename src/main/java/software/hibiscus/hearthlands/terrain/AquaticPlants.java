@@ -201,12 +201,13 @@ public final class AquaticPlants {
         return null;
     }
 
-    /** Blocks tall: common reed is three blocks, or two for about two in five of them; the rest two. */
+    /** Blocks tall: common reed is two (three in ten), three (just under half) or four blocks; the rest two. */
     private int marginSize(PlantKind kind, int x, int z) {
         if (kind != PlantKind.COMMON_REED) {
             return 2;
         }
-        return Hashing.unit(Hashing.hash(this.seed ^ 0x2EEDL, x, z)) < 0.4 ? 2 : 3;
+        double u = Hashing.unit(Hashing.hash(this.seed ^ 0x2EEDL, x, z));
+        return u < 0.3 ? 2 : u < 0.75 ? 3 : 4;
     }
 
     /** Cattails, bulrush or common reed, in dense single-species stands beside still and slow water. */

@@ -1,21 +1,28 @@
 {
   "variants": {
-    "half=lower": {
-      "model": "hearthlands:block/cattails_base"
+    "half=lower,growth=0": {
+      "model": "hearthlands:block/cattails_open_lower"
     },
-    "half=upper": [
-      {
-        "model": "hearthlands:block/cattails_open"
-      },
-      {
-        "model": "hearthlands:block/cattails_upright"
-      },
-      {
-        "model": "hearthlands:block/cattails_swept"
-      },
-      {
-        "model": "hearthlands:block/cattails_full"
-      }
-    ]
+    "half=upper,growth=0": {
+      "model": "hearthlands:block/cattails_open"
+    },
+    "half=lower,growth=1": {
+      "model": "hearthlands:block/cattails_upright_lower"
+    },
+    "half=upper,growth=1": {
+      "model": "hearthlands:block/cattails_upright"
+    },
+    "half=lower,growth=2": {
+      "model": "hearthlands:block/cattails_swept_lower"
+    },
+    "half=upper,growth=2": {
+      "model": "hearthlands:block/cattails_swept"
+    },
+    "half=lower,growth=3": {
+      "model": "hearthlands:block/cattails_full_lower"
+    },
+    "half=upper,growth=3": {
+      "model": "hearthlands:block/cattails_full"
+    }
   }
 }

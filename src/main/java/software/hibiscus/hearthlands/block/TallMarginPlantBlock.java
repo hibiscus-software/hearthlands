@@ -29,40 +29,46 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Three-block-tall waterside plant (common reed). The lower part may be waterlogged. Breaking any
- * part breaks the whole plant; only the lower part drops the item.
+ * Two- to four-block-tall waterside plant (common reed). The lower segment may be waterlogged.
+ * Breaking any segment breaks the whole plant; only the lower segment drops the item.
  *
- * <p>States: {@link #PART} lower/middle/upper and {@link #WATERLOGGED}. A short plant is two blocks
- * tall: the upper part stands right on the lower part. To place one in world
- * generation use {@link #placeAt}.
+ * <p>States: {@link #HEIGHT} 2-4 blocks, {@link #SEGMENT} 0 (bottom) to height - 1, a shared
+ * {@link #GROWTH} look (open, upright, leaning or full) and {@link #WATERLOGGED}. Every segment of a
+ * plant carries the same height and growth. To place one in world generation use {@link #placeAt}.
  */
 public class TallMarginPlantBlock extends VegetationBlock implements SimpleWaterloggedBlock {
-    public static final EnumProperty<TriplePart> PART = EnumProperty.create("part", TriplePart.class);
+    public static final int MIN_HEIGHT = 2;
+    public static final int MAX_HEIGHT = 4;
+    public static final IntegerProperty HEIGHT = IntegerProperty.create("height", MIN_HEIGHT, MAX_HEIGHT);
+    public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, MAX_HEIGHT - 1);
+    public static final IntegerProperty GROWTH = IntegerProperty.create("growth", 0, 3);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public TallMarginPlantBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(PART, TriplePart.LOWER).setValue(WATERLOGGED, false));
+        this.registerDefaultState(
+            this.stateDefinition.any().setValue(HEIGHT, 3).setValue(SEGMENT, 0).setValue(GROWTH, 0).setValue(WATERLOGGED, false)
+        );
     }
 
-    /** {@return the state for one part, with the given water} */
-    public BlockState state(TriplePart part, boolean waterlogged) {
-        return this.defaultBlockState().setValue(PART, part).setValue(WATERLOGGED, waterlogged);
+    /** {@return the state for one segment of a plant, with the given water} */
+    public BlockState state(int height, int segment, int growth, boolean waterlogged) {
+        return this.defaultBlockState().setValue(HEIGHT, height).setValue(SEGMENT, segment).setValue(GROWTH, growth).setValue(WATERLOGGED, waterlogged);
     }
 
     /**
-     * Places all three parts upwards from {@code lowerPos}, each waterlogged if there is water at its
-     * position. The caller checks that the ground is valid and that the two blocks above are free.
+     * Places every segment upwards from {@code lowerPos}, each waterlogged if there is water at its
+     * position. The caller checks that the ground is valid and that the blocks above are free.
      */
-    public static void placeAt(LevelAccessor level, BlockState state, BlockPos lowerPos, @Block.UpdateFlags int updateFlags) {
-        for (TriplePart part : TriplePart.values()) {
-            BlockPos pos = lowerPos.above(part.offset());
-            level.setBlock(pos, state.setValue(PART, part).setValue(WATERLOGGED, level.isWaterAt(pos)), updateFlags);
+    public void placeAt(LevelAccessor level, BlockPos lowerPos, int height, int growth, @Block.UpdateFlags int updateFlags) {
+        for (int segment = 0; segment < height; segment++) {
+            BlockPos pos = lowerPos.above(segment);
+            level.setBlock(pos, this.state(height, segment, growth, level.isWaterAt(pos)), updateFlags);
         }
     }
 
@@ -75,36 +81,43 @@ public class TallMarginPlantBlock extends VegetationBlock implements SimpleWater
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
         Level level = context.getLevel();
-        if (pos.getY() + 2 > level.getMaxY()
-            || !level.getFluidState(pos.above()).isEmpty()
-            || !level.getBlockState(pos.above()).canBeReplaced(context)
-            || !level.getBlockState(pos.above(2)).canBeReplaced(context)) {
-            return null;
+        RandomSource random = level.getRandom();
+        // Pick a height, then shrink it to the free space above (at least two blocks, out of the water).
+        int height = MIN_HEIGHT + random.nextInt(MAX_HEIGHT - MIN_HEIGHT + 1);
+        for (int up = 1; up < height; up++) {
+            BlockPos above = pos.above(up);
+            if (above.getY() > level.getMaxY() || !level.getFluidState(above).isEmpty() || !level.getBlockState(above).canBeReplaced(context)) {
+                if (up < MIN_HEIGHT) {
+                    return null;
+                }
+                height = up;
+                break;
+            }
         }
-        return this.defaultBlockState().setValue(WATERLOGGED, level.getFluidState(pos).isSourceOfType(Fluids.WATER));
+        return this.state(height, 0, random.nextInt(4), level.getFluidState(pos).isSourceOfType(Fluids.WATER));
     }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack itemStack) {
-        BlockPos middle = pos.above();
-        BlockPos upper = pos.above(2);
-        level.setBlockAndUpdate(middle, state.setValue(PART, TriplePart.MIDDLE).setValue(WATERLOGGED, level.isWaterAt(middle)));
-        level.setBlockAndUpdate(upper, state.setValue(PART, TriplePart.UPPER).setValue(WATERLOGGED, level.isWaterAt(upper)));
+        int height = state.getValue(HEIGHT);
+        int growth = state.getValue(GROWTH);
+        for (int segment = 1; segment < height; segment++) {
+            BlockPos above = pos.above(segment);
+            level.setBlockAndUpdate(above, this.state(height, segment, growth, level.isWaterAt(above)));
+        }
     }
 
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        TriplePart part = state.getValue(PART);
-        if (part == TriplePart.LOWER) {
+        int segment = state.getValue(SEGMENT);
+        if (segment >= state.getValue(HEIGHT)) {
+            return false;
+        }
+        if (segment == 0) {
             return super.canSurvive(state, level, pos);
         }
         BlockState below = level.getBlockState(pos.below());
-        if (!below.is(this)) {
-            return false;
-        }
-        TriplePart under = below.getValue(PART);
-        // The upper part may stand on the middle part, or right on the lower part of a short plant.
-        return part == TriplePart.UPPER ? under != TriplePart.UPPER : under == TriplePart.LOWER;
+        return below.is(this) && below.getValue(HEIGHT).equals(state.getValue(HEIGHT)) && below.getValue(SEGMENT) == segment - 1;
     }
 
     @Override
@@ -121,29 +134,28 @@ public class TallMarginPlantBlock extends VegetationBlock implements SimpleWater
         if (state.getValue(WATERLOGGED)) {
             ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        TriplePart part = state.getValue(PART);
-        if (directionToNeighbour == Direction.UP && part != TriplePart.UPPER) {
-            boolean intact = neighbourState.is(this) && neighbourState.getValue(PART).offset() > part.offset();
+        int segment = state.getValue(SEGMENT);
+        if (directionToNeighbour == Direction.UP && segment < state.getValue(HEIGHT) - 1) {
+            boolean intact = neighbourState.is(this)
+                && neighbourState.getValue(HEIGHT).equals(state.getValue(HEIGHT))
+                && neighbourState.getValue(SEGMENT) == segment + 1;
             if (!intact) {
                 return Blocks.AIR.defaultBlockState();
             }
         }
-        // VegetationBlock removes the plant when it can no longer survive (ground or part below gone).
+        // VegetationBlock removes the plant when it can no longer survive (ground or segment below gone).
         return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
     }
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide() && player.preventsBlockDrops()) {
-            // Creative: remove the lower part first so the cascade does not drop the item.
-            TriplePart part = state.getValue(PART);
-            if (part != TriplePart.LOWER) {
-                BlockPos lowerPos = pos.below();
-                if (!level.getBlockState(lowerPos).is(this) || level.getBlockState(lowerPos).getValue(PART) != TriplePart.LOWER) {
-                    lowerPos = pos.below(part.offset());
-                }
+            // Creative: remove the lower segment first so the cascade does not drop the item.
+            int segment = state.getValue(SEGMENT);
+            if (segment != 0) {
+                BlockPos lowerPos = pos.below(segment);
                 BlockState lower = level.getBlockState(lowerPos);
-                if (lower.is(this) && lower.getValue(PART) == TriplePart.LOWER) {
+                if (lower.is(this) && lower.getValue(SEGMENT) == 0) {
                     BlockState replacement = lower.getFluidState().is(Fluids.WATER) ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
                     level.setBlock(lowerPos, replacement, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
                     level.levelEvent(player, 2001, lowerPos, Block.getId(lower));
@@ -160,12 +172,12 @@ public class TallMarginPlantBlock extends VegetationBlock implements SimpleWater
 
     @Override
     protected long getSeed(BlockState state, BlockPos pos) {
-        // The same for every part of a plant, whether it is two or three blocks tall.
+        // The same for every segment of a plant, so the XZ offset lines them up.
         return Mth.getSeed(pos.getX(), 0, pos.getZ());
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(PART, WATERLOGGED);
+        builder.add(HEIGHT, SEGMENT, GROWTH, WATERLOGGED);
     }
 }

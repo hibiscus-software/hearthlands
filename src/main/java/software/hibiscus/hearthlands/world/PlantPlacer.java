@@ -13,6 +13,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -21,11 +22,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
 import software.hibiscus.hearthlands.Hearthlands;
+import software.hibiscus.hearthlands.block.CattailsBlock;
 import software.hibiscus.hearthlands.block.HedgeShrubBlock;
 import software.hibiscus.hearthlands.block.MarginPlantBlock;
 import software.hibiscus.hearthlands.block.ModBlocks;
 import software.hibiscus.hearthlands.block.TallMarginPlantBlock;
-import software.hibiscus.hearthlands.block.TriplePart;
 import software.hibiscus.hearthlands.terrain.AquaticPlants;
 import software.hibiscus.hearthlands.terrain.LandPlantKind;
 import software.hibiscus.hearthlands.terrain.LandPlants;
@@ -105,23 +106,33 @@ final class PlantPlacer {
             case MARGIN -> {
                 MarginPlantBlock block = margin(plant);
                 BlockState lower = block.state(DoubleBlockHalf.LOWER, wet);
+                BlockState upper = block.state(DoubleBlockHalf.UPPER, false);
+                if (block instanceof CattailsBlock) {
+                    int growth = growth(base);
+                    lower = lower.setValue(CattailsBlock.GROWTH, growth);
+                    upper = upper.setValue(CattailsBlock.GROWTH, growth);
+                }
                 if ((wet || level.isEmptyBlock(base)) && level.isEmptyBlock(base.above()) && lower.canSurvive(level, base)) {
                     level.setBlock(base, lower, FLAGS);
-                    level.setBlock(base.above(), block.state(DoubleBlockHalf.UPPER, false), FLAGS);
+                    level.setBlock(base.above(), upper, FLAGS);
                 }
             }
             case TALL_MARGIN -> {
                 TallMarginPlantBlock block = ModBlocks.COMMON_REED.get();
-                BlockState lower = block.state(TriplePart.LOWER, wet);
-                boolean tall = plant.size() >= 3;
-                if ((wet || level.isEmptyBlock(base)) && level.isEmptyBlock(base.above()) && (!tall || level.isEmptyBlock(base.above(2)))
-                    && lower.canSurvive(level, base)) {
-                    level.setBlock(base, lower, FLAGS);
-                    if (tall) {
-                        level.setBlock(base.above(), block.state(TriplePart.MIDDLE, false), FLAGS);
+                int height = Math.clamp(plant.size(), TallMarginPlantBlock.MIN_HEIGHT, TallMarginPlantBlock.MAX_HEIGHT);
+                int growth = growth(base);
+                BlockState lower = block.state(height, 0, growth, wet);
+                if (!(wet || level.isEmptyBlock(base)) || !lower.canSurvive(level, base)) {
+                    return;
+                }
+                for (int up = 1; up < height; up++) {
+                    if (!level.isEmptyBlock(base.above(up))) {
+                        return;
                     }
-                    // A short reed is two blocks: the upper part right on the lower one.
-                    level.setBlock(base.above(tall ? 2 : 1), block.state(TriplePart.UPPER, false), FLAGS);
+                }
+                level.setBlock(base, lower, FLAGS);
+                for (int segment = 1; segment < height; segment++) {
+                    level.setBlock(base.above(segment), block.state(height, segment, growth, false), FLAGS);
                 }
             }
             case SURFACE -> {
@@ -156,6 +167,11 @@ final class PlantPlacer {
                 }
             }
         }
+    }
+
+    /** {@return the shared look (0-3) of the cattails or reed standing at {@code base}, fixed by its position} */
+    private static int growth(BlockPos base) {
+        return (int) (Mth.getSeed(base.getX(), 0x6A, base.getZ()) >>> 20) & 3;
     }
 
     private static boolean isWaterSource(WorldGenLevel level, BlockPos pos) {
