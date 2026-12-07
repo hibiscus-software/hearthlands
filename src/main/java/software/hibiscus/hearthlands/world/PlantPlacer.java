@@ -41,7 +41,8 @@ final class PlantPlacer {
     private PlantPlacer() {
     }
 
-    static void place(WorldGenLevel level, LandPlants plants, int x0, int z0) {
+    /** Places a chunk's plants; returns them with the column samples they were picked from. */
+    static LandPlants.Decoration place(WorldGenLevel level, LandPlants plants, int x0, int z0) {
         LandPlants.Decoration decoration = plants.decorate(x0, z0, 16, 16);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int dz = 0; dz < 16; dz++) {
@@ -56,6 +57,7 @@ final class PlantPlacer {
                 }
             }
         }
+        return decoration;
     }
 
     /** Blocks of the land plants, by kind: each block has the kind's name. */

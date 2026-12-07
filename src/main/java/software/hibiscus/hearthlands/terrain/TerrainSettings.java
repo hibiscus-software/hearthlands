@@ -473,9 +473,41 @@ public record TerrainSettings(
         public static final Trails DEFAULT = new Trails(260.0, 0.85, 60.0, 300.0, 0.3, 0.25);
     }
 
-    /** Trees, erratics, rock patches and trails. */
-    public record Features(Trees trees, Erratics erratics, RockPatches rockPatches, Trails trails) {
-        public static final Features DEFAULT = new Features(Trees.DEFAULT, Erratics.DEFAULT, RockPatches.DEFAULT, Trails.DEFAULT);
+    /**
+     * The forest floor under the trees, and mushrooms in the open.
+     *
+     * @param litterCover       share of a mature crown's footprint under leaf litter
+     * @param twigShare         share of a crown's footprint with fallen twigs
+     * @param acornShare        share of a mature crown's footprint with fallen acorns
+     * @param honeyFungusChance share of mature and fallen trees with honey fungus by the trunk
+     * @param bracketChance     share of snags and fallen oaks with bracket fungus
+     * @param hugeBracketChance share of living huge oaks with bracket fungus on the trunk
+     * @param fieldMushrooms    loose groups of field mushrooms in open grass
+     * @param fairyRings        field mushroom fairy rings on open flat grass
+     * @param puffballs         puffballs, alone or in pairs
+     * @param inkCaps           candidate shaggy ink cap clusters (only those on trail edges, beside hedgerows or near water stay)
+     */
+    public record ForestFloor(
+        double litterCover,
+        double twigShare,
+        double acornShare,
+        double honeyFungusChance,
+        double bracketChance,
+        double hugeBracketChance,
+        Grid fieldMushrooms,
+        Grid fairyRings,
+        Grid puffballs,
+        Grid inkCaps
+    ) {
+        public static final ForestFloor DEFAULT = new ForestFloor(
+            0.5, 0.06, 0.045, 0.33, 0.67, 0.1,
+            new Grid(90.0, 0.8, 0.0), new Grid(800.0, 0.6, 0.0), new Grid(60.0, 0.8, 0.0), new Grid(24.0, 0.6, 0.0)
+        );
+    }
+
+    /** Trees, erratics, rock patches, trails and the forest floor. */
+    public record Features(Trees trees, Erratics erratics, RockPatches rockPatches, Trails trails, ForestFloor forestFloor) {
+        public static final Features DEFAULT = new Features(Trees.DEFAULT, Erratics.DEFAULT, RockPatches.DEFAULT, Trails.DEFAULT, ForestFloor.DEFAULT);
     }
 
     public static final TerrainSettings DEFAULT = new TerrainSettings(

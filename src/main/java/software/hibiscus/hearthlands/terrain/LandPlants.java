@@ -53,8 +53,15 @@ public final class LandPlants {
     public record Plant(LandPlantKind kind, int y, int joins) {
     }
 
-    /** The aquatic and land plants of one area, row by row. */
-    public record Decoration(AquaticPlants.Plant[] aquatic, Plant[] land) {
+    /**
+     * A rectangle's plants, and the column samples they were picked from: the
+     * rectangle grown by {@code margin} on every side, row by row.
+     */
+    public record Decoration(AquaticPlants.Plant[] aquatic, Plant[] land, ColumnSample[] columns, int margin) {
+        /** Width of a row of {@link #columns}. */
+        public int stride(int width) {
+            return width + 2 * this.margin;
+        }
     }
 
     /**
@@ -118,6 +125,7 @@ public final class LandPlants {
     private final CellCache<Group> thickets;
     private final CellCache<Hedge[]> hedges;
     private final OakTrees trees;
+    private final ForestFloor forestFloor;
 
     public LandPlants(AquaticPlants aquatic) {
         this.aquatic = aquatic;
@@ -141,6 +149,12 @@ public final class LandPlants {
         this.thickets = new CellCache<>(256, this::thicket);
         this.hedges = new CellCache<>(256, this::hedgesIn);
         this.trees = new OakTrees(this);
+        this.forestFloor = new ForestFloor(this);
+    }
+
+    /** The leaf litter, twigs, acorns and fungi on the ground. */
+    public ForestFloor forestFloor() {
+        return this.forestFloor;
     }
 
     /** The trees on open land. */
@@ -205,7 +219,7 @@ public final class LandPlants {
                 landOut[dz * width + dx] = p;
             }
         }
-        return new Decoration(aquaticOut, landOut);
+        return new Decoration(aquaticOut, landOut, c, MARGIN);
     }
 
     /** Cover codes: nothing over a column, a crown over it, or a trunk, root, low limb or erratic in it. */

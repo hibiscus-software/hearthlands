@@ -58,13 +58,15 @@ public final class TreeTemplate {
     private final int[][] trunk;
     private final double reach;
     private final int[] anchor;
+    private final Wood wood;
 
     private static final int TRUNK = 1;
     private static final int CLEAR = 2;
     private static final int CROWN = 4;
 
-    private TreeTemplate(String path, TreeKind kind, Size size, int[] anchor, int[][] cells) {
+    private TreeTemplate(String path, TreeKind kind, Size size, Wood wood, int[] anchor, int[][] cells) {
         this.path = path;
+        this.wood = wood;
         this.anchor = anchor;
         this.kind = kind;
         this.size = size;
@@ -125,6 +127,11 @@ public final class TreeTemplate {
     /** Cells as {dx, dy, dz, part ordinal} relative to the anchor; do not modify. */
     public int[][] cells() {
         return this.cells;
+    }
+
+    /** The oak its wood is of. */
+    public Wood wood() {
+        return this.wood;
     }
 
     /** The ground anchor in the structure file's own coordinates, {x, y, z}; do not modify. */
@@ -287,8 +294,14 @@ public final class TreeTemplate {
             Map<String, Object> root = NbtReader.readGzipped(stream);
             List<Object> palette = (List<Object>) root.get("palette");
             Part[] parts = new Part[palette.size()];
+            Wood[] woods = new Wood[palette.size()];
             for (int i = 0; i < parts.length; i++) {
                 String name = (String) ((Map<String, Object>) palette.get(i)).get("Name");
+                for (Wood w : Wood.values()) {
+                    if (name.contains(w.name().toLowerCase(java.util.Locale.ROOT))) {
+                        woods[i] = w;
+                    }
+                }
                 parts[i] = name.endsWith("_leaves") ? Part.LEAVES
                     : name.endsWith("_branch") ? Part.BRANCH
                     : name.endsWith("_wood") || name.endsWith("_log") ? Part.WOOD
@@ -296,13 +309,23 @@ public final class TreeTemplate {
             }
             List<Object> blocks = (List<Object>) root.get("blocks");
             int[][] cells = new int[blocks.size()][];
+            int[] woodCount = new int[Wood.values().length];
             for (int i = 0; i < cells.length; i++) {
                 Map<String, Object> block = (Map<String, Object>) blocks.get(i);
                 List<Object> pos = (List<Object>) block.get("pos");
                 int state = (Integer) block.get("state");
+                if (woods[state] != null && parts[state] != Part.LEAVES) {
+                    woodCount[woods[state].ordinal()]++;
+                }
                 cells[i] = new int[] {(Integer) pos.get(0) - ax, (Integer) pos.get(1) - ay, (Integer) pos.get(2) - az, parts[state].ordinal()};
             }
-            return new TreeTemplate(path, kind, size, new int[] {ax, ay, az}, cells);
+            Wood wood = Wood.WHITE_OAK;
+            for (Wood w : Wood.values()) {
+                if (woodCount[w.ordinal()] > woodCount[wood.ordinal()]) {
+                    wood = w;
+                }
+            }
+            return new TreeTemplate(path, kind, size, wood, new int[] {ax, ay, az}, cells);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

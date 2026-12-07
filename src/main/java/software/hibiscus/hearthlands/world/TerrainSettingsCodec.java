@@ -298,6 +298,22 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.RockPatches::new);
     });
 
+    public static final Codec<TerrainSettings.ForestFloor> FOREST_FLOOR = RecordCodecBuilder.create(i -> {
+        TerrainSettings.ForestFloor d = TerrainSettings.ForestFloor.DEFAULT;
+        return i.group(
+            number("litter_cover", d.litterCover()).forGetter(TerrainSettings.ForestFloor::litterCover),
+            number("twig_share", d.twigShare()).forGetter(TerrainSettings.ForestFloor::twigShare),
+            number("acorn_share", d.acornShare()).forGetter(TerrainSettings.ForestFloor::acornShare),
+            number("honey_fungus_chance", d.honeyFungusChance()).forGetter(TerrainSettings.ForestFloor::honeyFungusChance),
+            number("bracket_chance", d.bracketChance()).forGetter(TerrainSettings.ForestFloor::bracketChance),
+            number("huge_bracket_chance", d.hugeBracketChance()).forGetter(TerrainSettings.ForestFloor::hugeBracketChance),
+            field(grid(d.fieldMushrooms()), "field_mushrooms", d.fieldMushrooms()).forGetter(TerrainSettings.ForestFloor::fieldMushrooms),
+            field(grid(d.fairyRings()), "fairy_rings", d.fairyRings()).forGetter(TerrainSettings.ForestFloor::fairyRings),
+            field(grid(d.puffballs()), "puffballs", d.puffballs()).forGetter(TerrainSettings.ForestFloor::puffballs),
+            field(grid(d.inkCaps()), "ink_caps", d.inkCaps()).forGetter(TerrainSettings.ForestFloor::inkCaps)
+        ).apply(i, TerrainSettings.ForestFloor::new);
+    });
+
     public static final Codec<TerrainSettings.Trails> TRAILS = RecordCodecBuilder.create(i -> {
         TerrainSettings.Trails d = TerrainSettings.Trails.DEFAULT;
         return i.group(
@@ -316,7 +332,8 @@ public final class TerrainSettingsCodec {
             field(TREES, "trees", d.trees()).forGetter(TerrainSettings.Features::trees),
             field(ERRATICS, "erratics", d.erratics()).forGetter(TerrainSettings.Features::erratics),
             field(ROCK_PATCHES, "rock_patches", d.rockPatches()).forGetter(TerrainSettings.Features::rockPatches),
-            field(TRAILS, "trails", d.trails()).forGetter(TerrainSettings.Features::trails)
+            field(TRAILS, "trails", d.trails()).forGetter(TerrainSettings.Features::trails),
+            field(FOREST_FLOOR, "forest_floor", d.forestFloor()).forGetter(TerrainSettings.Features::forestFloor)
         ).apply(i, TerrainSettings.Features::new);
     });
 

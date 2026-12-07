@@ -234,14 +234,17 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         }
     }
 
-    /** Vanilla decoration, then the aquatic, waterside and meadow plants, then the trees. */
+    /** Vanilla decoration, then the aquatic, waterside and meadow plants, then the trees, then the forest floor. */
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         super.applyBiomeDecoration(level, chunk, structureManager);
         ChunkPos pos = chunk.getPos();
         LandPlants plants = this.seeded(level.getSeed()).plants();
-        PlantPlacer.place(level, plants, pos.getMinBlockX(), pos.getMinBlockZ());
+        LandPlants.Decoration decoration = PlantPlacer.place(level, plants, pos.getMinBlockX(), pos.getMinBlockZ());
         TreePlacer.place(level, plants.trees(), pos.getMinBlockX(), pos.getMinBlockZ());
+        FloorPlacer.place(level, plants.forestFloor().decorate(
+            pos.getMinBlockX(), pos.getMinBlockZ(), 16, 16, decoration.columns(), decoration.stride(16), decoration.margin()
+        ));
     }
 
     /**
