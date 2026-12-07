@@ -16,7 +16,7 @@ import software.hibiscus.hearthlands.terrain.TerrainSettings;
  * does (an 18 x 18 area per chunk, in a spiral like a player loading a
  * world) with one sampler, so its caches warm up as they would in game.
  * Arguments: seed, centerX, centerZ, radius in chunks, rounds, and the mode
- * (terrain, aquatic or all: what decoration is timed on top).
+ * (terrain, aquatic, all or floor: what decoration is timed on top).
  */
 public final class ChunkTiming {
     private ChunkTiming() {
@@ -28,7 +28,7 @@ public final class ChunkTiming {
         int cz = args.length > 2 ? Integer.parseInt(args[2]) >> 4 : 0;
         int radius = args.length > 3 ? Integer.parseInt(args[3]) : 16;
         int rounds = args.length > 4 ? Integer.parseInt(args[4]) : 3;
-        // terrain: sampling only; aquatic: plus the aquatic plants; all: plus the aquatic and land plants.
+        // terrain: sampling only; aquatic: plus the aquatic plants; all: plus the aquatic and land plants; floor: plus the forest floor.
         String mode = args.length > 5 ? args[5] : "terrain";
         for (int round = 0; round < rounds; round++) {
             // A fresh sampler per round, offset so no cache carries over.
@@ -56,6 +56,9 @@ public final class ChunkTiming {
                             aquatic.area(x0, z0, 16, 16);
                         } else if (mode.equals("all")) {
                             land.decorate(x0, z0, 16, 16);
+                        } else if (mode.equals("floor")) {
+                            LandPlants.Decoration d = land.decorate(x0, z0, 16, 16);
+                            land.forestFloor().decorate(x0, z0, 16, 16, d.columns(), d.stride(16), d.margin());
                         }
                         wet += System.nanoTime() - t1;
                         chunks++;

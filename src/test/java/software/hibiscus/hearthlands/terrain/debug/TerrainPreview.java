@@ -23,6 +23,7 @@ import software.hibiscus.hearthlands.terrain.LandPlantKind;
 import software.hibiscus.hearthlands.terrain.LandPlants;
 import software.hibiscus.hearthlands.terrain.OakTrees;
 import software.hibiscus.hearthlands.terrain.Erratics;
+import software.hibiscus.hearthlands.terrain.ForestFloor;
 import software.hibiscus.hearthlands.terrain.Trails;
 import software.hibiscus.hearthlands.terrain.trees.TreeKind;
 import software.hibiscus.hearthlands.terrain.trees.TreeTemplate;
@@ -39,6 +40,8 @@ import software.hibiscus.hearthlands.terrain.WaterType;
  *   <li>{@code terrain_*.png}: hillshaded heightmap, water colored by type,
  *       surface materials tinted, and the riparian biome (judged per 4x4
  *       column, as in game) drawn in a deeper green</li>
+ *   <li>{@code floor_*.png} (one block per pixel only): leaf litter, twigs,
+ *       acorns and fungi, with trunks and fairy rings marked</li>
  *   <li>{@code rivers_*.png}: the river field, its zero contour and the sign of
  *       its curvature</li>
  *   <li>{@code contours_*.png}: a line on every boundary between land columns
@@ -75,6 +78,7 @@ public final class TerrainPreview {
         byte[] depth = new byte[size * size];
         AtomicLongArray counts = new AtomicLongArray(WaterType.values().length);
         byte[] plant = new byte[size * size];
+        byte[] floor = new byte[size * size];
         LandPlants plants = new LandPlants(new AquaticPlants(sampler));
 
         int tiles = (size + TILE - 1) / TILE;
@@ -100,6 +104,18 @@ public final class TerrainPreview {
                     AquaticPlants.Plant p = tilePlants != null ? tilePlants.aquatic()[dz * w + dx] : null;
                     LandPlants.Plant l = tilePlants != null ? tilePlants.land()[dz * w + dx] : null;
                     plant[i] = (byte) (p != null ? p.kind().ordinal() + 1 : l != null ? LAND + l.kind().ordinal() : 0);
+                }
+            }
+            if (tilePlants != null) {
+                ForestFloor.Floor f = plants.forestFloor().decorate(x0 + tx, z0 + tz, w, d, tilePlants.columns(), tilePlants.stride(w), tilePlants.margin());
+                for (int k = 0; k < w * d; k++) {
+                    ForestFloor.Scatter sc = f.ground()[k];
+                    if (sc != null) {
+                        floor[(tz + k / w) * size + tx + k % w] = (byte) (sc.kind().ordinal() + 1);
+                    }
+                }
+                for (ForestFloor.Scatter sc : f.brackets()) {
+                    floor[(sc.z() - z0) * size + sc.x() - x0] = (byte) (sc.kind().ordinal() + 1);
                 }
             }
         });
@@ -156,6 +172,9 @@ public final class TerrainPreview {
             g.dispose();
             ImageIO.write(withPlants, "png", plantsFile);
         }
+
+        File floorFile = new File(outDir, "floor_" + name + ".png");
+        String floorCounts = scale == 1 ? floor(plants, terrain, floor, x0, z0, size, floorFile) : null;
 
         // Features: the terrain with tree crowns, erratics and trail lines over it, and a legend.
         File featuresFile = new File(outDir, "features_" + name + ".png");
@@ -231,6 +250,10 @@ public final class TerrainPreview {
         }
         System.out.println(featureCounts);
         System.out.println("Wrote " + featuresFile.getAbsolutePath());
+        if (floorCounts != null) {
+            System.out.println(floorCounts);
+            System.out.println("Wrote " + floorFile.getAbsolutePath());
+        }
         System.out.println("Wrote " + contoursFile.getAbsolutePath());
         System.out.println("Wrote " + riversFile.getAbsolutePath());
     }
@@ -347,6 +370,73 @@ public final class TerrainPreview {
         g.dispose();
         ImageIO.write(img, "png", out);
         return "  trees " + counts + ", erratics " + erratics.size() + ", trails " + trails.size() + " (" + toWater + " to water)";
+    }
+
+    /** Forest floor colours, in {@link ForestFloor.Kind} order. */
+    private static final int[] FLOOR_COLORS = {
+        0xC07A2A, // leaf litter
+        0x5A3A1A, // twigs
+        0x8A6A10, // acorns
+        0xFFFFFF, // field mushroom
+        0xE8E0C0, // puffball
+        0x9040C0, // shaggy ink cap
+        0xF0B020, // honey fungus
+        0xFF3030, // bracket fungus
+    };
+
+    /** Draws the forest floor over the terrain, one block per pixel; returns a summary line. */
+    private static String floor(LandPlants plants, BufferedImage terrain, byte[] floor, int x0, int z0, int size, File out) throws IOException {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        img.setData(terrain.getData());
+        int x1 = x0 + size - 1;
+        int z1 = z0 + size - 1;
+        for (OakTrees.Tree t : plants.trees().treesNear(x0, z0, x1, z1)) {
+            for (int[] c : t.template().trunk()) {
+                int px = t.worldX(c[0], c[1]) - x0;
+                int pz = t.worldZ(c[0], c[1]) - z0;
+                if (px >= 0 && pz >= 0 && px < size && pz < size) {
+                    img.setRGB(px, pz, 0x2A1A0A);
+                }
+            }
+        }
+        long[] counts = new long[ForestFloor.Kind.values().length];
+        for (int i = 0; i < size * size; i++) {
+            if (floor[i] != 0) {
+                counts[floor[i] - 1]++;
+                img.setRGB(i % size, i / size, FLOOR_COLORS[floor[i] - 1]);
+            }
+        }
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        List<double[]> rings = plants.forestFloor().fairyRingsIn(x0, z0, x1, z1);
+        g.setColor(new java.awt.Color(0xFF00FF));
+        for (double[] r : rings) {
+            double rr = r[2] + 3;
+            g.draw(new java.awt.geom.Ellipse2D.Double(r[0] - x0 - rr, r[1] - z0 - rr, 2 * rr, 2 * rr));
+        }
+        g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 11));
+        ForestFloor.Kind[] kinds = ForestFloor.Kind.values();
+        int n = kinds.length + 2;
+        g.setColor(new java.awt.Color(255, 255, 255, 220));
+        g.fillRect(4, 4, 220, 14 * n + 8);
+        StringBuilder summary = new StringBuilder("  floor");
+        for (int k = 0; k < n; k++) {
+            int y = 10 + 14 * k;
+            int color = k < kinds.length ? FLOOR_COLORS[k] : k == kinds.length ? 0x2A1A0A : 0xFF00FF;
+            String label = k < kinds.length ? kinds[k].name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') + " (" + counts[k] + ")"
+                : k == kinds.length ? "trunk" : "fairy ring (" + rings.size() + ")";
+            if (k < kinds.length) {
+                summary.append(k == 0 ? " " : ", ").append(label);
+            }
+            g.setColor(new java.awt.Color(color));
+            g.fillRect(10, y, 10, 10);
+            g.setColor(java.awt.Color.BLACK);
+            g.drawRect(10, y, 10, 10);
+            g.drawString(label, 26, y + 9);
+        }
+        g.dispose();
+        ImageIO.write(img, "png", out);
+        return summary.append(", fairy rings ").append(rings.size()).toString();
     }
 
     /** Plant codes from this value on are land plants, in {@link LandPlantKind} order. */
