@@ -5,7 +5,8 @@
   "effects": {
     "water_color": "#3a6bd6",
     "grass_color": "#7db650",
-    "foliage_color": "#66a12a"
+    "foliage_color": "#66a12a",
+    "dry_foliage_color": "#94603a"
   },
   "attributes": {
     "minecraft:visual/sky_color": "#78a7ff",
