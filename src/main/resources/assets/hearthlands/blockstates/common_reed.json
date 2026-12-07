@@ -1,148 +1,820 @@
 {
   "variants": {
-    "height=2,segment=0,growth=0": {
-      "model": "hearthlands:block/common_reed_h2_open_seg1"
-    },
-    "height=2,segment=1,growth=0": {
-      "model": "hearthlands:block/common_reed_h2_open_seg2"
-    },
-    "height=2,segment=2,growth=0": {
-      "model": "hearthlands:block/common_reed_h2_open_seg2"
-    },
-    "height=2,segment=3,growth=0": {
-      "model": "hearthlands:block/common_reed_h2_open_seg2"
-    },
-    "height=2,segment=0,growth=1": {
-      "model": "hearthlands:block/common_reed_h2_upright_seg1"
-    },
-    "height=2,segment=1,growth=1": {
-      "model": "hearthlands:block/common_reed_h2_upright_seg2"
-    },
-    "height=2,segment=2,growth=1": {
-      "model": "hearthlands:block/common_reed_h2_upright_seg2"
-    },
-    "height=2,segment=3,growth=1": {
-      "model": "hearthlands:block/common_reed_h2_upright_seg2"
-    },
-    "height=2,segment=0,growth=2": {
-      "model": "hearthlands:block/common_reed_h2_leaning_seg1"
-    },
-    "height=2,segment=1,growth=2": {
-      "model": "hearthlands:block/common_reed_h2_leaning_seg2"
-    },
-    "height=2,segment=2,growth=2": {
-      "model": "hearthlands:block/common_reed_h2_leaning_seg2"
-    },
-    "height=2,segment=3,growth=2": {
-      "model": "hearthlands:block/common_reed_h2_leaning_seg2"
-    },
-    "height=2,segment=0,growth=3": {
-      "model": "hearthlands:block/common_reed_h2_full_seg1"
-    },
-    "height=2,segment=1,growth=3": {
-      "model": "hearthlands:block/common_reed_h2_full_seg2"
-    },
-    "height=2,segment=2,growth=3": {
-      "model": "hearthlands:block/common_reed_h2_full_seg2"
-    },
-    "height=2,segment=3,growth=3": {
-      "model": "hearthlands:block/common_reed_h2_full_seg2"
-    },
-    "height=3,segment=0,growth=0": {
-      "model": "hearthlands:block/common_reed_h3_open_seg1"
-    },
-    "height=3,segment=1,growth=0": {
-      "model": "hearthlands:block/common_reed_h3_open_seg2"
-    },
-    "height=3,segment=2,growth=0": {
-      "model": "hearthlands:block/common_reed_h3_open_seg3"
-    },
-    "height=3,segment=3,growth=0": {
-      "model": "hearthlands:block/common_reed_h3_open_seg3"
-    },
-    "height=3,segment=0,growth=1": {
-      "model": "hearthlands:block/common_reed_h3_upright_seg1"
-    },
-    "height=3,segment=1,growth=1": {
-      "model": "hearthlands:block/common_reed_h3_upright_seg2"
-    },
-    "height=3,segment=2,growth=1": {
-      "model": "hearthlands:block/common_reed_h3_upright_seg3"
-    },
-    "height=3,segment=3,growth=1": {
-      "model": "hearthlands:block/common_reed_h3_upright_seg3"
-    },
-    "height=3,segment=0,growth=2": {
-      "model": "hearthlands:block/common_reed_h3_leaning_seg1"
-    },
-    "height=3,segment=1,growth=2": {
-      "model": "hearthlands:block/common_reed_h3_leaning_seg2"
-    },
-    "height=3,segment=2,growth=2": {
-      "model": "hearthlands:block/common_reed_h3_leaning_seg3"
-    },
-    "height=3,segment=3,growth=2": {
-      "model": "hearthlands:block/common_reed_h3_leaning_seg3"
-    },
-    "height=3,segment=0,growth=3": {
-      "model": "hearthlands:block/common_reed_h3_full_seg1"
-    },
-    "height=3,segment=1,growth=3": {
-      "model": "hearthlands:block/common_reed_h3_full_seg2"
-    },
-    "height=3,segment=2,growth=3": {
-      "model": "hearthlands:block/common_reed_h3_full_seg3"
-    },
-    "height=3,segment=3,growth=3": {
-      "model": "hearthlands:block/common_reed_h3_full_seg3"
-    },
-    "height=4,segment=0,growth=0": {
-      "model": "hearthlands:block/common_reed_h4_open_seg1"
-    },
-    "height=4,segment=1,growth=0": {
-      "model": "hearthlands:block/common_reed_h4_open_seg2"
-    },
-    "height=4,segment=2,growth=0": {
-      "model": "hearthlands:block/common_reed_h4_open_seg3"
-    },
-    "height=4,segment=3,growth=0": {
-      "model": "hearthlands:block/common_reed_h4_open_seg4"
-    },
-    "height=4,segment=0,growth=1": {
-      "model": "hearthlands:block/common_reed_h4_upright_seg1"
-    },
-    "height=4,segment=1,growth=1": {
-      "model": "hearthlands:block/common_reed_h4_upright_seg2"
-    },
-    "height=4,segment=2,growth=1": {
-      "model": "hearthlands:block/common_reed_h4_upright_seg3"
-    },
-    "height=4,segment=3,growth=1": {
-      "model": "hearthlands:block/common_reed_h4_upright_seg4"
-    },
-    "height=4,segment=0,growth=2": {
-      "model": "hearthlands:block/common_reed_h4_leaning_seg1"
-    },
-    "height=4,segment=1,growth=2": {
-      "model": "hearthlands:block/common_reed_h4_leaning_seg2"
-    },
-    "height=4,segment=2,growth=2": {
-      "model": "hearthlands:block/common_reed_h4_leaning_seg3"
-    },
-    "height=4,segment=3,growth=2": {
-      "model": "hearthlands:block/common_reed_h4_leaning_seg4"
-    },
-    "height=4,segment=0,growth=3": {
-      "model": "hearthlands:block/common_reed_h4_full_seg1"
-    },
-    "height=4,segment=1,growth=3": {
-      "model": "hearthlands:block/common_reed_h4_full_seg2"
-    },
-    "height=4,segment=2,growth=3": {
-      "model": "hearthlands:block/common_reed_h4_full_seg3"
-    },
-    "height=4,segment=3,growth=3": {
-      "model": "hearthlands:block/common_reed_h4_full_seg4"
-    }
+    "growth=0,height=2,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer1",
+        "y": 270
+      }
+    ],
+    "growth=1,height=2,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer1",
+        "y": 270
+      }
+    ],
+    "growth=2,height=2,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer1",
+        "y": 270
+      }
+    ],
+    "growth=3,height=2,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer1",
+        "y": 270
+      }
+    ],
+    "growth=0,height=2,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 270
+      }
+    ],
+    "growth=1,height=2,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 270
+      }
+    ],
+    "growth=2,height=2,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 270
+      }
+    ],
+    "growth=3,height=2,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 270
+      }
+    ],
+    "growth=0,height=2,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 270
+      }
+    ],
+    "growth=1,height=2,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 270
+      }
+    ],
+    "growth=2,height=2,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 270
+      }
+    ],
+    "growth=3,height=2,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 270
+      }
+    ],
+    "growth=0,height=2,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_open/layer2",
+        "y": 270
+      }
+    ],
+    "growth=1,height=2,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_upright/layer2",
+        "y": 270
+      }
+    ],
+    "growth=2,height=2,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_leaning/layer2",
+        "y": 270
+      }
+    ],
+    "growth=3,height=2,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/2block_full/layer2",
+        "y": 270
+      }
+    ],
+    "growth=0,height=3,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer1",
+        "y": 270
+      }
+    ],
+    "growth=1,height=3,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer1",
+        "y": 270
+      }
+    ],
+    "growth=2,height=3,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer1",
+        "y": 270
+      }
+    ],
+    "growth=3,height=3,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer1",
+        "y": 270
+      }
+    ],
+    "growth=0,height=3,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer2",
+        "y": 270
+      }
+    ],
+    "growth=1,height=3,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer2",
+        "y": 270
+      }
+    ],
+    "growth=2,height=3,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer2",
+        "y": 270
+      }
+    ],
+    "growth=3,height=3,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer2",
+        "y": 270
+      }
+    ],
+    "growth=0,height=3,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3",
+        "y": 270
+      }
+    ],
+    "growth=1,height=3,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3",
+        "y": 270
+      }
+    ],
+    "growth=2,height=3,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3",
+        "y": 270
+      }
+    ],
+    "growth=3,height=3,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3",
+        "y": 270
+      }
+    ],
+    "growth=0,height=3,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_open/layer3",
+        "y": 270
+      }
+    ],
+    "growth=1,height=3,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_upright/layer3",
+        "y": 270
+      }
+    ],
+    "growth=2,height=3,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_leaning/layer3",
+        "y": 270
+      }
+    ],
+    "growth=3,height=3,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/3block_full/layer3",
+        "y": 270
+      }
+    ],
+    "growth=0,height=4,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer1",
+        "y": 270
+      }
+    ],
+    "growth=1,height=4,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer1",
+        "y": 270
+      }
+    ],
+    "growth=2,height=4,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer1",
+        "y": 270
+      }
+    ],
+    "growth=3,height=4,segment=0": [
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer1"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer1",
+        "y": 270
+      }
+    ],
+    "growth=0,height=4,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer2",
+        "y": 270
+      }
+    ],
+    "growth=1,height=4,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer2",
+        "y": 270
+      }
+    ],
+    "growth=2,height=4,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer2",
+        "y": 270
+      }
+    ],
+    "growth=3,height=4,segment=1": [
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer2"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer2",
+        "y": 270
+      }
+    ],
+    "growth=0,height=4,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer3",
+        "y": 270
+      }
+    ],
+    "growth=1,height=4,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer3",
+        "y": 270
+      }
+    ],
+    "growth=2,height=4,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer3",
+        "y": 270
+      }
+    ],
+    "growth=3,height=4,segment=2": [
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer3"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer3",
+        "y": 270
+      }
+    ],
+    "growth=0,height=4,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer4"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer4",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer4",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_open/layer4",
+        "y": 270
+      }
+    ],
+    "growth=1,height=4,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer4"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer4",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer4",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_upright/layer4",
+        "y": 270
+      }
+    ],
+    "growth=2,height=4,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer4"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer4",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer4",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_leaning/layer4",
+        "y": 270
+      }
+    ],
+    "growth=3,height=4,segment=3": [
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer4"
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer4",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer4",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/common_reed/4block_full/layer4",
+        "y": 270
+      }
+    ]
   }
 }
