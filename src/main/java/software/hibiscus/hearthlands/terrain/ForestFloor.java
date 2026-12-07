@@ -112,11 +112,36 @@ public final class ForestFloor {
             }
         }
         this.open(x0, z0, width, depth, c, stride, margin, cover, ground);
+        clearTrees(trees, x0, z0, width, depth, ground);
         List<Scatter> brackets = new ArrayList<>();
         for (OakTrees.Tree t : trees) {
             this.brackets(t, x0, z0, width, depth, c, stride, margin, brackets);
         }
         return new Floor(ground, brackets);
+    }
+
+    /** Drops ground pieces where a tree's trunk, root flare, limb or leaves already fill the block. */
+    private static void clearTrees(List<OakTrees.Tree> trees, int x0, int z0, int width, int depth, Scatter[] ground) {
+        for (OakTrees.Tree t : trees) {
+            TreeTemplate tt = t.template();
+            for (int dz = tt.minDz(); dz <= tt.maxDz(); dz++) {
+                for (int dx = tt.minDx(); dx <= tt.maxDx(); dx++) {
+                    int low = tt.lowAt(dx, dz);
+                    if (low == Integer.MAX_VALUE) {
+                        continue;
+                    }
+                    int x = t.worldX(dx, dz) - x0;
+                    int z = t.worldZ(dx, dz) - z0;
+                    if (x < 0 || z < 0 || x >= width || z >= depth) {
+                        continue;
+                    }
+                    Scatter s = ground[z * width + x];
+                    if (s != null && t.y() + low <= s.y()) {
+                        ground[z * width + x] = null;
+                    }
+                }
+            }
+        }
     }
 
     /** Ground the floor lies on: grass, sparse grass, coarse dirt; trail edges for ink caps. Never water, rock, sand, mud or trail centres. */
@@ -367,7 +392,7 @@ public final class ForestFloor {
             }
             int y = t.y() + p[1];
             ColumnSample col = c[(z - z0 + margin) * stride + x - x0 + margin];
-            if (col.height() >= y || col.hasWater() && col.surfaceY() >= y) {
+            if (col.height() + 1 >= y || col.hasWater() && col.surfaceY() + 1 >= y) {
                 continue;
             }
             int[] step = STEPS[p[3]];
