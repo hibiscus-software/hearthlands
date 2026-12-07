@@ -39,6 +39,7 @@ final class ColumnPalette {
     private static final BlockState COBBLESTONE = Blocks.COBBLESTONE.defaultBlockState();
     private static final BlockState ANDESITE = Blocks.ANDESITE.defaultBlockState();
     private static final BlockState MOSSY_COBBLESTONE = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+    private static final BlockState MOSS_BLOCK = Blocks.MOSS_BLOCK.defaultBlockState();
     static final BlockState WATER = Blocks.WATER.defaultBlockState();
     /** Flowing water by amount (index 1 to 7), as it settles on a step's ramp. */
     private static final BlockState[] FLOWING = new BlockState[ColumnSample.SOURCE];
@@ -148,6 +149,7 @@ final class ColumnPalette {
             case ROCK_COBBLESTONE -> depth == 0 ? COBBLESTONE : depth <= soil ? DIRT : null;
             case ROCK_ANDESITE -> depth == 0 ? ANDESITE : depth <= soil ? DIRT : null;
             case ROCK_MOSSY_COBBLESTONE -> depth == 0 ? MOSSY_COBBLESTONE : depth <= soil ? DIRT : null;
+            case ROCK_MOSS -> depth == 0 ? MOSS_BLOCK : depth <= soil ? DIRT : null;
         };
     }
 

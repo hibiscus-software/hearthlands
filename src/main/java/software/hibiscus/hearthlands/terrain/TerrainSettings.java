@@ -387,7 +387,7 @@ public record TerrainSettings(
      * @param fallenChance  share of copses with a fallen oak beside them
      */
     public record Copses(double cellSize, double chance, int minTrees, int maxTrees, double hugeChance, double snagChance, double fallenChance) {
-        public static final Copses DEFAULT = new Copses(250.0, 0.85, 3, 6, 0.3, 0.15, 0.2);
+        public static final Copses DEFAULT = new Copses(150.0, 0.85, 3, 7, 0.3, 0.15, 0.2);
     }
 
     /**
@@ -417,7 +417,7 @@ public record TerrainSettings(
         double maxTrunkSlope
     ) {
         public static final Trees DEFAULT = new Trees(
-            new Grid(320.0, 0.75, 80.0), new Grid(200.0, 0.7, 24.0), new Grid(80.0, 0.35, 0.0), new Grid(480.0, 0.4, 0.0),
+            new Grid(220.0, 0.8, 60.0), new Grid(120.0, 0.75, 24.0), new Grid(56.0, 0.5, 0.0), new Grid(320.0, 0.45, 0.0),
             Copses.DEFAULT, 0.35, 0.5, 6.0, 10.0, 0.5
         );
     }
@@ -432,10 +432,13 @@ public record TerrainSettings(
      * @param mediumShare    share of medium erratics (the rest are large)
      * @param patchChance    share of erratics with a rock patch around them
      * @param waterClearance erratics keep at least this far from water
+     * @param scatterCellSize cell size of the scattered stones (tiny and small, one per cell at most)
+     * @param scatterChance   share of cells with a scattered stone
+     * @param scatterTinyShare share of scattered stones that are tiny (the rest are small)
      */
     public record Erratics(double cellSize, double chance, double groupChance, double smallShare, double mediumShare, double patchChance,
-                           double waterClearance) {
-        public static final Erratics DEFAULT = new Erratics(170.0, 0.85, 0.3, 0.6, 0.3, 0.5, 6.0);
+                           double waterClearance, double scatterCellSize, double scatterChance, double scatterTinyShare) {
+        public static final Erratics DEFAULT = new Erratics(120.0, 0.85, 0.35, 0.55, 0.32, 0.5, 6.0, 40.0, 0.55, 0.7);
     }
 
     /**
@@ -446,9 +449,14 @@ public record TerrainSettings(
      * @param minRadius      smallest patch radius
      * @param maxRadius      largest patch radius
      * @param waterClearance patches keep at least this far from water
+     * @param mossCellSize   cell size of moss patches (moss and mossy cobblestone, sparse grass around)
+     * @param mossChance     share of cells with a moss patch
+     * @param mossMinRadius  smallest moss patch radius
+     * @param mossMaxRadius  largest moss patch radius (most are small: the radius is skewed toward the smallest)
      */
-    public record RockPatches(double cellSize, double chance, double minRadius, double maxRadius, double waterClearance) {
-        public static final RockPatches DEFAULT = new RockPatches(110.0, 0.7, 1.5, 5.0, 4.0);
+    public record RockPatches(double cellSize, double chance, double minRadius, double maxRadius, double waterClearance,
+                              double mossCellSize, double mossChance, double mossMinRadius, double mossMaxRadius) {
+        public static final RockPatches DEFAULT = new RockPatches(110.0, 0.7, 1.5, 5.0, 4.0, 72.0, 0.6, 1.5, 10.0);
     }
 
     /**

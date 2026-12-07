@@ -246,7 +246,7 @@ public final class TerrainPreview {
     };
 
     private static final int TRAIL_COLOR = 0xD08A30;
-    private static final int[] ERRATIC_COLORS = {0xE0E0E0, 0xB0B0B0, 0x707070};
+    private static final int[] ERRATIC_COLORS = {0xF4F4F4, 0xE0E0E0, 0xB0B0B0, 0x707070};
 
     /** Draws trees, erratics and trails over the terrain; returns a summary line. */
     private static String features(TerrainSampler sampler, LandPlants plants, BufferedImage terrain, int x0, int z0, int size, int scale, File out)
@@ -272,7 +272,7 @@ public final class TerrainPreview {
         List<Erratics.Erratic> erratics = sampler.features().erratics().in(x0, z0, x1, z1);
         for (Erratics.Erratic e : erratics) {
             double r = Math.max(1.0, e.radius() / scale);
-            g.setColor(new java.awt.Color(ERRATIC_COLORS[Math.min(2, e.size().ordinal())]));
+            g.setColor(new java.awt.Color(ERRATIC_COLORS[e.size().ordinal()]));
             g.fill(new java.awt.geom.Ellipse2D.Double((e.x() - x0) / scale - r, (e.z() - z0) / scale - r, 2 * r, 2 * r));
             g.setColor(java.awt.Color.BLACK);
             g.draw(new java.awt.geom.Ellipse2D.Double((e.x() - x0) / scale - r, (e.z() - z0) / scale - r, 2 * r, 2 * r));
@@ -308,15 +308,15 @@ public final class TerrainPreview {
         // Legend.
         g = img.createGraphics();
         g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 11));
-        String[] labels = new String[TreeKind.values().length + 5 + 4];
+        String[] labels = new String[TreeKind.values().length + 6 + 5];
         int[] colors = new int[labels.length];
         int n = 0;
         for (TreeKind kind : TreeKind.values()) {
             labels[n] = kind.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') + " (" + counts.getOrDefault(kind, 0) + ")";
             colors[n++] = TREE_COLORS[kind.ordinal()];
         }
-        String[] sizes = {"small", "medium", "large"};
-        for (int k = 0; k < 3; k++) {
+        String[] sizes = {"tiny", "small", "medium", "large"};
+        for (int k = 0; k < 4; k++) {
             labels[n] = sizes[k] + " erratic";
             colors[n++] = ERRATIC_COLORS[k];
         }
@@ -330,6 +330,8 @@ public final class TerrainPreview {
         colors[n++] = 0x9C9C98;
         labels[n] = "rock patch: mossy cobblestone";
         colors[n++] = 0x6E7E5E;
+        labels[n] = "moss patch: moss";
+        colors[n++] = 0x5A8A2A;
         labels[n] = "patch grass";
         colors[n++] = 0xA0A070;
         g.setColor(new java.awt.Color(255, 255, 255, 220));
@@ -459,6 +461,7 @@ public final class TerrainPreview {
             case ROCK_COBBLESTONE -> 0x8C8C8C;
             case ROCK_ANDESITE -> 0x9C9C98;
             case ROCK_MOSSY_COBBLESTONE -> 0x6E7E5E;
+            case ROCK_MOSS -> 0x5A8A2A;
             case PATCH_GRASS, PATCH_SPARSE_GRASS -> blend(heightColor(surfaceY[i]), 0xA0A070, 0.3);
             default -> riparian[i] ? blend(heightColor(surfaceY[i]), 0x3F8A2A, 0.35) : heightColor(surfaceY[i]);
         };

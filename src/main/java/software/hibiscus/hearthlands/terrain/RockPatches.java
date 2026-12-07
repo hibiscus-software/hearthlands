@@ -24,9 +24,11 @@ import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
  */
 public final class RockPatches {
     /**
-     * A patch: centre, radius, and the erratic it surrounds if any.
+     * A patch: centre, radius, whether it surrounds an erratic, and whether
+     * it is a moss patch (moss and mossy cobblestone in sparse grass) rather
+     * than a rock patch.
      */
-    public record Patch(double x, double z, double r, long hash, boolean aroundErratic) {
+    public record Patch(double x, double z, double r, long hash, boolean aroundErratic, boolean moss) {
     }
 
     /** Edge wobble as a share of the radius. */
@@ -50,6 +52,7 @@ public final class RockPatches {
     private final SimplexNoise mossy;
     private final SimplexNoise grass;
     private final CellCache<Patch> standAlone;
+    private final CellCache<Patch> mossPatches;
     private final CellCache<Patch[]> buckets;
 
     RockPatches(TerrainSampler sampler, Trails trails, Erratics erratics) {
@@ -64,6 +67,7 @@ public final class RockPatches {
         this.mossy = new SimplexNoise(Hashing.derive(this.seed, "mossy"));
         this.grass = new SimplexNoise(Hashing.derive(this.seed, "grass"));
         this.standAlone = new CellCache<>(1024, this::standAlone);
+        this.mossPatches = new CellCache<>(1024, this::mossPatch);
         this.buckets = new CellCache<>(4096, this::bucket);
     }
 
@@ -79,7 +83,7 @@ public final class RockPatches {
         if (!this.inside(near, x, z)) {
             return null;
         }
-        if (!this.rock(near, x, z)) {
+        if (!this.rock(near, x, z) && !this.walledIn(near, x, z)) {
             return this.sparse(near, x, z) ? SurfaceKind.PATCH_SPARSE_GRASS : SurfaceKind.PATCH_GRASS;
         }
         return this.material(near, x, z);
@@ -121,8 +125,25 @@ public final class RockPatches {
             return null;
         }
         double r = TerrainMath.lerp(this.s.minRadius(), this.s.maxRadius(), Hashing.unit(Hashing.mix(h ^ 3L)));
-        Patch p = new Patch(x, z, r, Hashing.mix(h ^ 4L), false);
+        Patch p = new Patch(x, z, r, Hashing.mix(h ^ 4L), false, false);
         return this.clear(p) && !this.erratics.near((int) Math.floor(x), (int) Math.floor(z), 2.0) ? p : null;
+    }
+
+    /** A moss patch: anywhere on open land, a little more often on flats and in hollows than on steep ground. */
+    private Patch mossPatch(int i, int j) {
+        long h = Hashing.hash(this.seed ^ 0x3055L, i, j);
+        double cell = this.s.mossCellSize();
+        double x = (i + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h ^ 1L))) * cell;
+        double z = (j + 0.15 + 0.7 * Hashing.unit(Hashing.mix(h ^ 2L))) * cell;
+        double pref = 1.0 - 0.5 * TerrainMath.smoothstep(0.06, 0.14, this.slope(x, z, 4.0));
+        if (Hashing.unit(h) >= this.s.mossChance() * pref) {
+            return null;
+        }
+        // Mostly small tufts, some middling, now and then a wide spread.
+        double u = Hashing.unit(Hashing.mix(h ^ 3L));
+        double r = TerrainMath.lerp(this.s.mossMinRadius(), this.s.mossMaxRadius(), Math.pow(u, 2.2));
+        Patch p = new Patch(x, z, r, Hashing.mix(h ^ 4L), false, true);
+        return this.clear(p) && !this.erratics.near((int) Math.floor(x), (int) Math.floor(z), r + 2.0) ? p : null;
     }
 
     /** Away from water and trails. */
@@ -147,14 +168,17 @@ public final class RockPatches {
         int minZ = bj * BUCKET;
         int maxX = minX + BUCKET - 1;
         int maxZ = minZ + BUCKET - 1;
-        double reach = this.s.maxRadius() * (1.0 + WOBBLE) + 12.0;
+        double reach = Math.max(this.s.maxRadius(), this.s.mossMaxRadius()) * (1.0 + WOBBLE) + 12.0;
         List<Patch> out = new ArrayList<>();
-        double cell = this.s.cellSize();
-        for (int j = (int) Math.floor((minZ - reach) / cell); j <= (int) Math.floor((maxZ + reach) / cell); j++) {
-            for (int i = (int) Math.floor((minX - reach) / cell); i <= (int) Math.floor((maxX + reach) / cell); i++) {
-                Patch p = this.standAlone.get(i, j);
-                if (p != null && overlaps(p, minX, minZ, maxX, maxZ)) {
-                    out.add(p);
+        for (int layer = 0; layer < 2; layer++) {
+            CellCache<Patch> patches = layer == 0 ? this.standAlone : this.mossPatches;
+            double cell = layer == 0 ? this.s.cellSize() : this.s.mossCellSize();
+            for (int j = (int) Math.floor((minZ - reach) / cell); j <= (int) Math.floor((maxZ + reach) / cell); j++) {
+                for (int i = (int) Math.floor((minX - reach) / cell); i <= (int) Math.floor((maxX + reach) / cell); i++) {
+                    Patch p = patches.get(i, j);
+                    if (p != null && overlaps(p, minX, minZ, maxX, maxZ)) {
+                        out.add(p);
+                    }
                 }
             }
         }
@@ -163,7 +187,7 @@ public final class RockPatches {
                 continue;
             }
             double r = Math.max(e.rx(), e.rz()) + 1.5 + 2.0 * Hashing.unit(Hashing.mix(e.hash() ^ 0x9A7CL));
-            Patch p = new Patch(e.x(), e.z(), r, Hashing.mix(e.hash() ^ 0x9A7DL), true);
+            Patch p = new Patch(e.x(), e.z(), r, Hashing.mix(e.hash() ^ 0x9A7DL), true, false);
             if (overlaps(p, minX, minZ, maxX, maxZ) && this.clear(p)) {
                 out.add(p);
             }
@@ -228,6 +252,24 @@ public final class RockPatches {
         return false;
     }
 
+    /** The patch a column is deepest in if that is a moss patch, else null. */
+    private Patch mossPatch(Patch[] near, int x, int z) {
+        double best = Double.POSITIVE_INFINITY;
+        Patch deepest = null;
+        for (Patch p : near) {
+            double n = this.nd(p, x, z);
+            if (n < best) {
+                best = n;
+                deepest = p;
+            }
+        }
+        return deepest != null && deepest.moss() ? deepest : null;
+    }
+
+    private boolean mossAt(Patch[] near, int x, int z) {
+        return this.mossPatch(near, x, z) != null;
+    }
+
     private double depth(Patch[] near, int x, int z) {
         double best = 1.0;
         for (Patch p : near) {
@@ -274,9 +316,25 @@ public final class RockPatches {
         return false;
     }
 
+    /** A grass column with rock on all four sides after the filter (its neighbours were filled in): it is filled too. */
+    private boolean walledIn(Patch[] near, int x, int z) {
+        for (int[] side : SIDES) {
+            if (!this.rock(near, x + side[0], z + side[1])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** The rock material before the filter: mossy toward the edges and beside grass, else cobblestone or andesite blobs. */
     private SurfaceKind rawMaterial(Patch[] near, int x, int z) {
         double n = this.depth(near, x, z);
+        Patch moss = this.mossPatch(near, x, z);
+        if (moss != null) {
+            // Moss, around a core of mossy cobblestone in the wider patches.
+            double core = moss.r() < 3.5 ? 0.0 : 0.3 + 0.1 * this.kind.sample(x / 4.0, z / 4.0);
+            return n < core ? SurfaceKind.ROCK_MOSSY_COBBLESTONE : SurfaceKind.ROCK_MOSS;
+        }
         double edgeWeight = TerrainMath.smoothstep(0.35, 0.9, n);
         double m = 0.5 + 0.5 * this.mossy.sample(x / 2.0, z / 2.0);
         if (m < 0.15 + 0.75 * edgeWeight) {
@@ -310,7 +368,9 @@ public final class RockPatches {
     /** Grass columns of a patch: sparse grass nearer the middle, in blobs; never outside the patch. */
     private boolean rawSparse(Patch[] near, int x, int z) {
         double n = this.depth(near, x, z);
-        return this.inside(near, x, z) && 0.5 + 0.5 * this.grass.sample(x / 2.2, z / 2.2) < 0.75 - 0.5 * n;
+        // Around moss the grass is all sparse.
+        double share = this.mossAt(near, x, z) ? 2.0 : 0.75 - 0.5 * n;
+        return this.inside(near, x, z) && 0.5 + 0.5 * this.grass.sample(x / 2.2, z / 2.2) < share;
     }
 
     /**

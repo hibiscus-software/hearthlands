@@ -28,6 +28,8 @@ import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
  */
 public final class Erratics {
     public enum Size {
+        /** A stone of one to three blocks, just showing above the grass. */
+        TINY,
         SMALL, MEDIUM, LARGE
     }
 
@@ -74,6 +76,7 @@ public final class Erratics {
     private final SimplexNoise stone;
     private final SimplexNoise moss;
     private final CellCache<Erratic[]> cells;
+    private final CellCache<Erratic[]> scattered;
 
     Erratics(TerrainSampler sampler, Trails trails) {
         this.sampler = sampler;
@@ -85,31 +88,39 @@ public final class Erratics {
         this.stone = new SimplexNoise(Hashing.derive(this.seed, "stone"));
         this.moss = new SimplexNoise(Hashing.derive(this.seed, "moss"));
         this.cells = new CellCache<>(1024, this::cell);
+        this.scattered = new CellCache<>(4096, this::scatter);
     }
 
     /** Erratics whose footprint overlaps a rectangle. */
     public List<Erratic> in(int minX, int minZ, int maxX, int maxZ) {
-        double cell = this.s.cellSize();
         List<Erratic> out = new ArrayList<>();
+        this.collect(this.cells, this.s.cellSize(), minX, minZ, maxX, maxZ, out);
+        this.collect(this.scattered, this.s.scatterCellSize(), minX, minZ, maxX, maxZ, out);
+        return out;
+    }
+
+    private void collect(CellCache<Erratic[]> layer, double cell, int minX, int minZ, int maxX, int maxZ, List<Erratic> out) {
         for (int j = (int) Math.floor((minZ - MAX_REACH) / cell); j <= (int) Math.floor((maxZ + MAX_REACH) / cell); j++) {
             for (int i = (int) Math.floor((minX - MAX_REACH) / cell); i <= (int) Math.floor((maxX + MAX_REACH) / cell); i++) {
-                for (Erratic e : this.cells.get(i, j)) {
+                for (Erratic e : layer.get(i, j)) {
                     if (e.x() + e.radius() >= minX && e.x() - e.radius() <= maxX + 1 && e.z() + e.radius() >= minZ && e.z() - e.radius() <= maxZ + 1) {
                         out.add(e);
                     }
                 }
             }
         }
-        return out;
     }
 
     /** Whether an erratic's footprint is within {@code margin} blocks of a column. */
     public boolean near(int x, int z, double margin) {
-        double cell = this.s.cellSize();
+        return this.near(this.cells, this.s.cellSize(), x, z, margin) || this.near(this.scattered, this.s.scatterCellSize(), x, z, margin);
+    }
+
+    private boolean near(CellCache<Erratic[]> layer, double cell, int x, int z, double margin) {
         double reach = MAX_REACH + margin;
         for (int j = (int) Math.floor((z - reach) / cell); j <= (int) Math.floor((z + reach) / cell); j++) {
             for (int i = (int) Math.floor((x - reach) / cell); i <= (int) Math.floor((x + reach) / cell); i++) {
-                for (Erratic e : this.cells.get(i, j)) {
+                for (Erratic e : layer.get(i, j)) {
                     double dx = x + 0.5 - e.x();
                     double dz = z + 0.5 - e.z();
                     if (Math.sqrt(dx * dx + dz * dz) - e.radius() < margin) {
@@ -158,6 +169,23 @@ public final class Erratics {
         return out.toArray(new Erratic[0]);
     }
 
+    /** A scattered stone: tiny or small, alone, never with a patch; centred on a column so a tiny one is never empty. */
+    private Erratic[] scatter(int i, int j) {
+        long h = Hashing.hash(this.seed ^ 0x5CA7L, i, j);
+        if (Hashing.unit(h) >= this.s.scatterChance()) {
+            return new Erratic[0];
+        }
+        double cell = this.s.scatterCellSize();
+        double x = Math.floor((i + 0.1 + 0.8 * Hashing.unit(Hashing.mix(h ^ 1L))) * cell) + 0.5;
+        double z = Math.floor((j + 0.1 + 0.8 * Hashing.unit(Hashing.mix(h ^ 2L))) * cell) + 0.5;
+        Size size = Hashing.unit(Hashing.mix(h ^ 3L)) < this.s.scatterTinyShare() ? Size.TINY : Size.SMALL;
+        Erratic e = this.erratic(x, z, size, Hashing.mix(h ^ 4L));
+        if (!this.fits(e, List.of()) || this.near(this.cells, this.s.cellSize(), (int) Math.floor(x), (int) Math.floor(z), e.radius() + 3.0)) {
+            return new Erratic[0];
+        }
+        return new Erratic[] {new Erratic(e.x(), e.z(), e.radius(), e.size(), e.hash(), e.rx(), e.rz(), e.angle(), e.height(), false)};
+    }
+
     /** Size class: small, medium and large by the shares, large more likely on a crest, never large in a group but the first. */
     private Size size(long h, double crest, boolean group) {
         double u = Hashing.unit(h);
@@ -178,16 +206,18 @@ public final class Erratics {
         double u2 = Hashing.unit(Hashing.mix(h ^ 1L));
         // Width and height above the ground.
         double width = switch (size) {
-            case SMALL -> 2.0 + 0.9 * u1;
-            case MEDIUM -> 4.0 + 1.8 * u1;
-            case LARGE -> 7.0 + 2.6 * u1;
+            case TINY -> 1.2 + 0.8 * u1;
+            case SMALL -> 1.8 + 1.6 * u1;
+            case MEDIUM -> 3.6 + 2.6 * u1;
+            case LARGE -> 6.5 + 4.0 * u1;
         };
         double height = switch (size) {
-            case SMALL -> 1.0 + 1.0 * u2;
+            case TINY -> 1.0 + 0.4 * u2;
+            case SMALL -> 1.0 + 1.2 * u2;
             case MEDIUM -> 2.0 + 2.0 * u2;
-            case LARGE -> 4.0 + 2.0 * u2;
+            case LARGE -> 3.5 + 3.0 * u2;
         };
-        height = Math.min(height, width * 0.75);
+        height = Math.max(1.0, Math.min(height, width * 0.75));
         // A third of the boulder is under ground; at the ground plane the ellipsoid is 0.943 of its full width.
         double half = width / 2.0 / 0.943;
         double stretch = 1.0 + 0.3 * Hashing.unit(Hashing.mix(h ^ 2L));
@@ -219,22 +249,20 @@ public final class Erratics {
 
     /**
      * Whether a disc keeps a clearance from water. The water distance is an
-     * estimate: it runs a few blocks long beside bends and can miss the
-     * narrow tip of a creek just ahead, so it is checked on the rim and on
-     * the clearance ring as well as at the centre, with a block or two to
-     * spare.
+     * estimate that is only reliable close to the water (beside a narrow
+     * creek it can read tens of blocks), so it is probed on a grid over the
+     * whole disc and its clearance, every one and a half blocks.
      */
     static boolean clearOfWater(TerrainSampler sampler, double x, double z, double r, double clearance) {
         if (sampler.waterDistance(x, z) < r + clearance + 1.0) {
             return false;
         }
-        for (int k = 0; k < 8; k++) {
-            double a = k * Math.PI / 4.0;
-            double cos = Math.cos(a);
-            double sin = Math.sin(a);
-            if (sampler.waterDistance(x + cos * r, z + sin * r) < clearance + 2.0
-                || sampler.waterDistance(x + cos * (r + clearance), z + sin * (r + clearance)) < 1.0) {
-                return false;
+        double reach = r + clearance;
+        for (double dz = -reach; dz <= reach; dz += 1.5) {
+            for (double dx = -reach; dx <= reach; dx += 1.5) {
+                if (dx * dx + dz * dz <= reach * reach && sampler.waterDistance(x + dx, z + dz) < 1.5) {
+                    return false;
+                }
             }
         }
         return true;

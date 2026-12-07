@@ -181,8 +181,8 @@ class ErraticsTest {
             }
             int wide = Math.max(maxX - minX, maxZ - minZ) + 1;
             int high = top - g0;
-            // Nominal widths 2-3, 4-6 and 7-10, with up to two blocks of noise distortion.
-            int[][] range = {{1, 5, 1, 2}, {3, 8, 1, 4}, {6, 12, 3, 6}};
+            // Nominal widths 1-2, 2-3, 4-6 and 7-10, with up to two blocks of noise distortion.
+            int[][] range = {{1, 3, 1, 1}, {1, 5, 1, 3}, {2, 8, 1, 4}, {5, 13, 2, 7}};
             int[] r = range[e.size().ordinal()];
             assertTrue(wide >= r[0] && wide <= r[1], e.size() + " width " + wide + " at " + e.x() + ", " + e.z());
             assertTrue(high >= r[2] && high <= r[3] + 1, e.size() + " height " + high + " at " + e.x() + ", " + e.z());
@@ -207,13 +207,15 @@ class ErraticsTest {
         System.out.println("Large erratic with a rock patch: " + largeWithPatch);
         int total = all.size();
         assertTrue(total > 0);
-        double small = sizes.getOrDefault(Erratics.Size.SMALL, 0) / (double) total;
+        // Scattered tiny and small stones outnumber the boulders; a few are large.
+        double tiny = sizes.getOrDefault(Erratics.Size.TINY, 0) / (double) total;
         double large = sizes.getOrDefault(Erratics.Size.LARGE, 0) / (double) total;
-        assertTrue(small > 0.45 && small < 0.72, "small share " + small);
-        assertTrue(large > 0.03 && large < 0.2, "large share " + large);
-        // One erratic or group per 150-250 blocks: 4096² holds about 270 to 750 such spots.
-        long spots = groups.size();
-        assertTrue(spots >= 250 && spots <= 800, "erratic spots " + spots);
+        assertTrue(tiny > 0.3 && tiny < 0.8, "tiny share " + tiny);
+        assertTrue(large > 0.005 && large < 0.1, "large share " + large);
+        // Boulders: one spot per 100-200 blocks; with the scattered stones, one rock per 40-80 blocks.
+        long boulders = all.stream().filter(e -> e.size() == Erratics.Size.MEDIUM || e.size() == Erratics.Size.LARGE).count();
+        assertTrue(boulders >= 300 && boulders <= 1700, "boulders " + boulders);
+        assertTrue(total >= 2600 && total <= 10500, "rocks " + total);
         assertTrue(largeWithPatch != null);
     }
 }

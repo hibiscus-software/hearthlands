@@ -276,7 +276,10 @@ public final class TerrainSettingsCodec {
             number("small_share", d.smallShare()).forGetter(TerrainSettings.Erratics::smallShare),
             number("medium_share", d.mediumShare()).forGetter(TerrainSettings.Erratics::mediumShare),
             number("patch_chance", d.patchChance()).forGetter(TerrainSettings.Erratics::patchChance),
-            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.Erratics::waterClearance)
+            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.Erratics::waterClearance),
+            number("scatter_cell_size", d.scatterCellSize()).forGetter(TerrainSettings.Erratics::scatterCellSize),
+            number("scatter_chance", d.scatterChance()).forGetter(TerrainSettings.Erratics::scatterChance),
+            number("scatter_tiny_share", d.scatterTinyShare()).forGetter(TerrainSettings.Erratics::scatterTinyShare)
         ).apply(i, TerrainSettings.Erratics::new);
     });
 
@@ -287,7 +290,11 @@ public final class TerrainSettingsCodec {
             number("chance", d.chance()).forGetter(TerrainSettings.RockPatches::chance),
             number("min_radius", d.minRadius()).forGetter(TerrainSettings.RockPatches::minRadius),
             number("max_radius", d.maxRadius()).forGetter(TerrainSettings.RockPatches::maxRadius),
-            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.RockPatches::waterClearance)
+            number("water_clearance", d.waterClearance()).forGetter(TerrainSettings.RockPatches::waterClearance),
+            number("moss_cell_size", d.mossCellSize()).forGetter(TerrainSettings.RockPatches::mossCellSize),
+            number("moss_chance", d.mossChance()).forGetter(TerrainSettings.RockPatches::mossChance),
+            number("moss_min_radius", d.mossMinRadius()).forGetter(TerrainSettings.RockPatches::mossMinRadius),
+            number("moss_max_radius", d.mossMaxRadius()).forGetter(TerrainSettings.RockPatches::mossMaxRadius)
         ).apply(i, TerrainSettings.RockPatches::new);
     });
 

@@ -59,6 +59,8 @@ public enum SurfaceKind {
     ROCK_ANDESITE,
     /** Rock patch: mossy cobblestone, mostly toward the edges. */
     ROCK_MOSSY_COBBLESTONE,
+    /** Moss patch: moss block, among mossy cobblestone. */
+    ROCK_MOSS,
     /** Grass block inside a rock patch: short grasses and low flowers only. */
     PATCH_GRASS,
     /** Sparse grass inside a rock patch: short grasses and low flowers only. */
@@ -68,7 +70,7 @@ public enum SurfaceKind {
     public SurfaceKind underWater() {
         return switch (this) {
             case GRASS, SPARSE_GRASS, WET_TURF, COARSE_DIRT, CUT_BANK, TRAIL_COARSE_DIRT, TRAIL_ROOTED_DIRT, TRAIL_GRANITE, TRAIL_EDGE,
-                 ROCK_COBBLESTONE, ROCK_ANDESITE, ROCK_MOSSY_COBBLESTONE, PATCH_GRASS, PATCH_SPARSE_GRASS -> GRAVEL;
+                 ROCK_COBBLESTONE, ROCK_ANDESITE, ROCK_MOSSY_COBBLESTONE, ROCK_MOSS, PATCH_GRASS, PATCH_SPARSE_GRASS -> GRAVEL;
             case SAND_BAR -> WET_SAND;
             case GRAVEL_BAR -> RIVER_PEBBLES;
             case GRASSY_MUD -> MUD;
@@ -96,9 +98,9 @@ public enum SurfaceKind {
         return this.isTrailCentre() || this == TRAIL_EDGE;
     }
 
-    /** Rock of a rock patch. */
+    /** Rock of a rock patch, or the moss of a moss patch. */
     public boolean isRock() {
-        return this == ROCK_COBBLESTONE || this == ROCK_ANDESITE || this == ROCK_MOSSY_COBBLESTONE;
+        return this == ROCK_COBBLESTONE || this == ROCK_ANDESITE || this == ROCK_MOSSY_COBBLESTONE || this == ROCK_MOSS;
     }
 
     /** Grass inside a rock patch. */
