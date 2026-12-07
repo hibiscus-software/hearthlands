@@ -1,0 +1,96 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "cross": "hearthlands:block/puffball",
+    "particle": "#cross"
+  },
+  "elements": [
+    {
+      "from": [
+        5.0,
+        0,
+        8
+      ],
+      "to": [
+        11.0,
+        6,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -45,
+        "rescale": false
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            10,
+            5,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            5,
+            10,
+            11,
+            16
+          ],
+          "texture": "#cross"
+        }
+      }
+    },
+    {
+      "from": [
+        5.0,
+        0,
+        8
+      ],
+      "to": [
+        11.0,
+        6,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": false
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            10,
+            5,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            5,
+            10,
+            11,
+            16
+          ],
+          "texture": "#cross"
+        }
+      }
+    }
+  ]
+}

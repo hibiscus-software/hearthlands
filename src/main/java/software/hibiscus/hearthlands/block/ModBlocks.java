@@ -184,6 +184,38 @@ public final class ModBlocks {
     );
     public static final DeferredBlock<ShrubBlock> ELDERBERRY_SHRUB_GROWING = fruiting("elderberry_shrub_growing", BUSHY, () -> ModBlocks.ELDERBERRY_SHRUB.get(), false);
 
+    // Forest floor: fallen twigs and acorns under the oaks, mushroom clusters, bracket fungus on dead wood. None of
+    // them cares about light. Twigs and acorns drop sticks and acorns, never themselves.
+    public static final DeferredBlock<GroundScatterBlock> WHITE_OAK_FALLEN_TWIGS_LIGHT = twigs("white_oak_fallen_twigs_light");
+    public static final DeferredBlock<GroundScatterBlock> WHITE_OAK_FALLEN_TWIGS_MEDIUM = twigs("white_oak_fallen_twigs_medium");
+    public static final DeferredBlock<GroundScatterBlock> WHITE_OAK_FALLEN_TWIGS_HEAVY = twigs("white_oak_fallen_twigs_heavy");
+    public static final DeferredBlock<GroundScatterBlock> BUR_OAK_FALLEN_TWIGS_LIGHT = twigs("bur_oak_fallen_twigs_light");
+    public static final DeferredBlock<GroundScatterBlock> BUR_OAK_FALLEN_TWIGS_MEDIUM = twigs("bur_oak_fallen_twigs_medium");
+    public static final DeferredBlock<GroundScatterBlock> BUR_OAK_FALLEN_TWIGS_HEAVY = twigs("bur_oak_fallen_twigs_heavy");
+    public static final DeferredBlock<GroundScatterBlock> FIELD_OAK_FALLEN_TWIGS_LIGHT = twigs("field_oak_fallen_twigs_light");
+    public static final DeferredBlock<GroundScatterBlock> FIELD_OAK_FALLEN_TWIGS_MEDIUM = twigs("field_oak_fallen_twigs_medium");
+    public static final DeferredBlock<GroundScatterBlock> FIELD_OAK_FALLEN_TWIGS_HEAVY = twigs("field_oak_fallen_twigs_heavy");
+    public static final DeferredBlock<GroundScatterBlock> FALLEN_ACORNS_1 = acorns("fallen_acorns_1");
+    public static final DeferredBlock<GroundScatterBlock> FALLEN_ACORNS_2 = acorns("fallen_acorns_2");
+    public static final DeferredBlock<GroundScatterBlock> FALLEN_ACORNS_3 = acorns("fallen_acorns_3");
+    public static final DeferredBlock<GroundScatterBlock> FALLEN_ACORNS_4 = acorns("fallen_acorns_4");
+    public static final DeferredBlock<GroundScatterBlock> FIELD_MUSHROOM = mushroom("field_mushroom", Block.column(10.0, 0.0, 6.0));
+    public static final DeferredBlock<GroundScatterBlock> PUFFBALL = mushroom("puffball", Block.column(10.0, 0.0, 6.0));
+    public static final DeferredBlock<GroundScatterBlock> SHAGGY_INK_CAP = mushroom("shaggy_ink_cap", Block.column(8.0, 0.0, 11.0));
+    public static final DeferredBlock<GroundScatterBlock> HONEY_FUNGUS = mushroom("honey_fungus", Block.column(10.0, 0.0, 7.0));
+    public static final DeferredBlock<BracketFungusBlock> BRACKET_FUNGUS = BLOCKS.registerBlock(
+        "bracket_fungus", BracketFungusBlock::new, () -> floor(MapColor.COLOR_BROWN, SoundType.FUNGUS)
+    );
+
+    /** Fallen twigs of each oak, light, medium and heavy. */
+    public static final List<List<DeferredBlock<GroundScatterBlock>>> FALLEN_TWIGS = List.of(
+        List.of(WHITE_OAK_FALLEN_TWIGS_LIGHT, WHITE_OAK_FALLEN_TWIGS_MEDIUM, WHITE_OAK_FALLEN_TWIGS_HEAVY),
+        List.of(BUR_OAK_FALLEN_TWIGS_LIGHT, BUR_OAK_FALLEN_TWIGS_MEDIUM, BUR_OAK_FALLEN_TWIGS_HEAVY),
+        List.of(FIELD_OAK_FALLEN_TWIGS_LIGHT, FIELD_OAK_FALLEN_TWIGS_MEDIUM, FIELD_OAK_FALLEN_TWIGS_HEAVY)
+    );
+    /** Fallen acorns, one to four. */
+    public static final List<DeferredBlock<GroundScatterBlock>> FALLEN_ACORNS = List.of(FALLEN_ACORNS_1, FALLEN_ACORNS_2, FALLEN_ACORNS_3, FALLEN_ACORNS_4);
+
     /** The seven terrain blocks. */
     public static final List<DeferredBlock<Block>> TERRAIN_BLOCKS = List.of(SPARSE_GRASS, WET_TURF, SILT, RIVER_PEBBLES, WET_SAND, PEBBLY_SAND, GRASSY_MUD);
     /** The six two-tall margin plants. */
@@ -217,6 +249,32 @@ public final class ModBlocks {
             event.modify(BlockEntityTypes.HANGING_SIGN, set.hangingSigns());
             event.modify(BlockEntityTypes.SHELF, set.shelf.get());
         }
+    }
+
+    /** Small things on the ground or on bark: no collision, instant break, popped by pistons. */
+    private static BlockBehaviour.Properties floor(MapColor color, SoundType sound) {
+        return BlockBehaviour.Properties.of()
+            .mapColor(color)
+            .noCollision()
+            .noOcclusion()
+            .instabreak()
+            .sound(sound)
+            .ignitedByLava()
+            .pushReaction(PushReaction.POPPED);
+    }
+
+    private static DeferredBlock<GroundScatterBlock> twigs(String name) {
+        return BLOCKS.registerBlock(name, p -> new GroundScatterBlock(Block.column(16.0, 0.0, 1.0), p), () -> floor(MapColor.WOOD, SoundType.WOOD).replaceable());
+    }
+
+    private static DeferredBlock<GroundScatterBlock> acorns(String name) {
+        return BLOCKS.registerBlock(
+            name, p -> new GroundScatterBlock(Block.column(14.0, 0.0, 1.0), p), () -> floor(MapColor.COLOR_BROWN, SoundType.NETHER_WART).replaceable()
+        );
+    }
+
+    private static DeferredBlock<GroundScatterBlock> mushroom(String name, VoxelShape shape) {
+        return BLOCKS.registerBlock(name, p -> new GroundScatterBlock(shape, p), () -> floor(MapColor.COLOR_BROWN, SoundType.FUNGUS).replaceable());
     }
 
     private static BlockBehaviour.Properties turf() {

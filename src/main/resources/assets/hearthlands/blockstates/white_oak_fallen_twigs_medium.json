@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/white_oak_fallen_twigs_medium"
+      },
+      {
+        "model": "hearthlands:block/white_oak_fallen_twigs_medium",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/white_oak_fallen_twigs_medium",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/white_oak_fallen_twigs_medium",
+        "y": 270
+      }
+    ]
+  }
+}

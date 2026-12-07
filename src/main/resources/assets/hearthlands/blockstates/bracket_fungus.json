@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "facing=south": [
+      {
+        "model": "hearthlands:block/bracket_fungus_1"
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_2"
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_3"
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "hearthlands:block/bracket_fungus_1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_3",
+        "y": 90
+      }
+    ],
+    "facing=north": [
+      {
+        "model": "hearthlands:block/bracket_fungus_1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_3",
+        "y": 180
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "hearthlands:block/bracket_fungus_1",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_2",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/bracket_fungus_3",
+        "y": 270
+      }
+    ]
+  }
+}

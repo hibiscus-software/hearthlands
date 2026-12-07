@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/field_mushroom_1"
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_1",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_2"
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_2",
+        "y": 270
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_3"
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_3",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_3",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/field_mushroom_3",
+        "y": 270
+      }
+    ]
+  }
+}

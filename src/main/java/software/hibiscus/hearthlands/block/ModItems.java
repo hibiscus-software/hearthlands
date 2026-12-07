@@ -96,6 +96,26 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HAZEL_SHRUB = shrub(ModBlocks.HAZEL_SHRUB, ModBlocks.HAZEL_SHRUB_HARVESTED);
     public static final DeferredItem<BlockItem> ELDERBERRY_SHRUB = shrub(ModBlocks.ELDERBERRY_SHRUB, ModBlocks.ELDERBERRY_SHRUB_HARVESTED);
 
+    public static final DeferredItem<BlockItem> WHITE_OAK_FALLEN_TWIGS_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_OAK_FALLEN_TWIGS_LIGHT);
+    public static final DeferredItem<BlockItem> WHITE_OAK_FALLEN_TWIGS_MEDIUM = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_OAK_FALLEN_TWIGS_MEDIUM);
+    public static final DeferredItem<BlockItem> WHITE_OAK_FALLEN_TWIGS_HEAVY = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_OAK_FALLEN_TWIGS_HEAVY);
+    public static final DeferredItem<BlockItem> BUR_OAK_FALLEN_TWIGS_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.BUR_OAK_FALLEN_TWIGS_LIGHT);
+    public static final DeferredItem<BlockItem> BUR_OAK_FALLEN_TWIGS_MEDIUM = ITEMS.registerSimpleBlockItem(ModBlocks.BUR_OAK_FALLEN_TWIGS_MEDIUM);
+    public static final DeferredItem<BlockItem> BUR_OAK_FALLEN_TWIGS_HEAVY = ITEMS.registerSimpleBlockItem(ModBlocks.BUR_OAK_FALLEN_TWIGS_HEAVY);
+    public static final DeferredItem<BlockItem> FIELD_OAK_FALLEN_TWIGS_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.FIELD_OAK_FALLEN_TWIGS_LIGHT);
+    public static final DeferredItem<BlockItem> FIELD_OAK_FALLEN_TWIGS_MEDIUM = ITEMS.registerSimpleBlockItem(ModBlocks.FIELD_OAK_FALLEN_TWIGS_MEDIUM);
+    public static final DeferredItem<BlockItem> FIELD_OAK_FALLEN_TWIGS_HEAVY = ITEMS.registerSimpleBlockItem(ModBlocks.FIELD_OAK_FALLEN_TWIGS_HEAVY);
+    public static final DeferredItem<BlockItem> FALLEN_ACORNS_1 = ITEMS.registerSimpleBlockItem(ModBlocks.FALLEN_ACORNS_1);
+    public static final DeferredItem<BlockItem> FALLEN_ACORNS_2 = ITEMS.registerSimpleBlockItem(ModBlocks.FALLEN_ACORNS_2);
+    public static final DeferredItem<BlockItem> FALLEN_ACORNS_3 = ITEMS.registerSimpleBlockItem(ModBlocks.FALLEN_ACORNS_3);
+    public static final DeferredItem<BlockItem> FALLEN_ACORNS_4 = ITEMS.registerSimpleBlockItem(ModBlocks.FALLEN_ACORNS_4);
+    // Mushrooms place their block and are a small snack, all but the shaggy ink cap.
+    public static final DeferredItem<BlockItem> FIELD_MUSHROOM = mushroom(ModBlocks.FIELD_MUSHROOM, true);
+    public static final DeferredItem<BlockItem> PUFFBALL = mushroom(ModBlocks.PUFFBALL, true);
+    public static final DeferredItem<BlockItem> SHAGGY_INK_CAP = mushroom(ModBlocks.SHAGGY_INK_CAP, false);
+    public static final DeferredItem<BlockItem> HONEY_FUNGUS = mushroom(ModBlocks.HONEY_FUNGUS, true);
+    public static final DeferredItem<BlockItem> BRACKET_FUNGUS = blockItem(ModBlocks.BRACKET_FUNGUS, BlockItem::new, ContextIntProviders.COMPOSTABLE_MEDIUM);
+
     static {
         for (WoodSet set : ModBlocks.WOOD_SETS) {
             set.registerLeavesItem(ITEMS);
@@ -126,6 +146,13 @@ public final class ModItems {
 
     public static void register(IEventBus modEventBus) {
         ITEMS.register(modEventBus);
+    }
+
+    private static DeferredItem<BlockItem> mushroom(DeferredBlock<? extends Block> block, boolean edible) {
+        return ITEMS.registerItem(block.getId().getPath(), properties -> new BlockItem(block.get(), properties), () -> {
+            Item.Properties properties = new Item.Properties().useBlockDescriptionPrefix().compostable(ContextIntProviders.COMPOSTABLE_MEDIUM);
+            return edible ? properties.food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.1F).build()) : properties;
+        });
     }
 
     private static DeferredItem<Item> food(String name, int nutrition, float saturationModifier) {

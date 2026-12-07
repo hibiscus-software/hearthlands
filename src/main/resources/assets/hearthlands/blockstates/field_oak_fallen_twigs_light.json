@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/field_oak_fallen_twigs_light"
+      },
+      {
+        "model": "hearthlands:block/field_oak_fallen_twigs_light",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/field_oak_fallen_twigs_light",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/field_oak_fallen_twigs_light",
+        "y": 270
+      }
+    ]
+  }
+}

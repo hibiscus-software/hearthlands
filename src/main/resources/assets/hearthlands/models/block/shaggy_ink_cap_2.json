@@ -1,0 +1,182 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "cross": "hearthlands:block/shaggy_ink_cap",
+    "particle": "#cross"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        0,
+        10
+      ],
+      "to": [
+        8.0,
+        10,
+        10
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          0,
+          10
+        ],
+        "axis": "y",
+        "angle": -45,
+        "rescale": false
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            6,
+            5,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            5,
+            6,
+            11,
+            16
+          ],
+          "texture": "#cross"
+        }
+      }
+    },
+    {
+      "from": [
+        2.0,
+        0,
+        10
+      ],
+      "to": [
+        8.0,
+        10,
+        10
+      ],
+      "rotation": {
+        "origin": [
+          5,
+          0,
+          10
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": false
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            6,
+            5,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            5,
+            6,
+            11,
+            16
+          ],
+          "texture": "#cross"
+        }
+      }
+    },
+    {
+      "from": [
+        8.81,
+        0,
+        5
+      ],
+      "to": [
+        13.19,
+        7.3,
+        5
+      ],
+      "rotation": {
+        "origin": [
+          11,
+          0,
+          5
+        ],
+        "axis": "y",
+        "angle": -45,
+        "rescale": false
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            6,
+            5,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            5,
+            6,
+            11,
+            16
+          ],
+          "texture": "#cross"
+        }
+      }
+    },
+    {
+      "from": [
+        8.81,
+        0,
+        5
+      ],
+      "to": [
+        13.19,
+        7.3,
+        5
+      ],
+      "rotation": {
+        "origin": [
+          11,
+          0,
+          5
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": false
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            6,
+            5,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            5,
+            6,
+            11,
+            16
+          ],
+          "texture": "#cross"
+        }
+      }
+    }
+  ]
+}

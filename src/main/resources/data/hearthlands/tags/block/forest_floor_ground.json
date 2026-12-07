@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:grass_block",
+    "hearthlands:sparse_grass",
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:rooted_dirt"
+  ]
+}

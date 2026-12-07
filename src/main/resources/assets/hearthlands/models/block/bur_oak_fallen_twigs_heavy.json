@@ -1,0 +1,400 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "hearthlands:block/bur_oak_twig",
+    "twig": "hearthlands:block/bur_oak_twig"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        6
+      ],
+      "to": [
+        12,
+        1,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "y",
+        "angle": 22.5,
+        "origin": [
+          7.0,
+          0.5,
+          6.5
+        ],
+        "rescale": false
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        10
+      ],
+      "to": [
+        14,
+        1,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            10,
+            7
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "y",
+        "angle": -22.5,
+        "origin": [
+          9.0,
+          0.5,
+          10.5
+        ],
+        "rescale": false
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        11,
+        1,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            8,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            8,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            8,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            8,
+            7
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "y",
+        "angle": -45,
+        "origin": [
+          7.0,
+          0.5,
+          3.5
+        ],
+        "rescale": false
+      }
+    },
+    {
+      "from": [
+        3,
+        0.18,
+        8
+      ],
+      "to": [
+        14,
+        1.18,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            11,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            11,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            11,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            11,
+            7
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "y",
+        "angle": 0,
+        "origin": [
+          8.5,
+          0.6799999999999999,
+          8.5
+        ],
+        "rescale": false
+      }
+    },
+    {
+      "from": [
+        9,
+        0,
+        8
+      ],
+      "to": [
+        12,
+        1,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            3,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            3,
+            7
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            3,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            0,
+            6,
+            3,
+            7
+          ]
+        }
+      },
+      "rotation": {
+        "axis": "y",
+        "angle": 45,
+        "origin": [
+          10.5,
+          0.5,
+          8.5
+        ],
+        "rescale": false
+      }
+    }
+  ]
+}

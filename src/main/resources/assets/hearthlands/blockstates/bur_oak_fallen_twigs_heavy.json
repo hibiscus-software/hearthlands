@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/bur_oak_fallen_twigs_heavy"
+      },
+      {
+        "model": "hearthlands:block/bur_oak_fallen_twigs_heavy",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bur_oak_fallen_twigs_heavy",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bur_oak_fallen_twigs_heavy",
+        "y": 270
+      }
+    ]
+  }
+}

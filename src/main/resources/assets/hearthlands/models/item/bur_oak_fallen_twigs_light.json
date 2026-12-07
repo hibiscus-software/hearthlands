@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hearthlands:item/bur_oak_fallen_twigs_light"
+  }
+}

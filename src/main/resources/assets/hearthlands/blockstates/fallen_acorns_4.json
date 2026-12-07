@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthlands:block/fallen_acorns_4"
+      },
+      {
+        "model": "hearthlands:block/fallen_acorns_4",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/fallen_acorns_4",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/fallen_acorns_4",
+        "y": 270
+      }
+    ]
+  }
+}

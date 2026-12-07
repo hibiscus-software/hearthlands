@@ -29,6 +29,8 @@ public final class ModBlockTags {
     public static final TagKey<Block> SEDGE_GROUND = create("sedge_ground");
     /** Oak logs, all-bark wood and branches, which oak branches join ({@code hearthlands:branch_connectable}). */
     public static final TagKey<Block> BRANCH_CONNECTABLE = create("branch_connectable");
+    /** Ground leaf litter, twigs, acorns and mushrooms are scattered on when the world generates. */
+    public static final TagKey<Block> FOREST_FLOOR_GROUND = create("forest_floor_ground");
 
     private ModBlockTags() {
     }
