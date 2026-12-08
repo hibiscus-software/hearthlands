@@ -81,12 +81,10 @@ public final class ModBlocks {
         () -> BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).strength(0.5F).sound(SoundType.MUD)
     );
 
-    // Margin plants, two tall (HALF lower/upper, WATERLOGGED; cattails also GROWTH).
+    // Margin plants, two tall (HALF lower/upper, WATERLOGGED; cattails and bulrush also GROWTH).
 
-    public static final DeferredBlock<CattailsBlock> CATTAILS = BLOCKS.registerBlock(
-        "cattails", CattailsBlock::new, () -> plant(MapColor.PLANT, SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ)
-    );
-    public static final DeferredBlock<MarginPlantBlock> BULRUSH = marginPlant("bulrush");
+    public static final DeferredBlock<GrowthMarginPlantBlock> CATTAILS = growthMarginPlant("cattails");
+    public static final DeferredBlock<GrowthMarginPlantBlock> BULRUSH = growthMarginPlant("bulrush");
     public static final DeferredBlock<MarginPlantBlock> ARROWHEAD = marginPlant("arrowhead");
     public static final DeferredBlock<MarginPlantBlock> PICKERELWEED = marginPlant("pickerelweed");
     public static final DeferredBlock<MarginPlantBlock> MARSH_MARIGOLD = marginPlant("marsh_marigold");
@@ -353,6 +351,12 @@ public final class ModBlocks {
 
     private static DeferredBlock<MarginPlantBlock> marginPlant(String name) {
         return BLOCKS.registerBlock(name, MarginPlantBlock::new, () -> plant(MapColor.PLANT, SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
+    }
+
+    private static DeferredBlock<GrowthMarginPlantBlock> growthMarginPlant(String name) {
+        return BLOCKS.registerBlock(
+            name, GrowthMarginPlantBlock::new, () -> plant(MapColor.PLANT, SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ)
+        );
     }
 
     private static DeferredBlock<FloatingPlantBlock> floatingPlant(String name) {

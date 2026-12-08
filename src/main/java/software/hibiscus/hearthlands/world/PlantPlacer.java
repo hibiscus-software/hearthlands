@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
 import software.hibiscus.hearthlands.Hearthlands;
-import software.hibiscus.hearthlands.block.CattailsBlock;
+import software.hibiscus.hearthlands.block.GrowthMarginPlantBlock;
 import software.hibiscus.hearthlands.block.HedgeShrubBlock;
 import software.hibiscus.hearthlands.block.MarginPlantBlock;
 import software.hibiscus.hearthlands.block.ModBlocks;
@@ -107,10 +107,10 @@ final class PlantPlacer {
                 MarginPlantBlock block = margin(plant);
                 BlockState lower = block.state(DoubleBlockHalf.LOWER, wet);
                 BlockState upper = block.state(DoubleBlockHalf.UPPER, false);
-                if (block instanceof CattailsBlock) {
+                if (block instanceof GrowthMarginPlantBlock) {
                     int growth = growth(base);
-                    lower = lower.setValue(CattailsBlock.GROWTH, growth);
-                    upper = upper.setValue(CattailsBlock.GROWTH, growth);
+                    lower = lower.setValue(GrowthMarginPlantBlock.GROWTH, growth);
+                    upper = upper.setValue(GrowthMarginPlantBlock.GROWTH, growth);
                 }
                 if ((wet || level.isEmptyBlock(base)) && level.isEmptyBlock(base.above()) && lower.canSurvive(level, base)) {
                     level.setBlock(base, lower, FLAGS);
@@ -169,7 +169,7 @@ final class PlantPlacer {
         }
     }
 
-    /** {@return the shared look (0-3) of the cattails or reed standing at {@code base}, fixed by its position} */
+    /** {@return the shared look (0-3) of the cattails, bulrush or reed standing at {@code base}, fixed by its position} */
     private static int growth(BlockPos base) {
         return (int) (Mth.getSeed(base.getX(), 0x6A, base.getZ()) >>> 20) & 3;
     }

@@ -1,20 +1,139 @@
 {
   "variants": {
-    "half=lower": {
-      "model": "hearthlands:block/bulrush_base"
-    },
-    "half=upper": [
+    "growth=0,half=lower": [
       {
-        "model": "hearthlands:block/bulrush_open"
+        "model": "hearthlands:block/bulrush/open/layer1"
       },
       {
-        "model": "hearthlands:block/bulrush_upright"
+        "model": "hearthlands:block/bulrush/open/layer1",
+        "y": 90
       },
       {
-        "model": "hearthlands:block/bulrush_swept"
+        "model": "hearthlands:block/bulrush/open/layer1",
+        "y": 180
       },
       {
-        "model": "hearthlands:block/bulrush_full"
+        "model": "hearthlands:block/bulrush/open/layer1",
+        "y": 270
+      }
+    ],
+    "growth=0,half=upper": [
+      {
+        "model": "hearthlands:block/bulrush/open/layer2"
+      },
+      {
+        "model": "hearthlands:block/bulrush/open/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bulrush/open/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bulrush/open/layer2",
+        "y": 270
+      }
+    ],
+    "growth=1,half=lower": [
+      {
+        "model": "hearthlands:block/bulrush/upright/layer1"
+      },
+      {
+        "model": "hearthlands:block/bulrush/upright/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bulrush/upright/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bulrush/upright/layer1",
+        "y": 270
+      }
+    ],
+    "growth=1,half=upper": [
+      {
+        "model": "hearthlands:block/bulrush/upright/layer2"
+      },
+      {
+        "model": "hearthlands:block/bulrush/upright/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bulrush/upright/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bulrush/upright/layer2",
+        "y": 270
+      }
+    ],
+    "growth=2,half=lower": [
+      {
+        "model": "hearthlands:block/bulrush/swept/layer1"
+      },
+      {
+        "model": "hearthlands:block/bulrush/swept/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bulrush/swept/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bulrush/swept/layer1",
+        "y": 270
+      }
+    ],
+    "growth=2,half=upper": [
+      {
+        "model": "hearthlands:block/bulrush/swept/layer2"
+      },
+      {
+        "model": "hearthlands:block/bulrush/swept/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bulrush/swept/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bulrush/swept/layer2",
+        "y": 270
+      }
+    ],
+    "growth=3,half=lower": [
+      {
+        "model": "hearthlands:block/bulrush/full/layer1"
+      },
+      {
+        "model": "hearthlands:block/bulrush/full/layer1",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bulrush/full/layer1",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bulrush/full/layer1",
+        "y": 270
+      }
+    ],
+    "growth=3,half=upper": [
+      {
+        "model": "hearthlands:block/bulrush/full/layer2"
+      },
+      {
+        "model": "hearthlands:block/bulrush/full/layer2",
+        "y": 90
+      },
+      {
+        "model": "hearthlands:block/bulrush/full/layer2",
+        "y": 180
+      },
+      {
+        "model": "hearthlands:block/bulrush/full/layer2",
+        "y": 270
       }
     ]
   }
