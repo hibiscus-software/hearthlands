@@ -237,11 +237,23 @@ public final class CaveEntrances {
         }
         double t = Hashing.unit(Hashing.mix(h ^ 1L));
         Type type = t < this.s.sinkholeShare() ? Type.SINKHOLE : t < this.s.sinkholeShare() + this.s.hillsideShare() ? Type.HILLSIDE : Type.COLLAPSE;
-        return switch (type) {
-            case SINKHOLE -> this.sinkhole(i, j, h);
-            case HILLSIDE -> this.hillside(i, j, h);
-            case COLLAPSE -> this.collapse(i, j, h);
+        // A cell whose drawn type has no room falls back: sinkholes and hillsides to each other, a collapse window to either.
+        Type[] order = switch (type) {
+            case SINKHOLE -> new Type[] {Type.SINKHOLE, Type.HILLSIDE};
+            case HILLSIDE -> new Type[] {Type.HILLSIDE, Type.SINKHOLE};
+            case COLLAPSE -> new Type[] {Type.COLLAPSE, Type.SINKHOLE, Type.HILLSIDE};
         };
+        for (Type t2 : order) {
+            Entrance e = switch (t2) {
+                case SINKHOLE -> this.sinkhole(i, j, h);
+                case HILLSIDE -> this.hillside(i, j, h);
+                case COLLAPSE -> this.collapse(i, j, h);
+            };
+            if (e != null) {
+                return e;
+            }
+        }
+        return null;
     }
 
     private static final int CANDIDATES = 24;
@@ -296,45 +308,63 @@ public final class CaveEntrances {
     private Entrance hillside(int i, int j, long h) {
         double width = 4.0 + 4.0 * Hashing.unit(Hashing.mix(h ^ 2L));
         double mouth = 4.0 + 2.0 * Hashing.unit(Hashing.mix(h ^ 3L));
-        double[] best = null;
-        double bestSlope = 0.1;
+        // The steepest few open candidates, steepest first.
+        List<double[]> slopes = new ArrayList<>();
         for (int k = 0; k < CANDIDATES; k++) {
             double[] p = this.candidate(i, j, h, k);
             double[] g = this.gradient(p[0], p[1]);
             double slope = Math.hypot(g[0], g[1]);
-            if (slope > bestSlope && this.clear(p[0], p[1], 20.0)) {
-                bestSlope = slope;
-                best = new double[] {p[0], p[1], g[0] / slope, g[1] / slope, slope};
+            if (slope > MIN_HILLSIDE_SLOPE && this.clear(p[0], p[1], 20.0)) {
+                slopes.add(new double[] {p[0], p[1], g[0] / slope, g[1] / slope, slope});
             }
         }
-        if (best == null) {
-            return null;
+        slopes.sort((a, b) -> Double.compare(b[4], a[4]));
+        for (int c = 0; c < Math.min(HILLSIDE_TRIES, slopes.size()); c++) {
+            Entrance e = this.hillside(slopes.get(c), width, mouth, h);
+            if (e != null) {
+                return e;
+            }
         }
+        return null;
+    }
+
+    private static final double MIN_HILLSIDE_SLOPE = 0.08;
+    private static final int HILLSIDE_TRIES = 4;
+    private static final double MAX_CUT = 28.0;
+
+    /** A hillside opening at one candidate, or null. */
+    private Entrance hillside(double[] best, double width, double mouth, long h) {
         double ux = best[2];
         double uz = best[3];
         double slope = best[4];
-        // The cut starts where its floor meets the ground and runs uphill until there is room for the mouth and a roof over it.
-        double cutLength = Math.min(20.0, (mouth + 3.0) / (slope + STEP_SLOPE));
         double mx = best[0];
         double mz = best[1];
-        double sx = mx - ux * cutLength;
-        double sz = mz - uz * cutLength;
-        Footprint f = this.footprint(mx - ux * cutLength * 0.5, mz - uz * cutLength * 0.5, cutLength * 0.5 + width + 6.0, null);
-        if (f == null) {
-            return null;
-        }
-        int startHeight = this.exactHeight(sx, sz);
-        if (startHeight == Integer.MIN_VALUE) {
-            return null;
-        }
-        double cutFloor = startHeight + 1.0;
-        double y0 = cutFloor - STEP_SLOPE * cutLength;
         int surface = this.exactHeight(mx, mz);
-        if (surface == Integer.MIN_VALUE || surface - (y0 + mouth) < 2.0) {
+        if (surface == Integer.MIN_VALUE) {
             return null;
         }
-        return this.connect(Type.HILLSIDE, mx, mz, surface, cutLength * 0.5, 0.0, 0.0, y0, width, ux, uz, -cutLength, cutFloor, width * 0.5 + 0.5,
-            Hashing.mix(h ^ 5L));
+        // The cut starts where its floor meets the ground and runs uphill until there is room for the mouth and a
+        // roof over it; on gentle slopes it runs further.
+        for (double cutLength = Math.min(20.0, (mouth + 3.0) / (slope + STEP_SLOPE)); cutLength <= MAX_CUT; cutLength += 2.0) {
+            double sx = mx - ux * cutLength;
+            double sz = mz - uz * cutLength;
+            int startHeight = this.exactHeight(sx, sz);
+            if (startHeight == Integer.MIN_VALUE) {
+                return null;
+            }
+            double cutFloor = startHeight + 1.0;
+            double y0 = cutFloor - STEP_SLOPE * cutLength;
+            if (surface - (y0 + mouth) < 2.0) {
+                continue;
+            }
+            Footprint f = this.footprint(mx - ux * cutLength * 0.5, mz - uz * cutLength * 0.5, cutLength * 0.5 + width + 6.0, null);
+            if (f == null) {
+                return null;
+            }
+            return this.connect(Type.HILLSIDE, mx, mz, surface, cutLength * 0.5, 0.0, 0.0, y0, width, ux, uz, -cutLength, cutFloor, width * 0.5 + 0.5,
+                Hashing.mix(h ^ 5L));
+        }
+        return null;
     }
 
     private Entrance collapse(int i, int j, long h) {

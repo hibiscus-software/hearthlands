@@ -103,8 +103,9 @@ public record CaveSettings(
      *
      * @param cellSize       cell size
      * @param chance         share of cells that try to place an entrance
-     * @param sinkholeShare  share of sinkholes
-     * @param hillsideShare  share of hillside openings (the rest are collapse windows)
+     * @param sinkholeShare  share of cells that try a sinkhole first (hillside openings fail more often on gentle land, so
+     *                       the shares that come out are about 60% sinkholes, 30% hillsides, 10% collapse windows)
+     * @param hillsideShare  share of cells that try a hillside opening first (the rest try a collapse window)
      * @param waterClearance no entrance this close to water
      * @param minRim         smallest sinkhole rim diameter
      * @param maxRim         largest sinkhole rim diameter
@@ -120,7 +121,7 @@ public record CaveSettings(
         double maxRim,
         double walkIn
     ) {
-        public static final Entrances DEFAULT = new Entrances(650.0, 0.9, 0.6, 0.3, 24.0, 8.0, 20.0, 24.0);
+        public static final Entrances DEFAULT = new Entrances(650.0, 0.9, 0.45, 0.43, 24.0, 8.0, 20.0, 24.0);
     }
 
     public static final CaveSettings DEFAULT = new CaveSettings(

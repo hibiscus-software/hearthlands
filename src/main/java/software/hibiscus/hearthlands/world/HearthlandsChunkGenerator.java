@@ -246,6 +246,10 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
                             }
                         }
                         chunk.getSection(chunk.getSectionIndex(y)).setBlockState(dx, SectionPos.sectionRelative(y), dz, state, false);
+                        if (CaveTag.fluid(tag) && y <= column.height()) {
+                            // Pools are sealed and still; the ticks prove it rather than leave a leak for a player to find.
+                            chunk.markPosForPostProcessing(mutable.set(x, y, z));
+                        }
                         oceanFloor.update(dx, y, dz, state);
                         worldSurface.update(dx, y, dz, state);
                     }

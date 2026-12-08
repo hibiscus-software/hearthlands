@@ -229,6 +229,8 @@ public final class CaveSampler {
                 }
             }
         }
+        g.trimRubble();
+        g.trimRubble();
 
         // Crop.
         byte[] out = new byte[width * depth * height];
@@ -559,6 +561,37 @@ public final class CaveSampler {
             }
             for (int k : plugs) {
                 this.cells[k] = CaveTag.SOLID;
+            }
+        }
+
+        /** Knocks the spikes off breakdown piles: rubble with open space on five or six sides goes back to air. */
+        void trimRubble() {
+            List<int[]> marks = new ArrayList<>();
+            for (int dz = 0; dz < this.d; dz++) {
+                for (int dx = 0; dx < this.w; dx++) {
+                    int base = (dz * this.w + dx) * this.h;
+                    for (int yi = 1; yi < this.h - 1; yi++) {
+                        if (this.tag(base + yi) != CaveTag.BREAKDOWN) {
+                            continue;
+                        }
+                        int open = 0;
+                        byte best = CaveTag.SOLID;
+                        int[][] around = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+                        for (int[] o : around) {
+                            byte t = this.tagAt(dx + o[0], dz + o[1], yi + o[2]);
+                            if (CaveTag.air(t)) {
+                                open++;
+                                best = (byte) Math.max(best, t);
+                            }
+                        }
+                        if (open >= 5) {
+                            marks.add(new int[] {base + yi, best});
+                        }
+                    }
+                }
+            }
+            for (int[] m : marks) {
+                this.cells[m[0]] = (byte) (m[1] | (this.cells[m[0]] & EXEMPT));
             }
         }
 
