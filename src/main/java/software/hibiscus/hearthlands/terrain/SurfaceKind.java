@@ -64,7 +64,9 @@ public enum SurfaceKind {
     /** Grass block inside a rock patch: short grasses and low flowers only. */
     PATCH_GRASS,
     /** Sparse grass inside a rock patch: short grasses and low flowers only. */
-    PATCH_SPARSE_GRASS;
+    PATCH_SPARSE_GRASS,
+    /** Bare rock where a cave entrance cuts into the ground: the throat of a sinkhole, the face over a cave mouth. Nothing grows on it. */
+    CAVE_STONE;
 
     /** The material a column shows under water: land-only cover turns into a bed. */
     public SurfaceKind underWater() {

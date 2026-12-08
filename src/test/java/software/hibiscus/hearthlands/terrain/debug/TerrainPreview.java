@@ -553,6 +553,7 @@ public final class TerrainPreview {
             case ROCK_MOSSY_COBBLESTONE -> 0x6E7E5E;
             case ROCK_MOSS -> 0x5A8A2A;
             case PATCH_GRASS, PATCH_SPARSE_GRASS -> blend(heightColor(surfaceY[i]), 0xA0A070, 0.3);
+            case CAVE_STONE -> 0x6E6E6E;
             default -> riparian[i] ? blend(heightColor(surfaceY[i]), 0x3F8A2A, 0.35) : heightColor(surfaceY[i]);
         };
         return scaleColor(base, shade);

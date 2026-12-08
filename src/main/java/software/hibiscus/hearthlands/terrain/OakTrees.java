@@ -96,6 +96,11 @@ public final class OakTrees {
     private static final double COPSE_SPREAD = 48.0;
     private static final Tree[] NONE = new Tree[0];
 
+    /** No trunk stands within this many blocks of a cave entrance's funnel or cut. */
+    private static final double ENTRANCE_CLEARANCE = 4.0;
+    /** No copse is centred this close to one. */
+    private static final double COPSE_ENTRANCE_CLEARANCE = 16.0;
+
     private final TerrainSampler sampler;
     private final HeightLayers layers;
     private final LandPlants plants;
@@ -220,7 +225,7 @@ public final class OakTrees {
      */
     private Tree fit(Ground ground, TreeTemplate t, int x, int z, long h, Role role) {
         double clearance = t.size().large() ? this.s.largeWaterClearance() : this.s.waterClearance();
-        if (this.sampler.waterDistance(x, z) < clearance) {
+        if (this.sampler.waterDistance(x, z) < clearance || this.sampler.caves().entrances().near(x, z, ENTRANCE_CLEARANCE)) {
             return null;
         }
         // The water fields are rough (they miss soaks and step pools): look at the columns.
@@ -362,7 +367,8 @@ public final class OakTrees {
             return NONE;
         }
         int[] centre = this.point(h, c.cellSize(), i, j, 0.2);
-        if (this.sampler.waterDistance(centre[0], centre[1]) < 16.0 || this.crowded(1, centre[0], centre[1], 8.0)) {
+        if (this.sampler.waterDistance(centre[0], centre[1]) < 16.0 || this.crowded(1, centre[0], centre[1], 8.0)
+            || this.sampler.caves().entrances().near(centre[0], centre[1], COPSE_ENTRANCE_CLEARANCE)) {
             return NONE;
         }
         Ground ground = new Ground();

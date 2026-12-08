@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 
+import software.hibiscus.hearthlands.terrain.caves.CaveNetwork;
 import software.hibiscus.hearthlands.terrain.noise.CellCache;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
 import software.hibiscus.hearthlands.terrain.noise.SimplexNoise;
@@ -225,6 +226,8 @@ public final class TerrainSampler {
     }
 
     private final GroundFeatures features;
+    private final CaveEntrances entrances;
+    private final CaveSampler caves;
 
     public TerrainSampler(long seed, TerrainSettings settings) {
         this.seed = seed;
@@ -293,6 +296,14 @@ public final class TerrainSampler {
         this.shoreWobble = new SimplexNoise(Hashing.derive(seed, "shores/wobble"));
         this.lattice = new CellCache<>(4096, (i, j) -> this.raw(i * LATTICE, j * LATTICE).land());
         this.features = new GroundFeatures(this);
+        CaveNetwork network = new CaveNetwork(seed, settings.caves());
+        this.entrances = new CaveEntrances(this, network);
+        this.caves = new CaveSampler(this, network, this.entrances);
+    }
+
+    /** The caves under this terrain. */
+    public CaveSampler caves() {
+        return this.caves;
     }
 
     /** Trails, rock patches and erratics. */
@@ -330,6 +341,13 @@ public final class TerrainSampler {
      * columns one at a time or as part of any other area.
      */
     public ColumnSample[] sampleArea(int x0, int z0, int width, int depth) {
+        ColumnSample[] out = this.sampleAreaPlain(x0, z0, width, depth);
+        this.entrances.overlay(x0, z0, width, depth, out);
+        return out;
+    }
+
+    /** {@link #sampleArea} without the cave entrances, which are placed by looking at it. */
+    ColumnSample[] sampleAreaPlain(int x0, int z0, int width, int depth) {
         Grid grid = new Grid(x0 - BORDER, z0 - BORDER, width + 2 * BORDER, depth + 2 * BORDER);
         ColumnSample[] out = new ColumnSample[width * depth];
         // Chunk-sized areas get local copies of the channel lattices around them; single columns and huge

@@ -47,17 +47,20 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 import software.hibiscus.hearthlands.terrain.AquaticPlants;
+import software.hibiscus.hearthlands.terrain.CaveSampler;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
 import software.hibiscus.hearthlands.terrain.Erratics;
 import software.hibiscus.hearthlands.terrain.LandPlants;
 import software.hibiscus.hearthlands.terrain.StepRole;
 import software.hibiscus.hearthlands.terrain.TerrainSampler;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
+import software.hibiscus.hearthlands.terrain.caves.CaveTag;
 
 /**
  * Hearthlands overworld generator. All terrain math lives in
  * {@link TerrainSampler}; this class only asks it about columns and places
- * blocks. It does not use vanilla's noise router, aquifers or carvers.
+ * blocks. It does not use vanilla's noise router, aquifers or carvers: caves
+ * come from {@link CaveSampler} and are cut while the chunk is filled.
  */
 public final class HearthlandsChunkGenerator extends ChunkGenerator {
     public static final MapCodec<HearthlandsChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(
@@ -74,6 +77,11 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
     private final TerrainSettings settings;
     /** The sampler for the current world seed; replaced only if the seed changes. */
     private final AtomicReference<Seeded> seeded = new AtomicReference<>();
+    /** Vanilla's ore veins for the current {@link RandomState}. */
+    private final AtomicReference<VeinSource> veins = new AtomicReference<>();
+
+    private record VeinSource(RandomState state, OreVeins veins) {
+    }
 
     public HearthlandsChunkGenerator(BiomeSource biomeSource, TerrainSettings settings) {
         super(biomeSource);
@@ -108,6 +116,18 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
             this.seeded.set(current);
         }
         return current;
+    }
+
+    private @Nullable OreVeins veins(RandomState randomState) {
+        if (!this.settings.caves().oreVeins()) {
+            return null;
+        }
+        VeinSource current = this.veins.get();
+        if (current == null || current.state() != randomState) {
+            current = new VeinSource(randomState, new OreVeins(randomState));
+            this.veins.set(current);
+        }
+        return current.veins();
     }
 
     /**
@@ -151,7 +171,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
     ) {
         Seeded s = this.seeded(randomState);
         return CompletableFuture.supplyAsync(() -> {
-            this.fill(chunk, s);
+            this.fill(chunk, s, this.veins(randomState));
             return chunk;
         }, Util.backgroundExecutor().forName("buildTerrain"));
     }
@@ -162,7 +182,7 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         Blocks.MOSSY_COBBLESTONE.defaultBlockState()
     };
 
-    private void fill(ChunkAccess chunk, Seeded s) {
+    private void fill(ChunkAccess chunk, Seeded s, @Nullable OreVeins veins) {
         ChunkPos pos = chunk.getPos();
         int x0 = pos.getMinBlockX();
         int z0 = pos.getMinBlockZ();
@@ -190,6 +210,9 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
             top = Math.max(top, b[1]);
         }
         top = Math.min(top, maxY);
+        CaveSampler.Volume caves = s.sampler().caves().sample(x0, z0, 16, 16, minY, top);
+        OreVeins.Chunk veinChunk = veins == null ? null : veins.chunk(x0, z0);
+        int veinMin = Math.max(minY, OreVeins.minY());
 
         Set<LevelChunkSection> sections = new HashSet<>();
         for (int i = chunk.getSectionIndex(top); i >= chunk.getSectionIndex(minY); i--) {
@@ -207,10 +230,20 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
                     int x = x0 + dx;
                     int z = z0 + dz;
                     int columnTop = Math.min(ColumnPalette.topY(column), maxY);
+                    byte below = CaveTag.SOLID;
                     for (int y = minY; y <= columnTop; y++) {
-                        BlockState state = s.palette().stateAt(column, x, y, z);
+                        byte tag = caves.at(x, y, z);
+                        BlockState state = s.palette().stateAt(column, x, y, z, tag, below);
+                        below = tag;
                         if (state.isAir()) {
                             continue;
+                        }
+                        if (veinChunk != null && y >= veinMin && y <= OreVeins.maxY()
+                            && (state == ColumnPalette.STONE || state == ColumnPalette.DEEPSLATE)) {
+                            BlockState vein = veinChunk.at(x, y, z);
+                            if (vein != null) {
+                                state = vein;
+                            }
                         }
                         chunk.getSection(chunk.getSectionIndex(y)).setBlockState(dx, SectionPos.sectionRelative(y), dz, state, false);
                         oceanFloor.update(dx, y, dz, state);
@@ -263,8 +296,14 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         Seeded s = this.seeded(randomState);
         ColumnSample column = s.sampler().sample(x, z);
         int minY = Math.max(heightAccessor.getMinY(), this.settings.minY());
-        for (int y = Math.min(ColumnPalette.topY(column), heightAccessor.getMaxY()); y >= minY; y--) {
-            if (type.isOpaque().test(s.palette().stateAt(column, x, y, z))) {
+        int top = Math.min(ColumnPalette.topY(column), heightAccessor.getMaxY());
+        // The roof and bed seals keep caves well under every surface except at an entrance's throat.
+        CaveSampler.Volume caves = s.sampler().caves().entrances().near(x, z, 2.0)
+            ? s.sampler().caves().sample(x, z, 1, 1, minY, top) : null;
+        for (int y = top; y >= minY; y--) {
+            BlockState state = caves == null ? s.palette().stateAt(column, x, y, z)
+                : s.palette().stateAt(column, x, y, z, caves.at(x, y, z), caves.at(x, y - 1, z));
+            if (type.isOpaque().test(state)) {
                 return y + 1;
             }
         }
@@ -276,10 +315,13 @@ public final class HearthlandsChunkGenerator extends ChunkGenerator {
         Seeded s = this.seeded(randomState);
         ColumnSample column = s.sampler().sample(x, z);
         int minY = heightAccessor.getMinY();
+        int top = Math.min(ColumnPalette.topY(column), heightAccessor.getMaxY());
+        CaveSampler.Volume caves = s.sampler().caves().sample(x, z, 1, 1, Math.max(minY, this.settings.minY()), top);
         BlockState[] states = new BlockState[heightAccessor.getHeight()];
         for (int i = 0; i < states.length; i++) {
             int y = minY + i;
-            states[i] = y < this.settings.minY() ? Blocks.AIR.defaultBlockState() : s.palette().stateAt(column, x, y, z);
+            states[i] = y < this.settings.minY() ? Blocks.AIR.defaultBlockState()
+                : s.palette().stateAt(column, x, y, z, caves.at(x, y, z), caves.at(x, y - 1, z));
         }
         return new NoiseColumn(minY, states);
     }

@@ -12,6 +12,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import software.hibiscus.hearthlands.terrain.CaveSettings;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
 
 /**
@@ -337,6 +338,71 @@ public final class TerrainSettingsCodec {
         ).apply(i, TerrainSettings.Features::new);
     });
 
+    private static final Codec<CaveSettings.Level> CAVE_LEVEL = RecordCodecBuilder.create(i -> {
+        CaveSettings.Level d = CaveSettings.Level.MIDDLE;
+        return i.group(
+            number("floor_y", d.floorY()).forGetter(CaveSettings.Level::floorY),
+            number("floor_variation", d.floorVariation()).forGetter(CaveSettings.Level::floorVariation),
+            number("floor_wavelength", d.floorWavelength()).forGetter(CaveSettings.Level::floorWavelength),
+            number("cell_size", d.cellSize()).forGetter(CaveSettings.Level::cellSize),
+            number("cavern_share", d.cavernShare()).forGetter(CaveSettings.Level::cavernShare),
+            number("junction_share", d.junctionShare()).forGetter(CaveSettings.Level::junctionShare),
+            number("min_cavern_radius", d.minCavernRadius()).forGetter(CaveSettings.Level::minCavernRadius),
+            number("max_cavern_radius", d.maxCavernRadius()).forGetter(CaveSettings.Level::maxCavernRadius),
+            number("min_cavern_height", d.minCavernHeight()).forGetter(CaveSettings.Level::minCavernHeight),
+            number("max_cavern_height", d.maxCavernHeight()).forGetter(CaveSettings.Level::maxCavernHeight),
+            number("min_tunnel_width", d.minTunnelWidth()).forGetter(CaveSettings.Level::minTunnelWidth),
+            number("max_tunnel_width", d.maxTunnelWidth()).forGetter(CaveSettings.Level::maxTunnelWidth),
+            number("min_tunnel_height", d.minTunnelHeight()).forGetter(CaveSettings.Level::minTunnelHeight),
+            number("max_tunnel_height", d.maxTunnelHeight()).forGetter(CaveSettings.Level::maxTunnelHeight),
+            number("pool_chance", d.poolChance()).forGetter(CaveSettings.Level::poolChance)
+        ).apply(i, CaveSettings.Level::new);
+    });
+
+    public static final Codec<CaveSettings.Huge> HUGE_CAVERNS = RecordCodecBuilder.create(i -> {
+        CaveSettings.Huge d = CaveSettings.Huge.DEFAULT;
+        return i.group(
+            number("chance", d.chance()).forGetter(CaveSettings.Huge::chance),
+            number("radius", d.radius()).forGetter(CaveSettings.Huge::radius),
+            number("height", d.height()).forGetter(CaveSettings.Huge::height)
+        ).apply(i, CaveSettings.Huge::new);
+    });
+
+    public static final Codec<CaveSettings.Entrances> CAVE_ENTRANCES = RecordCodecBuilder.create(i -> {
+        CaveSettings.Entrances d = CaveSettings.Entrances.DEFAULT;
+        return i.group(
+            number("cell_size", d.cellSize()).forGetter(CaveSettings.Entrances::cellSize),
+            number("chance", d.chance()).forGetter(CaveSettings.Entrances::chance),
+            number("sinkhole_share", d.sinkholeShare()).forGetter(CaveSettings.Entrances::sinkholeShare),
+            number("hillside_share", d.hillsideShare()).forGetter(CaveSettings.Entrances::hillsideShare),
+            number("water_clearance", d.waterClearance()).forGetter(CaveSettings.Entrances::waterClearance),
+            number("min_rim", d.minRim()).forGetter(CaveSettings.Entrances::minRim),
+            number("max_rim", d.maxRim()).forGetter(CaveSettings.Entrances::maxRim),
+            number("walk_in", d.walkIn()).forGetter(CaveSettings.Entrances::walkIn)
+        ).apply(i, CaveSettings.Entrances::new);
+    });
+
+    public static final Codec<CaveSettings> CAVES = RecordCodecBuilder.create(i -> {
+        CaveSettings d = CaveSettings.DEFAULT;
+        return i.group(
+            field(Codec.BOOL, "enabled", d.enabled()).forGetter(CaveSettings::enabled),
+            field(CAVE_LEVEL.listOf(), "levels", d.levels()).forGetter(CaveSettings::levels),
+            number("max_edge_cells", d.maxEdgeCells()).forGetter(CaveSettings::maxEdgeCells),
+            number("dead_end_chance", d.deadEndChance()).forGetter(CaveSettings::deadEndChance),
+            number("ramp_chance", d.rampChance()).forGetter(CaveSettings::rampChance),
+            number("shaft_chance", d.shaftChance()).forGetter(CaveSettings::shaftChance),
+            field(HUGE_CAVERNS, "huge", d.huge()).forGetter(CaveSettings::huge),
+            number("pillar_chance", d.pillarChance()).forGetter(CaveSettings::pillarChance),
+            number("keyhole_chance", d.keyholeChance()).forGetter(CaveSettings::keyholeChance),
+            number("canyon_chance", d.canyonChance()).forGetter(CaveSettings::canyonChance),
+            integer("roof_thickness", d.roofThickness()).forGetter(CaveSettings::roofThickness),
+            integer("bed_seal", d.bedSeal()).forGetter(CaveSettings::bedSeal),
+            integer("lava_level", d.lavaLevel()).forGetter(CaveSettings::lavaLevel),
+            field(CAVE_ENTRANCES, "entrances", d.entrances()).forGetter(CaveSettings::entrances),
+            field(Codec.BOOL, "ore_veins", d.oreVeins()).forGetter(CaveSettings::oreVeins)
+        ).apply(i, CaveSettings::new);
+    });
+
     public static final Codec<TerrainSettings> CODEC = RecordCodecBuilder.create(i -> {
         TerrainSettings d = TerrainSettings.DEFAULT;
         return i.group(
@@ -353,7 +419,8 @@ public final class TerrainSettingsCodec {
             field(PONDS, "ponds", d.ponds()).forGetter(TerrainSettings::ponds),
             field(SHORES, "shores", d.shores()).forGetter(TerrainSettings::shores),
             field(MEADOW, "meadow", d.meadow()).forGetter(TerrainSettings::meadow),
-            field(FEATURES, "features", d.features()).forGetter(TerrainSettings::features)
+            field(FEATURES, "features", d.features()).forGetter(TerrainSettings::features),
+            field(CAVES, "caves", d.caves()).forGetter(TerrainSettings::caves)
         ).apply(i, TerrainSettings::new);
     });
 }

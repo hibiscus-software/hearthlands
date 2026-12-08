@@ -15,6 +15,7 @@ import software.hibiscus.hearthlands.terrain.Clusters;
 import software.hibiscus.hearthlands.terrain.ColumnSample;
 import software.hibiscus.hearthlands.terrain.SurfaceKind;
 import software.hibiscus.hearthlands.terrain.TerrainSettings;
+import software.hibiscus.hearthlands.terrain.caves.CaveTag;
 import software.hibiscus.hearthlands.terrain.noise.Hashing;
 
 /**
@@ -25,8 +26,10 @@ import software.hibiscus.hearthlands.terrain.noise.Hashing;
 final class ColumnPalette {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
-    private static final BlockState STONE = Blocks.STONE.defaultBlockState();
-    private static final BlockState DEEPSLATE = Blocks.DEEPSLATE.defaultBlockState();
+    static final BlockState STONE = Blocks.STONE.defaultBlockState();
+    static final BlockState DEEPSLATE = Blocks.DEEPSLATE.defaultBlockState();
+    static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
+    private static final BlockState COBBLED_DEEPSLATE = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
     private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
     private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
     private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
@@ -104,6 +107,36 @@ final class ColumnPalette {
         return this.rockAt(x, y, z);
     }
 
+    /**
+     * A block with the cave volume's tag for it applied: open cave blocks are
+     * air, pools are still water or lava, and breakdown is loose rubble.
+     * {@code below} is the tag of the block underneath.
+     */
+    BlockState stateAt(ColumnSample column, int x, int y, int z, byte tag, byte below) {
+        if (tag == CaveTag.SOLID || y > column.height()) {
+            return this.stateAt(column, x, y, z);
+        }
+        return switch (tag) {
+            case CaveTag.BREAKDOWN -> this.breakdownAt(x, y, z, CaveTag.solid(below));
+            case CaveTag.WATER -> WATER;
+            case CaveTag.LAVA -> LAVA;
+            default -> AIR;
+        };
+    }
+
+    /**
+     * Rubble of a breakdown pile: cobblestone, or cobbled deepslate where the
+     * host rock is deepslate, with gravel only where it has support. None of
+     * these are ore replaceables, so no ore lands in breakdown.
+     */
+    private BlockState breakdownAt(int x, int y, int z, boolean supported) {
+        double roll = Hashing.unit(Hashing.hash(this.seed ^ 0xB4EA4L, x, y, z));
+        if (supported && roll < 0.22) {
+            return GRAVEL;
+        }
+        return this.rockAt(x, y, z) == DEEPSLATE ? COBBLED_DEEPSLATE : COBBLESTONE;
+    }
+
     private BlockState rockAt(int x, int y, int z) {
         if (y < this.deepslateLevel) {
             return DEEPSLATE;
@@ -150,6 +183,8 @@ final class ColumnPalette {
             case ROCK_ANDESITE -> depth == 0 ? ANDESITE : depth <= soil ? DIRT : null;
             case ROCK_MOSSY_COBBLESTONE -> depth == 0 ? MOSSY_COBBLESTONE : depth <= soil ? DIRT : null;
             case ROCK_MOSS -> depth == 0 ? MOSS_BLOCK : depth <= soil ? DIRT : null;
+            // Bare rock at a cave entrance.
+            case CAVE_STONE -> null;
         };
     }
 

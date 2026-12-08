@@ -27,7 +27,8 @@ public record TerrainSettings(
     Ponds ponds,
     Shores shores,
     Meadow meadow,
-    Features features
+    Features features,
+    CaveSettings caves
 ) {
     /**
      * Very smooth layer that sets the overall elevation and all river water
@@ -524,6 +525,7 @@ public record TerrainSettings(
         Ponds.DEFAULT,
         Shores.DEFAULT,
         Meadow.DEFAULT,
-        Features.DEFAULT
+        Features.DEFAULT,
+        CaveSettings.DEFAULT
     );
 }
